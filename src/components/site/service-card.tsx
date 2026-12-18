@@ -7,6 +7,7 @@ import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { spotlightMove } from "../motion/spotlight";
+import { PlatformLogo } from "./platform-logo";
 
 export function minPrice(s: Service) {
   return s.packages.length ? Math.min(...s.packages.map((p) => p.price)) : 0;
@@ -25,9 +26,13 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
       )}
     >
       <div className="flex items-start justify-between">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-lav text-violet transition-[background-color,color,transform] duration-500 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-violet group-hover:text-paper">
-          <ServiceIcon name={service.icon} size={22} />
-        </span>
+        {service.platform ? (
+          <PlatformLogo platform={service.platform} decorative className="h-12 w-12 rounded-2xl ring-1 ring-line transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
+        ) : (
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-lav text-violet transition-[background-color,color,transform] duration-500 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-violet group-hover:text-paper">
+            <ServiceIcon name={service.icon} size={22} />
+          </span>
+        )}
         <span className="text-graphite transition-[color,transform] duration-300 group-hover:text-violet group-hover:translate-x-1 group-hover:-translate-y-1 rtl:group-hover:-translate-x-1">
           <ArrowIcon up size={20} />
         </span>

@@ -12,6 +12,90 @@ const pkg = (
   popular = false,
 ) => ({ id, name: { en, ar }, price, deliveryDays, revisions, features: { en: fen, ar: far }, popular });
 
+
+/* ---------- Custom e-commerce: stores built from scratch on a platform ---------- */
+const platformStore = (
+  id: string,
+  slug: string,
+  platform: "salla" | "zid" | "shopify",
+  sort: number,
+  en: { name: string; tagline: string; description: string; highlights: string[] },
+  ar: { name: string; tagline: string; description: string; highlights: string[] },
+  prices: [number, number, number],
+  extra: { en: string; ar: string },
+): Service => ({
+  id,
+  slug,
+  category: "commerce",
+  platform,
+  icon: "cart",
+  sort,
+  active: true,
+  name: { en: en.name, ar: ar.name },
+  tagline: { en: en.tagline, ar: ar.tagline },
+  description: { en: en.description, ar: ar.description },
+  highlights: { en: en.highlights, ar: ar.highlights },
+  packages: [
+    pkg(`${id}-s`, "Launch", "الانطلاق", prices[0], 7, 2,
+      ["Store set up from scratch", "Theme styled to your brand", "Up to 30 products added", "Payments & shipping connected", "Arabic & English"],
+      ["تأسيس المتجر من الصفر", "تنسيق القالب بهوية علامتك", "إضافة حتى 30 منتجاً", "ربط الدفع والشحن", "عربي وإنجليزي"]),
+    pkg(`${id}-g`, "Growth", "النمو", prices[1], 14, 3,
+      ["Everything in Launch", "Custom homepage design", "Up to 150 products", "Discount codes & bundles", extra.en, "Store analytics set up"],
+      ["كل ما في الانطلاق", "تصميم صفحة رئيسية مخصصة", "حتى 150 منتجاً", "أكواد خصم وعروض مجمّعة", extra.ar, "تهيئة تحليلات المتجر"], true),
+    pkg(`${id}-x`, "Pro", "الاحتراف", prices[2], 24, 5,
+      ["Everything in Growth", "Fully custom store design", "Unlimited products", "Marketing pixels & SEO", "Automated customer messages", "60 days of support"],
+      ["كل ما في النمو", "تصميم متجر مخصص بالكامل", "منتجات غير محدودة", "ربط بكسلات التسويق وتحسين الظهور", "رسائل تلقائية للعملاء", "دعم لمدة 60 يوماً"]),
+  ],
+});
+
+const commerceServices: Service[] = [
+  platformStore("svc-salla", "salla-store", "salla", 9,
+    {
+      name: "Salla store from scratch",
+      tagline: "A Salla store that looks like your brand and is ready to sell on day one.",
+      description: "We set up your Salla store from an empty account to the first order: brand-styled theme, products and categories, mada, Apple Pay and Tabby payments, shipping companies, and the settings Saudi shoppers expect.",
+      highlights: ["mada, Apple Pay, Tabby & Tamara", "Saudi shipping companies connected", "Brand-styled Salla theme", "Training for your team"],
+    },
+    {
+      name: "متجر سلة من الصفر",
+      tagline: "متجر على سلة بهوية علامتك، جاهز للبيع من أول يوم.",
+      description: "نبني متجرك على سلة من حساب فارغ حتى أول طلب: قالب منسّق بهويتك، المنتجات والتصنيفات، الدفع عبر مدى وApple Pay وتابي، شركات الشحن، وكل الإعدادات التي يتوقعها المتسوق السعودي.",
+      highlights: ["مدى وApple Pay وتابي وتمارا", "ربط شركات الشحن السعودية", "قالب سلة بهوية علامتك", "تدريب فريقك على الإدارة"],
+    },
+    [2900, 5900, 9900],
+    { en: "Salla apps installed & set up", ar: "تثبيت تطبيقات سلة وإعدادها" }),
+  platformStore("svc-zid", "zid-store", "zid", 10,
+    {
+      name: "Zid store from scratch",
+      tagline: "A Zid store built around how your customers buy.",
+      description: "We build your Zid store end to end: design, product catalogue, payments, shipping, and loyalty and marketing tools, so you launch with a store that is fast, clear and simple to run.",
+      highlights: ["Zid Pay, mada & Apple Pay", "Shipping & fulfilment connected", "Loyalty & discount tools", "Training for your team"],
+    },
+    {
+      name: "متجر زد من الصفر",
+      tagline: "متجر على زد مبني حول طريقة شراء عملائك.",
+      description: "نبني متجرك على زد بالكامل: التصميم، كتالوج المنتجات، الدفع، الشحن، وأدوات الولاء والتسويق، لتنطلق بمتجر سريع وواضح وسهل الإدارة.",
+      highlights: ["زد باي ومدى وApple Pay", "ربط الشحن والتوصيل", "أدوات الولاء والخصومات", "تدريب فريقك على الإدارة"],
+    },
+    [2900, 5900, 9900],
+    { en: "Zid apps installed & set up", ar: "تثبيت تطبيقات زد وإعدادها" }),
+  platformStore("svc-shopify", "shopify-store", "shopify", 11,
+    {
+      name: "Shopify store from scratch",
+      tagline: "A Shopify store ready to sell in Saudi Arabia and beyond.",
+      description: "We build your Shopify store from a blank account: a theme designed for your brand, full Arabic and right-to-left support, local and international payments, shipping rates, and the apps that matter.",
+      highlights: ["Full Arabic & RTL support", "Local & international payments", "Multi-currency & markets", "Training for your team"],
+    },
+    {
+      name: "متجر شوبيفاي من الصفر",
+      tagline: "متجر على شوبيفاي جاهز للبيع في السعودية وخارجها.",
+      description: "نبني متجرك على شوبيفاي من حساب فارغ: قالب مصمم لعلامتك، دعم كامل للعربية والاتجاه من اليمين، دفع محلي ودولي، أسعار الشحن، وأهم التطبيقات.",
+      highlights: ["دعم كامل للعربية", "دفع محلي ودولي", "عملات وأسواق متعددة", "تدريب فريقك على الإدارة"],
+    },
+    [3900, 7900, 12900],
+    { en: "Shopify apps installed & set up", ar: "تثبيت تطبيقات شوبيفاي وإعدادها" }),
+];
+
 export const seedServices: Service[] = [
   {
     id: "svc-web",
@@ -269,6 +353,7 @@ export const seedServices: Service[] = [
         ["كل مزايا الاحترافية", "تعديلات صغيرة غير محدودة", "تحسينات شهرية", "استجابة في نفس اليوم"]),
     ],
   },
+  ...commerceServices,
 ];
 
 export const seedAddons: Addon[] = [

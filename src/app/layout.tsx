@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Unbounded, Readex_Pro, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Geist, Unbounded, Readex_Pro, IBM_Plex_Sans_Arabic, Bebas_Neue } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 const readex = Readex_Pro({ variable: "--font-readex", subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"] });
+const bebas = Bebas_Neue({ variable: "--font-bebas", subsets: ["latin"], weight: "400" });
 const plexAr = IBM_Plex_Sans_Arabic({ variable: "--font-plex-ar", subsets: ["arabic"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="ar"
       dir="rtl"
-      className={`${geist.variable} ${unbounded.variable} ${readex.variable} ${plexAr.variable} h-full antialiased`}
+      className={`${geist.variable} ${unbounded.variable} ${readex.variable} ${plexAr.variable} ${bebas.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

@@ -5,6 +5,8 @@ import { Check } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
 import { ServiceCard } from "@/components/site/service-card";
 import { ServiceIcon } from "@/components/ui/icon";
+import Image from "next/image";
+import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { useStore } from "@/lib/store";
@@ -39,7 +41,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
         <div className="mt-10 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 text-sm text-violet">
-              <ServiceIcon name={svc.icon} size={18} />
+              {svc.platform ? <PlatformLogo platform={svc.platform} decorative className="h-6 w-6 rounded-md ring-1 ring-line" /> : <ServiceIcon name={svc.icon} size={18} />}
               {t(`cat.${svc.category}` as DictKey)}
             </span>
             <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(svc.name)}</h1>
@@ -60,6 +62,11 @@ export function ServiceDetail({ slug }: { slug: string }) {
             </div>
           </div>
         </div>
+        {svc.platform && (
+          <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-[var(--radius-card)] bg-ink md:aspect-[21/9]">
+            <Image src={PRODUCT_ART[svc.platform]} alt="" fill sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover object-[50%_32%]" />
+          </div>
+        )}
       </section>
 
       <section className="wrap pb-24" aria-labelledby="pk-h">

@@ -26,7 +26,7 @@ const AVATARS = [
   "bg-[linear-gradient(135deg,#8b5cf6,#4c14d0)] text-paper",
   "bg-[#ece9f3] text-ink",
 ];
-const CAT_COLOR: Record<ServiceCategory, string> = { build: "#000000", intelligence: "#6B2CF5", brand: "#cdb8ff" };
+const CAT_COLOR: Record<ServiceCategory, string> = { build: "#000000", commerce: "#4c14d0", intelligence: "#8b5cf6", brand: "#cdb8ff" };
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -58,7 +58,7 @@ export default function AdminHome() {
   const prev30 = paid.filter((x) => nowMs - paidAt(x) > 30 * DAY && nowMs - paidAt(x) <= 60 * DAY).reduce((n, x) => n + x.amount, 0);
   const pendingSum = pending.reduce((n, x) => n + x.amount, 0);
 
-  const byCat: Record<ServiceCategory, number> = { build: 0, intelligence: 0, brand: 0 };
+  const byCat: Record<ServiceCategory, number> = { build: 0, commerce: 0, intelligence: 0, brand: 0 };
   for (const x of paid) {
     const o = orders.find((o) => o.id === x.orderId);
     const c = o && svcOf(o.serviceId)?.category;

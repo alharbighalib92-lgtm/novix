@@ -157,3 +157,12 @@ html[dir="rtl"] .marquee-track {
 .ticks {
   background-image: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 7px);
 }
+
+/* Condensed showcase titles (store slider). Arabic falls back to Readex Pro. */
+.condensed { font-family: var(--font-bebas), var(--font-readex), sans-serif; letter-spacing: 0.01em; line-height: 0.9; }
+html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
+
+/* Store showcase autoplay bar. Its duration survives the reduced-motion reset because
+   autoplay only runs there after the visitor presses play. */
+@keyframes nvx-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.nvx-progress { transform: scaleX(0); animation: nvx-progress linear forwards; animation-duration: var(--dur, 7s) !important; }

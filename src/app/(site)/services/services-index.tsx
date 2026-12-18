@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { PageHead } from "@/components/site/page-head";
 import { ServiceCard } from "@/components/site/service-card";
@@ -11,12 +12,13 @@ import type { DictKey } from "@/lib/i18n";
 import type { ServiceCategory } from "@/lib/types";
 import { ButtonLink } from "@/components/ui/button";
 
-const FILTERS: ("all" | ServiceCategory)[] = ["all", "build", "intelligence", "brand"];
+const FILTERS: ("all" | ServiceCategory)[] = ["all", "build", "commerce", "intelligence", "brand"];
 
 export function ServicesIndex() {
   const { t } = useT();
   const all = useStore((s) => s.services);
-  const [f, setF] = useState<(typeof FILTERS)[number]>("all");
+  const q = useSearchParams().get("cat");
+  const [f, setF] = useState<(typeof FILTERS)[number]>(() => (FILTERS.includes(q as ServiceCategory) ? (q as ServiceCategory) : "all"));
   const list = all
     .filter((s) => s.active && (f === "all" || s.category === f))
     .sort((a, b) => a.sort - b.sort);

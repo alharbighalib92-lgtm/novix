@@ -8,6 +8,7 @@ import { RevealWords, Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
 import { Marquee } from "@/components/motion/marquee";
 import { HowItWorks } from "@/components/site/how-it-works";
+import { StoreShowcase } from "@/components/site/store-showcase";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { useStore } from "@/lib/store";
@@ -15,7 +16,7 @@ import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
 import type { ServiceCategory } from "@/lib/types";
 
-const CATS: ServiceCategory[] = ["build", "intelligence", "brand"];
+const CATS: ServiceCategory[] = ["build", "commerce", "intelligence", "brand"];
 
 export function Home() {
   const { t, p } = useT();
@@ -81,6 +82,18 @@ export function Home() {
         </div>
       </section>
 
+      <section className="wrap pb-24 md:pb-32" aria-labelledby="prod-h">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-2xl">
+            <RevealWords id="prod-h" text={t("prod.title")} className="display text-[clamp(36px,5vw,64px)] font-semibold" />
+            <Reveal><p className="mt-4 text-lg text-graphite">{t("prod.lead")}</p></Reveal>
+          </div>
+          <ArrowLinkToCommerce label={t("cat.commerce")} />
+        </div>
+        <Reveal><StoreShowcase /></Reveal>
+        <p className="mt-4 text-[12.5px] text-graphite">{t("prod.tm")}</p>
+      </section>
+
       <HowItWorks />
 
       {/* Capabilities strip */}
@@ -134,5 +147,14 @@ export function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+function ArrowLinkToCommerce({ label }: { label: string }) {
+  return (
+    <Link href="/services?cat=commerce" className="group inline-flex items-center gap-2 text-[15px] font-medium hover:text-violet">
+      {label}
+      <span className="transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1"><ArrowIcon size={18} /></span>
+    </Link>
   );
 }

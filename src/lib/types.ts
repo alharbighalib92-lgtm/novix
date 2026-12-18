@@ -2,7 +2,8 @@ export type Locale = "en" | "ar";
 export type L = { en: string; ar: string };
 export type LL = { en: string[]; ar: string[] };
 
-export type ServiceCategory = "build" | "intelligence" | "brand";
+export type ServiceCategory = "build" | "intelligence" | "brand" | "commerce";
+export type Platform = "salla" | "zid" | "shopify";
 
 export type IconName =
   | "globe"
@@ -29,6 +30,8 @@ export interface Service {
   slug: string;
   category: ServiceCategory;
   icon: IconName;
+  /** Set for stores built on a third-party platform; shows the platform logo. */
+  platform?: Platform;
   name: L;
   tagline: L;
   description: L;

@@ -152,7 +152,7 @@ function ServiceEditor({ initial, onClose, onSave }: { initial: Service; onClose
         <Field label={a("category")}>
           {(id) => (
             <Select id={id} value={s.category} onChange={(e) => setS({ ...s, category: e.target.value as ServiceCategory })}>
-              {(["build", "intelligence", "brand"] as const).map((c) => <option key={c} value={c}>{t(`cat.${c}` as DictKey)}</option>)}
+              {(["build", "commerce", "intelligence", "brand"] as const).map((c) => <option key={c} value={c}>{t(`cat.${c}` as DictKey)}</option>)}
             </Select>
           )}
         </Field>
