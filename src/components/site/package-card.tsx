@@ -1,0 +1,57 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { ButtonLink } from "../ui/button";
+import { useT } from "@/lib/use-t";
+import type { Package, Service } from "@/lib/types";
+import { cx } from "@/lib/format";
+
+export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; pkg: Package; as?: "h2" | "h3" }) {
+  const { t, p, m, locale } = useT();
+  const monthly = service.slug === "website-maintenance";
+  const hi = !!pkg.popular;
+  return (
+    <div
+      className={cx(
+        "relative flex flex-col rounded-[var(--radius-card)] p-8",
+        hi ? "bg-ink text-paper" : "border border-line bg-paper",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <H className="text-[20px] font-semibold">{p(pkg.name)}</H>
+        {hi && <span className="rounded-lg bg-violet px-2.5 py-1 text-[12.5px] font-medium">{t("services.popular")}</span>}
+      </div>
+      <p className="mt-6 flex items-baseline gap-2">
+        <span className="display num text-[40px] font-medium">{m(pkg.price)}</span>
+        {monthly && <span className={hi ? "text-paper/60" : "text-graphite"}>/ {t("services.monthly")}</span>}
+      </p>
+      <dl className={cx("mt-6 grid grid-cols-2 gap-4 border-y py-5 text-sm", hi ? "border-paper/15" : "border-line")}>
+        <div>
+          <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.delivery")}</dt>
+          <dd className="num mt-1 font-medium">
+            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${t("services.days")}`}
+          </dd>
+        </div>
+        <div>
+          <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.revisions")}</dt>
+          <dd className="num mt-1 font-medium">{pkg.revisions || "—"}</dd>
+        </div>
+      </dl>
+      <ul className="mt-6 flex flex-1 flex-col gap-3">
+        {(pkg.features[locale].length ? pkg.features[locale] : pkg.features.en).map((f) => (
+          <li key={f} className="flex gap-3 text-[15px] leading-snug">
+            <Check size={18} className={cx("mt-px shrink-0", hi ? "text-violet" : "text-violet")} strokeWidth={2} />
+            <span className={hi ? "text-paper/85" : "text-ink/80"}>{f}</span>
+          </li>
+        ))}
+      </ul>
+      <ButtonLink
+        href={`/checkout?service=${service.slug}&package=${pkg.id}`}
+        variant={hi ? "accent" : "outline"}
+        className="mt-8 w-full"
+      >
+        {t("services.choose")}
+      </ButtonLink>
+    </div>
+  );
+}

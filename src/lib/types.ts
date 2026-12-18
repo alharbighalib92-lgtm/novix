@@ -1,0 +1,172 @@
+export type Locale = "en" | "ar";
+export type L = { en: string; ar: string };
+export type LL = { en: string[]; ar: string[] };
+
+export type ServiceCategory = "build" | "intelligence" | "brand";
+
+export type IconName =
+  | "globe"
+  | "cart"
+  | "sparkles"
+  | "workflow"
+  | "layout"
+  | "pen"
+  | "rocket"
+  | "wrench";
+
+export interface Package {
+  id: string;
+  name: L;
+  price: number;
+  deliveryDays: number;
+  revisions: number;
+  features: LL;
+  popular?: boolean;
+}
+
+export interface Service {
+  id: string;
+  slug: string;
+  category: ServiceCategory;
+  icon: IconName;
+  name: L;
+  tagline: L;
+  description: L;
+  highlights: LL;
+  packages: Package[];
+  active: boolean;
+  sort: number;
+}
+
+export interface Addon {
+  id: string;
+  name: L;
+  price: number;
+  days: number;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number;
+  active: boolean;
+  expiresAt?: string;
+  maxUses?: number;
+  minSubtotal?: number;
+  uses: number;
+  label: L;
+  featured?: boolean;
+}
+
+export type Role = "client" | "admin";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  company?: string;
+  role: Role;
+  createdAt: string;
+}
+
+export const STAGES = [
+  "received",
+  "discovery",
+  "design",
+  "development",
+  "review",
+  "delivered",
+] as const;
+export type Stage = (typeof STAGES)[number];
+
+export type PaymentMethod = "card" | "applepay" | "transfer";
+export type PaymentStatus = "paid" | "pending" | "refunded" | "failed";
+
+export interface Payment {
+  id: string;
+  orderId: string;
+  userId: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  reference: string;
+  last4?: string;
+  createdAt: string;
+  paidAt?: string;
+}
+
+export interface Message {
+  id: string;
+  from: "client" | "team";
+  text: string;
+  at: string;
+}
+
+export interface StageEvent {
+  stage: Stage;
+  at: string;
+  note?: string;
+}
+
+export interface Order {
+  id: string;
+  userId: string;
+  serviceId: string;
+  packageId: string;
+  addonIds: string[];
+  brief: {
+    projectName: string;
+    description: string;
+    links: string;
+    deadline: string;
+    language: "en" | "ar" | "both";
+  };
+  subtotal: number;
+  discount: number;
+  vat: number;
+  total: number;
+  couponCode?: string;
+  paymentId: string;
+  stage: Stage;
+  history: StageEvent[];
+  status: "active" | "completed" | "cancelled";
+  messages: Message[];
+  createdAt: string;
+  dueAt: string;
+}
+
+export interface Notice {
+  id: string;
+  userId: string | null; // null = everyone
+  title: L;
+  body: L;
+  orderId?: string;
+  createdAt: string;
+  readBy: string[];
+}
+
+export interface Inquiry {
+  id: string;
+  name: string;
+  email: string;
+  company?: string;
+  topic: string;
+  budget?: string;
+  message: string;
+  createdAt: string;
+  handled: boolean;
+}
+
+export interface Project {
+  id: string;
+  client: string;
+  title: L;
+  summary: L;
+  serviceSlugs: string[];
+  year: number;
+  palette: [string, string, string];
+  motif: "grid" | "orbit" | "stack" | "wave";
+}

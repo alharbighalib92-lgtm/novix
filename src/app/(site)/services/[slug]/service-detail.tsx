@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { PackageCard } from "@/components/site/package-card";
+import { ServiceCard } from "@/components/site/service-card";
+import { ServiceIcon } from "@/components/ui/icon";
+import { ButtonLink } from "@/components/ui/button";
+import { ArrowIcon } from "@/components/site/arrow";
+import { useStore } from "@/lib/store";
+import { useT } from "@/lib/use-t";
+import type { DictKey } from "@/lib/i18n";
+
+export function ServiceDetail({ slug }: { slug: string }) {
+  const { t, p, locale } = useT();
+  const services = useStore((s) => s.services);
+  const svc = services.find((s) => s.slug === slug && s.active);
+
+  if (!svc) {
+    return (
+      <section className="wrap py-32">
+        <h1 className="display text-[44px] font-semibold">{t("services.notFound")}</h1>
+        <p className="mt-4 text-graphite">{t("services.notFoundD")}</p>
+        <ButtonLink href="/services" className="mt-8">{t("services.back")}</ButtonLink>
+      </section>
+    );
+  }
+
+  const related = services.filter((s) => s.active && s.id !== svc.id && s.category === svc.category).slice(0, 2);
+  const fill = related.length < 2 ? services.filter((s) => s.active && s.id !== svc.id && !related.includes(s)).slice(0, 2 - related.length) : [];
+
+  return (
+    <>
+      <section className="wrap pt-10 pb-16 md:pt-14 md:pb-24">
+        <Link href="/services" className="inline-flex items-center gap-2 text-sm text-graphite hover:text-ink">
+          <span className="rotate-180 inline-flex"><ArrowIcon size={16} /></span>
+          {t("services.back")}
+        </Link>
+        <div className="mt-10 grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-2 text-sm text-violet">
+              <ServiceIcon name={svc.icon} size={18} />
+              {t(`cat.${svc.category}` as DictKey)}
+            </span>
+            <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(svc.name)}</h1>
+            <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
+            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
+          </div>
+          <div className="lg:col-span-5 lg:pt-16">
+            <div className="rounded-[var(--radius-card)] bg-lav p-8">
+              <h2 className="text-sm text-ink/60">{t("services.included")}</h2>
+              <ul className="mt-5 flex flex-col gap-4">
+                {svc.highlights[locale].map((h) => (
+                  <li key={h} className="flex items-start gap-3 text-[16px] font-medium">
+                    <Check size={20} className="mt-px shrink-0 text-violet" strokeWidth={2} />
+                    {h}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap pb-24" aria-labelledby="pk-h">
+        <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
+        <div className="mt-10 grid gap-4 lg:grid-cols-3">
+          {svc.packages.map((k) => (
+            <PackageCard key={k.id} service={svc} pkg={k} />
+          ))}
+        </div>
+        <p className="mt-5 text-sm text-graphite">{t("pricing.vat")}</p>
+      </section>
+
+      <section className="wrap pb-28" aria-labelledby="rel-h">
+        <h2 id="rel-h" className="text-[22px] font-semibold">{t("services.related")}</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {[...related, ...fill].map((s) => (
+            <ServiceCard key={s.id} service={s} />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
