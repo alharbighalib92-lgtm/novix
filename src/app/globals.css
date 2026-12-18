@@ -90,3 +90,48 @@ html[dir="rtl"] .flip-rtl {
   transform: scaleX(-1);
 }
 html[dir="rtl"] select { background-position: left 14px center !important; }
+
+/* Marquee */
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes marquee-rtl {
+  to {
+    transform: translateX(100%);
+  }
+}
+.marquee-track {
+  animation: marquee 38s linear infinite;
+}
+html[dir="rtl"] .marquee-track {
+  animation-name: marquee-rtl;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Pointer-following glow on cards */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(107, 44, 245, 0.12), transparent 65%);
+}
+.spotlight:hover::before {
+  opacity: 1;
+}

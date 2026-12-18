@@ -29,8 +29,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang="en"
-      dir="ltr"
+      lang="ar"
+      dir="rtl"
       className={`${geist.variable} ${unbounded.variable} ${readex.variable} ${plexAr.variable} h-full antialiased`}
       suppressHydrationWarning
     >

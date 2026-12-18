@@ -109,7 +109,7 @@ interface Actions {
 }
 
 const initial = (): State => ({
-  locale: "en",
+  locale: "ar",
   sessionUserId: null,
   orderCounter: 260144,
   services: seedServices,

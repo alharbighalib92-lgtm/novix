@@ -6,6 +6,7 @@ import { useT } from "@/lib/use-t";
 import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
+import { spotlightMove } from "../motion/spotlight";
 
 export function minPrice(s: Service) {
   return s.packages.length ? Math.min(...s.packages.map((p) => p.price)) : 0;
@@ -16,17 +17,18 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
   const monthly = service.slug === "website-maintenance";
   return (
     <Link
+      onPointerMove={spotlightMove}
       href={`/services/${service.slug}`}
       className={cx(
-        "group relative flex flex-col rounded-[var(--radius-card)] border border-line bg-paper p-7 transition-colors duration-300 hover:border-ink",
+        "spotlight group relative flex flex-col rounded-[var(--radius-card)] border border-line bg-paper p-7 transition-colors duration-300 hover:border-ink",
         large ? "min-h-[300px]" : "min-h-[260px]",
       )}
     >
       <div className="flex items-start justify-between">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-lav text-violet transition-colors duration-300 group-hover:bg-violet group-hover:text-paper">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-lav text-violet transition-[background-color,color,transform] duration-500 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-violet group-hover:text-paper">
           <ServiceIcon name={service.icon} size={22} />
         </span>
-        <span className="text-graphite transition-[color,transform] duration-300 group-hover:text-ink group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
+        <span className="text-graphite transition-[color,transform] duration-300 group-hover:text-violet group-hover:translate-x-1 group-hover:-translate-y-1 rtl:group-hover:-translate-x-1">
           <ArrowIcon up size={20} />
         </span>
       </div>

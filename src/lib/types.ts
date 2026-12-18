@@ -167,6 +167,10 @@ export interface Project {
   summary: L;
   serviceSlugs: string[];
   year: number;
-  palette: [string, string, string];
-  motif: "grid" | "orbit" | "stack" | "wave";
+  /** Which screen mockup represents the project. */
+  kind: "store" | "chat" | "site" | "brand" | "dashboard" | "landing";
+  /** The client's own brand colors, used inside the mockup. */
+  colors: { bg: string; fg: string; accent: string; soft: string };
+  /** Stage the mockup sits on. */
+  stage: "lav" | "ink" | "mist";
 }

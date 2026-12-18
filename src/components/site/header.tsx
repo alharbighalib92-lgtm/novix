@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Menu, X, UserRound, Languages } from "lucide-react";
 import { Logo } from "./logo";
 import { ButtonLink } from "../ui/button";
@@ -31,12 +31,14 @@ export function Header() {
   const setOpen = (fn: (v: boolean) => boolean) => setOpenOn(fn(open) ? path : null);
   const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
+  const [hidden, setHidden] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 8);
+    setHidden(y > 240 && y > prev + 2);
+    if (y < prev - 2) setHidden(false);
+  });
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);
@@ -46,15 +48,18 @@ export function Header() {
 
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
-        {t("nav.skip")}
-      </a>
-      <header
+      <motion.header
+        animate={{ y: hidden && !open ? "-100%" : "0%" }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        onFocusCapture={() => setHidden(false)}
         className={cx(
           "sticky top-0 z-50 transition-[background-color,border-color] duration-300",
           scrolled || open ? "bg-paper/85 backdrop-blur-xl border-b border-line" : "bg-paper border-b border-transparent",
         )}
       >
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
+          {t("nav.skip")}
+        </a>
         <div className="wrap flex h-[72px] items-center gap-6">
           <Link href="/" aria-label="NOVIX home" className="text-[22px]">
             <Logo />
@@ -114,7 +119,7 @@ export function Header() {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       <AnimatePresence>
         {open && (

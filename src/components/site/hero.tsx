@@ -9,6 +9,8 @@ import { stageKey } from "@/lib/i18n";
 import { STAGES, type Stage } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
+import { Tilt } from "../motion/tilt";
+import { Magnetic } from "../motion/magnetic";
 
 const BEATS: { stage: Stage; pct: number; note: { en: string; ar: string } }[] = [
   { stage: "design", pct: 42, note: { en: "Homepage concepts ready for your review", ar: "مقترحات الصفحة الرئيسية جاهزة لمراجعتك" } },
@@ -65,10 +67,12 @@ export function Hero() {
             </p>
             <p className="mt-4 max-w-xl text-[16.5px] leading-relaxed text-graphite">{t("hero.sub")}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <ButtonLink href="/checkout" size="lg">
-                {t("hero.cta")}
-                <ArrowIcon />
-              </ButtonLink>
+              <Magnetic>
+                <ButtonLink href="/checkout" size="lg">
+                  {t("hero.cta")}
+                  <ArrowIcon />
+                </ButtonLink>
+              </Magnetic>
               <ButtonLink href="/services" size="lg" variant="outline">
                 {t("hero.cta2")}
               </ButtonLink>
@@ -82,6 +86,7 @@ export function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 0.35, ease }}
         >
+          <Tilt className="w-full">
           <div className="w-full rounded-[var(--radius-card)] bg-ink p-7 text-paper sm:p-8" aria-label="Example of live order tracking">
             <div className="flex items-center justify-between text-sm">
               <span className="text-paper/50">
@@ -161,6 +166,7 @@ export function Hero() {
               <p className="mt-1 text-[13px] text-paper/55">{t("hero.card.eta")}</p>
             </div>
           </div>
+          </Tilt>
         </motion.div>
       </div>
     </section>

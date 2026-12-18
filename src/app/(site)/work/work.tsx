@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { PageHead } from "@/components/site/page-head";
-import { ProjectArt } from "@/components/site/project-art";
+import { ProjectVisual } from "@/components/site/mockups";
+import { Reveal } from "@/components/motion/reveal";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 
@@ -15,9 +16,10 @@ export function Work() {
       <PageHead title={t("work.title")} lead={t("work.lead")} />
       <section className="wrap grid gap-x-6 gap-y-16 pb-28 md:grid-cols-2">
         {projects.map((pr, i) => (
-          <article key={pr.id} className={i % 3 === 0 ? "md:col-span-2" : ""}>
-            <div className="overflow-hidden rounded-[var(--radius-card)] border border-line">
-              <ProjectArt project={pr} className={`w-full ${i % 3 === 0 ? "aspect-[16/10] md:aspect-[21/9]" : "aspect-[4/3]"}`} />
+          <Reveal key={pr.id} className={`group ${i % 3 === 0 ? "md:col-span-2" : ""}`}>
+          <article>
+            <div className="overflow-hidden rounded-[var(--radius-card)]">
+              <ProjectVisual project={pr} tall className={i % 3 === 0 ? "md:px-[18%] md:py-[6%]" : ""} />
             </div>
             <div className="mt-6 grid gap-4 md:grid-cols-12">
               <div className="md:col-span-7">
@@ -44,6 +46,7 @@ export function Work() {
               </div>
             </div>
           </article>
+          </Reveal>
         ))}
       </section>
     </>
