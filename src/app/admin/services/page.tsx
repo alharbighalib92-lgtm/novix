@@ -57,7 +57,7 @@ export default function AdminServices() {
       </AdminHead>
       <div className="grid gap-3">
         {sorted.map((s) => (
-          <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-[22px] bg-paper p-5">
+          <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-[26px] glass p-5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lav text-violet"><ServiceIcon name={s.icon} size={20} /></span>
             <div className="min-w-[200px] flex-1">
               <p className="font-semibold">{p(s.name)}</p>

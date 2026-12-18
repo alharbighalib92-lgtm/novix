@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { useT } from "@/lib/use-t";
 
-/** Single-series column chart: one hue, 24px max columns with 4px rounded data-ends, per-column hover tooltip, table view toggle. */
+/** Single-series pill columns on soft tracks; latest month emphasised, per-column tooltip, table view toggle. */
 export function RevenueChart({ data }: { data: { label: string; value: number }[] }) {
   const { a, m } = useT();
   const [table, setTable] = useState(false);
@@ -65,13 +66,20 @@ export function RevenueChart({ data }: { data: { label: string; value: number }[
                   onBlur={() => setHover(null)}
                 >
                   {(i === last || hover === i) && d.value > 0 && (
-                    <span className="num absolute z-10 -translate-y-2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-[12px] text-paper" style={{ bottom: h }}>
+                    <span className="num absolute z-10 -translate-y-2 shadow-lg whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-[12px] text-paper" style={{ bottom: h }}>
                       {m(d.value)}
                     </span>
                   )}
-                  <span
-                    className="block w-full max-w-6 rounded-t-[4px] transition-[height,opacity] duration-700"
-                    style={{ height: h, background: "#6B2CF5", opacity: hover === null || hover === i ? 1 : 0.45 }}
+                  <span className="absolute inset-y-0 w-full max-w-[34px] rounded-full bg-ink/[0.05]" aria-hidden="true" />
+                  <motion.span
+                    className="relative block w-full max-w-[34px] rounded-full"
+                    initial={{ height: 0 }}
+                    animate={{ height: h }}
+                    transition={{ duration: 0.9, delay: 0.15 + i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}
+                    style={{
+                      background: i === last ? "linear-gradient(180deg,#8b5cf6,#6B2CF5)" : "#d9c9ff",
+                      opacity: hover === null || hover === i ? 1 : 0.55,
+                    }}
                   />
                 </div>
               );

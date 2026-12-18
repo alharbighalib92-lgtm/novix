@@ -14,10 +14,10 @@ export default function Inquiries() {
   return (
     <>
       <AdminHead title={a("inquiries")} />
-      {list.length === 0 ? <p className="rounded-[22px] bg-paper p-10 text-center text-graphite">{a("noInquiries")}</p> : (
+      {list.length === 0 ? <p className="rounded-[26px] glass p-10 text-center text-graphite">{a("noInquiries")}</p> : (
         <div className="grid gap-3">
           {list.map((i) => (
-            <article key={i.id} className="rounded-[22px] bg-paper p-6">
+            <article key={i.id} className="rounded-[26px] glass p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{i.name}{i.company && <span className="font-normal text-graphite"> · {i.company}</span>}</p>

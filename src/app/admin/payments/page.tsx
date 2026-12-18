@@ -19,7 +19,7 @@ export default function Payments() {
       <AdminHead title={a("payments")} />
       <dl className="mb-4 grid gap-4 sm:grid-cols-3">
         {(["paid", "pending", "refunded"] as const).map((st) => (
-          <div key={st} className="rounded-[22px] bg-paper p-6">
+          <div key={st} className="rounded-[26px] glass p-6">
             <dt className="text-[13.5px] text-graphite">{t(`pay.${st}` as DictKey)}</dt>
             <dd className="display num mt-3 text-[26px] font-medium">{m(sum(st))}</dd>
           </div>
