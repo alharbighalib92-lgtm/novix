@@ -7,9 +7,11 @@
 const API = "https://api.tap.company/v2";
 
 export const tapConfig = () => {
-  // Trim: a key pasted with a trailing space or line break would make every request fail.
-  const secret = (process.env.TAP_SECRET_KEY ?? "").trim();
-  return { enabled: !!secret, secret, live: secret.startsWith("sk_live_") };
+  // Keys are plain ASCII. Pasting can bring spaces, line breaks or invisible direction marks
+  // (common when copying from an Arabic page), and any of those makes every request fail.
+  const raw = process.env.TAP_SECRET_KEY ?? "";
+  const secret = raw.replace(/[^\x21-\x7E]/g, "");
+  return { enabled: !!secret, secret, live: secret.startsWith("sk_live_"), wellFormed: /^sk_(test|live)_[A-Za-z0-9]+$/.test(secret) };
 };
 
 export interface TapCharge {
@@ -45,8 +47,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<TapResult<T>> 
     }
     return { ok: true, data: body };
   } catch (err) {
-    console.error("Tap request failed", path, err);
-    return { ok: false, reason: err instanceof TypeError ? "network or key format" : "request failed" };
+    // Never echo the error message itself: for a bad header it contains the key.
+    const code = (err as { cause?: { code?: string } })?.cause?.code;
+    const { wellFormed } = tapConfig();
+    console.error("Tap request failed", path, code ?? (err as Error)?.name);
+    return { ok: false, reason: !wellFormed ? "key format: expected sk_test_… or sk_live_…" : `network ${code ?? (err as Error)?.name ?? ""}`.trim() };
   }
 }
 
