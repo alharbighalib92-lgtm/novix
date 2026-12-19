@@ -9,6 +9,7 @@ import { RevealWords, Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
 import { Marquee } from "@/components/motion/marquee";
 import { HowItWorks } from "@/components/site/how-it-works";
+import { Journeys } from "@/components/site/journeys";
 import { Art } from "@/components/three";
 import { StoreShowcase } from "@/components/site/store-showcase";
 import { ButtonLink } from "@/components/ui/button";
@@ -95,6 +96,8 @@ export function Home() {
         <Reveal><StoreShowcase /></Reveal>
         <p className="mt-4 text-[12.5px] text-graphite">{t("prod.tm")}</p>
       </section>
+
+      <Journeys />
 
       <HowItWorks />
 

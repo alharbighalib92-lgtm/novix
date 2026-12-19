@@ -8,3 +8,4 @@ export const Workstation = dynamic(() => import("./workstation"), { ssr: false, 
 export const Art = dynamic(() => import("./art"), { ssr: false, loading: () => null });
 export const StoreIcons = dynamic(() => import("./store-icons"), { ssr: false, loading: () => null });
 export const Devices = dynamic(() => import("./devices"), { ssr: false, loading: () => null });
+export const JourneyFilm = dynamic(() => import("./journey-film"), { ssr: false, loading: () => null });
