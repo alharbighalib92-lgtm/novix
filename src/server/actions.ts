@@ -552,10 +552,16 @@ export async function resetAdminPassword(input: { email: string; code: string; p
   const userId = await tx(async (q) => {
     const mark = await q.query("insert into meta(key, value) values ($1, $2) on conflict do nothing returning key", [`reset:${used}`, now()]);
     if (!mark.rowCount) return "used" as const;
-    const r = await q.query("update users set password_hash = $2, role = 'admin' where lower(email) = $1 returning id", [email, await hashPassword(password)]);
-    if (!r.rowCount) throw new Error("No account");
-    await q.query("delete from sessions where user_id = $1", [r.rows[0].id]);
-    return r.rows[0].id as string;
+    const hash = await hashPassword(password);
+    const r = await q.query("update users set password_hash = $2, role = 'admin' where lower(email) = $1 returning id", [email, hash]);
+    if (r.rowCount) {
+      await q.query("delete from sessions where user_id = $1", [r.rows[0].id]);
+      return r.rows[0].id as string;
+    }
+    // No account with this email yet: the code proves it's the owner, so create the admin account.
+    const newId = id("u-");
+    await q.query("insert into users(id, email, name, role, password_hash) values ($1, $2, $3, 'admin', $4)", [newId, email, "NOVIX Admin", hash]);
+    return newId;
   }).catch(() => null);
   if (userId === "used") return { error: "used" };
   if (!userId) return { error: "invalid" };
