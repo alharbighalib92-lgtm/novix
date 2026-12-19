@@ -179,6 +179,8 @@ export interface Inquiry {
 
 export interface Project {
   id: string;
+  /** URL segment for the project page, e.g. /work/waqqad. */
+  slug: string;
   client: string;
   title: L;
   summary: L;
@@ -190,6 +192,16 @@ export interface Project {
   colors: { bg: string; fg: string; accent: string; soft: string };
   /** Stage the mockup sits on. */
   stage: "lav" | "ink" | "mist";
+  /** The live site, shown inside the preview frame. Its address is never printed on the page. */
+  live?: string;
+  /** Whether the live site allows being shown inside a frame; otherwise the preview scrolls a full-page screenshot. */
+  frameable?: boolean;
+  /** Screenshots of the real site (desktop 16:10, mobile 390x844 at 2x, and a full-page desktop capture). */
+  shots?: { desktop: string; mobile: string; full?: string; fullMobile?: string };
+  /** The client's mark, shown beside the name. */
+  logo?: string;
+  /** Short highlights of what was built. */
+  highlights?: L[];
 }
 
 export interface PayConfig {

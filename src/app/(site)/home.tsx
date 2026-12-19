@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Hero } from "@/components/site/hero";
 import { ServiceCard } from "@/components/site/service-card";
+import { ProjectStage } from "@/components/site/project-stage";
 import { ProjectVisual } from "@/components/site/mockups";
 import { RevealWords, Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
@@ -114,11 +115,15 @@ export function Home() {
           {projects.slice(0, 3).map((pr, i) => (
             <Link
               key={pr.id}
-              href="/work"
-              className={`group flex flex-col ${i === 0 ? "md:col-span-7 md:row-span-2" : "md:col-span-5"}`}
+              href={`/work/${pr.slug}`}
+              className={`group flex flex-col ${projects.length === 1 ? "md:col-span-12" : i === 0 ? "md:col-span-7 md:row-span-2" : "md:col-span-5"}`}
             >
               <div className="flex flex-1 overflow-hidden rounded-[var(--radius-card)]">
-                <ProjectVisual project={pr} tall={i === 0} className="w-full" />
+                {pr.shots ? (
+                  <ProjectStage project={pr} compact={projects.length > 1} className={`w-full ${projects.length === 1 ? "aspect-square sm:aspect-[16/8]" : "aspect-square sm:aspect-[4/3]"}`} />
+                ) : (
+                  <ProjectVisual project={pr} tall={i === 0} className="w-full" />
+                )}
               </div>
               <div className="mt-4 flex items-baseline justify-between gap-4">
                 <h3 className="text-[19px] font-semibold">{p(pr.title)}</h3>
