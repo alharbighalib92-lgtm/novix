@@ -66,7 +66,7 @@ interface Actions {
   placeOrder: (input: api.PlaceOrderInput) => Promise<Order>;
   setStage: (orderId: string, stage: Stage, note?: string) => Promise<void>;
   setOrderStatus: (orderId: string, status: Order["status"]) => Promise<void>;
-  addMessage: (orderId: string, text: string, l?: L) => Promise<void>;
+  addMessage: (orderId: string, text: string, l?: L, fileIds?: string[]) => Promise<void>;
   /** Pulls the latest messages and stage of one order. */
   syncOrder: (orderId: string) => Promise<void>;
   /** Marks an order's chat as read by the signed-in side. */

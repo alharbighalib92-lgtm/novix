@@ -17,11 +17,13 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
+import type { StoredFile } from "./files";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
 import type {
   Addon,
   Coupon,
+  FileRef,
   Inquiry,
   L,
   Message,
@@ -465,20 +467,32 @@ export async function markOrderSeen(orderId: string) {
   );
 }
 
-export async function addMessage(orderId: string, text: string, l?: L): Promise<Snapshot> {
+export async function addMessage(orderId: string, text: string, l?: L, fileIds?: string[]): Promise<Snapshot> {
   const me = await requireUser();
-  const body = str(text, 2000, true);
+  const ids = Array.isArray(fileIds) ? fileIds.filter((x) => typeof x === "string").slice(0, 10) : [];
+  const body = str(text, 2000, ids.length === 0);
   const from = me.role === "admin" ? "team" : "client";
   const both: L | undefined =
     from === "team" && l && typeof l === "object" ? { ar: str(l.ar, 2000, true), en: str(l.en, 2000, true) } : undefined;
   await tx(async (q) => {
     const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
     if (!o || (me.role !== "admin" && o.userId !== me.id)) throw new Error("Not found");
+    // Only files this user uploaded to this order, and not already sent.
+    const files: FileRef[] = [];
+    for (const fid of ids) {
+      const f = await getDoc<StoredFile>(q, "file", str(fid, 40, true), true);
+      if (!f || f.orderId !== o.id || f.uploadedBy !== me.id || f.attached) throw new Error("Invalid file");
+      await putDoc(q, "file", f.id, f.ownerId, { ...f, attached: true });
+      files.push({ id: f.id, name: f.name, type: f.type, size: f.size });
+    }
     const at = now();
-    const msg: Message = { id: id("m-"), from, text: body, at, ...(both ? { l: both } : {}) };
+    const msg: Message = { id: id("m-"), from, text: body, at, ...(both ? { l: both } : {}), ...(files.length ? { files } : {}) };
     await putDoc(q, "order", o.id, o.userId, { ...o, messages: [...o.messages, msg], seen: { ...o.seen, [from]: at } });
     if (from === "team") {
-      const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: (both?.en ?? body).slice(0, 140), ar: (both?.ar ?? body).slice(0, 140) }, o.id);
+      const fileLine = files.length ? `📎 ${files.map((f) => f.name).join("، ")}` : "";
+      const en = (both?.en ?? body) || fileLine;
+      const ar = (both?.ar ?? body) || fileLine;
+      const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: en.slice(0, 140), ar: ar.slice(0, 140) }, o.id);
       await putDoc(q, "notice", n.id, o.userId, n);
     }
   });

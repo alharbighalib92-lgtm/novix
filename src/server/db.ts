@@ -42,6 +42,7 @@ create table if not exists docs (
 );
 create index if not exists docs_owner on docs(kind, owner_id);
 create table if not exists meta (key text primary key, value text not null);
+create table if not exists file_data (id text primary key, data bytea not null);
 create sequence if not exists order_seq start 260145;
 `;
 
@@ -82,7 +83,7 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
 
 type Q = Pick<PoolClient, "query">;
 
-export type Kind = "service" | "addon" | "coupon" | "order" | "payment" | "notice" | "inquiry";
+export type Kind = "service" | "addon" | "coupon" | "order" | "payment" | "notice" | "inquiry" | "file";
 
 export async function listDocs<T>(q: Q, kind: Kind, ownerId?: string | null): Promise<T[]> {
   const r =

@@ -26,3 +26,17 @@ export const QUICK: Record<Side, L[]> = {
     { ar: "مشروعك جاهز وتم تسليمه 🎉", en: "Your project is ready and delivered 🎉" },
   ],
 };
+
+/** Chat uploads: largest size and the file types the server accepts. */
+export const MAX_FILE_MB = 4;
+export const FILE_EXTS = [
+  "png", "jpg", "jpeg", "webp", "gif", "svg", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+  "txt", "csv", "zip", "ai", "eps", "psd", "fig", "mp4", "mov", "mp3", "m4a", "ttf", "otf", "woff2",
+];
+export const isImage = (type: string) => /^image\/(png|jpeg|webp|gif)$/.test(type);
+export const fileExt = (name: string) => (name.toLowerCase().split(".").pop() ?? "").slice(0, 6);
+export function fileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}

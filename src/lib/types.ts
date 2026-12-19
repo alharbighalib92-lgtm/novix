@@ -102,12 +102,21 @@ export interface Payment {
   paidAt?: string;
 }
 
+/** A file shared in an order chat. */
+export interface FileRef {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+}
+
 export interface Message {
   id: string;
   from: "client" | "team";
   text: string;
   /** Bilingual text for team templates and automatic messages. */
   l?: L;
+  files?: FileRef[];
   at: string;
 }
 
