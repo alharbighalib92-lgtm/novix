@@ -18,6 +18,7 @@ export function PayOrder({ id }: { id: string }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  const [reason, setReason] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -37,7 +38,10 @@ export function PayOrder({ id }: { id: string }) {
       const r = await startPayment(id);
       if ("url" in r) return window.location.assign(r.url);
       if (r.error === "paid") setInfo((i) => (i ? { ...i, status: "paid" } : i));
-      else setErr(true);
+      else {
+        setErr(true);
+        setReason(r.reason ?? "");
+      }
     } catch {
       setErr(true);
     }
@@ -92,7 +96,12 @@ export function PayOrder({ id }: { id: string }) {
               <Button size="lg" variant="accent" className="mt-6 w-full" onClick={pay} disabled={busy} aria-busy={busy}>
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} {t("co.pay")} <span className="num">{m(info.amount)}</span>
               </Button>
-              {err && <p role="alert" className="mt-4 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("pay.gatewayErr")}</p>}
+              {err && (
+                <p role="alert" className="mt-4 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">
+                  {t("pay.gatewayErr")}
+                  {reason && <span className="mt-1 block text-[12px] opacity-80" dir="ltr">{reason}</span>}
+                </p>
+              )}
               <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-graphite"><Lock size={13} className="mt-0.5 shrink-0" /> {t("pay.secure")}</p>
             </>
           )}

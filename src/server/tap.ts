@@ -7,7 +7,8 @@
 const API = "https://api.tap.company/v2";
 
 export const tapConfig = () => {
-  const secret = process.env.TAP_SECRET_KEY ?? "";
+  // Trim: a key pasted with a trailing space or line break would make every request fail.
+  const secret = (process.env.TAP_SECRET_KEY ?? "").trim();
   return { enabled: !!secret, secret, live: secret.startsWith("sk_live_") };
 };
 
@@ -24,19 +25,29 @@ export interface TapCharge {
   response?: { code?: string; message?: string } | null;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
+export type TapResult<T> = { ok: true; data: T } | { ok: false; reason: string };
+
+async function call<T>(path: string, init?: RequestInit): Promise<TapResult<T>> {
   const { secret } = tapConfig();
-  if (!secret) return null;
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    console.error("Tap API error", res.status, path);
-    return null;
+  if (!secret) return { ok: false, reason: "no key" };
+  try {
+    const res = await fetch(`${API}${path}`, {
+      ...init,
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", accept: "application/json" },
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => null)) as (T & { errors?: { code?: string; description?: string }[] }) | null;
+    if (!res.ok || !body) {
+      const e = body?.errors?.[0];
+      const reason = `Tap ${res.status}${e ? `: ${e.code ?? ""} ${e.description ?? ""}`.trimEnd() : ""}`;
+      console.error("Tap API error", path, reason);
+      return { ok: false, reason };
+    }
+    return { ok: true, data: body };
+  } catch (err) {
+    console.error("Tap request failed", path, err);
+    return { ok: false, reason: err instanceof TypeError ? "network or key format" : "request failed" };
   }
-  return (await res.json()) as T;
 }
 
 export function createTapCharge(input: {
@@ -67,7 +78,8 @@ export function createTapCharge(input: {
   });
 }
 
-export function getTapCharge(id: string) {
-  if (!/^chg_[\w]{6,80}$/.test(id)) return Promise.resolve(null);
-  return call<TapCharge>(`/charges/${encodeURIComponent(id)}`);
+export async function getTapCharge(id: string): Promise<TapCharge | null> {
+  if (!/^chg_[\w]{6,80}$/.test(id)) return null;
+  const r = await call<TapCharge>(`/charges/${encodeURIComponent(id)}`);
+  return r.ok ? r.data : null;
 }

@@ -359,7 +359,7 @@ export async function paymentInfo(orderId: string) {
 }
 
 /** Creates a Tap charge for an unpaid order and returns the hosted payment page to send the customer to. */
-export async function startPayment(orderId: string): Promise<{ url: string } | { error: "paid" | "unavailable" | "gateway" }> {
+export async function startPayment(orderId: string): Promise<{ url: string } | { error: "paid" | "unavailable" | "gateway"; reason?: string }> {
   const me = await requireUser();
   await ensureSchema();
   if (!tapConfig().enabled) return { error: "unavailable" };
@@ -375,8 +375,9 @@ export async function startPayment(orderId: string): Promise<{ url: string } | {
     redirectUrl: `${origin}/pay/${encodeURIComponent(order.id)}/done`,
     webhookUrl: origin.startsWith("https://") ? `${origin}/api/tap/webhook` : undefined,
   });
-  const url = charge?.transaction?.url;
-  return url && url.startsWith("https://") ? { url } : { error: "gateway" };
+  if (!charge.ok) return { error: "gateway", reason: charge.reason };
+  const url = charge.data.transaction?.url;
+  return url && url.startsWith("https://") ? { url } : { error: "gateway", reason: `status ${charge.data.status}` };
 }
 
 async function siteOrigin() {
