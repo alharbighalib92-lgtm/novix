@@ -116,8 +116,8 @@ export function Contact() {
           <div className="rounded-[var(--radius-card)] bg-ink p-8 text-paper">
             <h2 className="text-sm text-paper/50">{t("contact.direct")}</h2>
             <ul className="mt-6 flex flex-col gap-5 text-[15.5px]">
-              <li className="flex gap-3"><Mail size={19} className="mt-0.5 text-violet" /><a href="mailto:hello@novix.sa" className="hover:underline" dir="ltr">hello@novix.sa</a></li>
-              <li className="flex gap-3"><Phone size={19} className="mt-0.5 text-violet" /><a href="tel:+966500000000" className="num hover:underline" dir="ltr">+966 50 000 0000</a></li>
+              <li className="flex gap-3"><Mail size={19} className="mt-0.5 text-violet" /><a href="mailto:novix.sa@gmail.com" className="hover:underline" dir="ltr">novix.sa@gmail.com</a></li>
+              <li className="flex gap-3"><Phone size={19} className="mt-0.5 text-violet" /><a href="tel:+966535119090" className="num hover:underline" dir="ltr">053 511 9090</a></li>
               <li className="flex gap-3"><Clock size={19} className="mt-0.5 text-violet" />{t("contact.hours")}</li>
               <li className="flex gap-3"><MapPin size={19} className="mt-0.5 text-violet" />{t("contact.location")}</li>
             </ul>
