@@ -215,7 +215,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "أثناء الاكتشاف والتصميم",
           p: [
-            "إذا ألغيت الطلب في مرحلة «الاكتشاف» أو «التصميم»، نسترد لك 50% من قيمة الطلب، ونسلّمك ما أُنجز حتى تاريخ الإلغاء.",
+            "إذا ألغيت الطلب في مرحلة «الاكتشاف» أو «التصميم»، نسترد لك 75% من قيمة الطلب، ونسلّمك ما أُنجز حتى تاريخ الإلغاء.",
           ],
         },
         {
@@ -235,7 +235,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "رسوم الخدمات الخارجية التي دُفعت لطرف ثالث نيابة عنك، مثل النطاقات والقوالب والتطبيقات واشتراكات المنصات.",
             "قيمة الخصم الممنوح عبر الكوبونات.",
-            "الطلبات المسلّمة التي اعتمدتها أو مضى على تسليمها 7 أيام دون ملاحظات.",
+            "الطلبات المسلّمة التي اعتمدتها أو مضى على تسليمها 3 أيام دون ملاحظات.",
           ],
         },
         {
@@ -266,7 +266,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "During discovery and design",
           p: [
-            "If you cancel during “Discovery” or “Design”, we refund 50% of the order value and hand over the work completed up to the cancellation date.",
+            "If you cancel during “Discovery” or “Design”, we refund 75% of the order value and hand over the work completed up to the cancellation date.",
           ],
         },
         {
@@ -286,7 +286,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "Fees paid to third parties on your behalf, such as domains, themes, apps and platform subscriptions.",
             "Discounts given through coupons.",
-            "Delivered orders that you approved, or that passed 7 days after delivery without feedback.",
+            "Delivered orders that you approved, or that passed 3 days after delivery without feedback.",
           ],
         },
         {
