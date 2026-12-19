@@ -166,3 +166,12 @@ html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-w
    autoplay only runs there after the visitor presses play. */
 @keyframes nvx-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .nvx-progress { transform: scaleX(0); animation: nvx-progress linear forwards; animation-duration: var(--dur, 7s) !important; }
+
+/* Captions on the NOVIX film */
+.reel-video::cue {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  color: #fff;
+  background: rgba(13, 10, 28, 0.74);
+}
