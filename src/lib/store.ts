@@ -392,13 +392,22 @@ export const useStore = create<State & Actions>()(
       name: "novix-store-v1",
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
-      version: 2,
-      // v2 adds the platform-store services; keep the visitor's own edits and append what's new.
+      version: 3,
       migrate: (persisted, version) => {
         const s = persisted as Partial<State>;
-        if (version < 2 && s.services) {
+        if (!s.services) return s as State & Actions;
+        // v2 adds the platform-store services; keep the visitor's own edits and append what's new.
+        if (version < 2) {
           const have = new Set(s.services.map((x) => x.id));
           s.services = [...s.services, ...seedServices.filter((x) => !have.has(x.id))];
+        }
+        // v3 reprices the platform-store packages.
+        if (version < 3) {
+          s.services = s.services.map((x) => {
+            const seed = x.platform && seedServices.find((y) => y.id === x.id);
+            if (!seed) return x;
+            return { ...x, packages: x.packages.map((k) => ({ ...k, price: seed.packages.find((sp) => sp.id === k.id)?.price ?? k.price })) };
+          });
         }
         return s as State & Actions;
       },
