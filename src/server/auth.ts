@@ -83,7 +83,14 @@ export async function currentUser(): Promise<SessionUser | null> {
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha(token)],
   );
-  return r.rows[0] ? rowToUser(r.rows[0]) : null;
+  const row = r.rows[0];
+  if (!row) return null;
+  // ADMIN_EMAILS is the source of truth: an email added there later gets admin rights on its next request.
+  if (roleFor(row.email) === "admin" && row.role !== "admin") {
+    await db().query("update users set role = 'admin' where id = $1", [row.id]);
+    row.role = "admin";
+  }
+  return rowToUser(row);
 }
 
 export async function requireUser() {
