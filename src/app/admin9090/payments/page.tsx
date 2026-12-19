@@ -40,7 +40,7 @@ export default function Payments() {
               {payments.map((p) => (
                 <tr key={p.id} className="border-b border-line last:border-0">
                   <td className="num px-6 py-3.5">{p.reference}</td>
-                  <td className="px-6 py-3.5"><Link href={`/admin/orders/${p.orderId}`} className="num hover:text-violet" dir="ltr">{p.orderId}</Link></td>
+                  <td className="px-6 py-3.5"><Link href={`/admin9090/orders/${p.orderId}`} className="num hover:text-violet" dir="ltr">{p.orderId}</Link></td>
                   <td className="px-6 py-3.5">{users.find((u) => u.id === p.userId)?.name}</td>
                   <td className="px-6 py-3.5 text-graphite">{t(`method.${p.method}` as DictKey)}{p.last4 ? ` ···· ${p.last4}` : ""}</td>
                   <td className="num px-6 py-3.5 text-graphite">{d(p.createdAt)}</td>

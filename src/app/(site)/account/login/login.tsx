@@ -20,7 +20,7 @@ export function Login() {
       <div className="lg:col-span-6 lg:col-start-7">
         <div className="rounded-[var(--radius-card)] border border-line p-8 md:p-10">
           <AuthForm
-            onDone={(u) => router.push(next && next.startsWith("/") ? next : u.role === "admin" ? "/admin" : "/account")}
+            onDone={() => router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/account")}
           />
         </div>
       </div>

@@ -34,7 +34,6 @@ export function Footer() {
             <FooterLink href="/account">{t("nav.account")}</FooterLink>
             <FooterLink href="/account/orders">{t("acc.orders")}</FooterLink>
             <FooterLink href="/checkout">{t("nav.start")}</FooterLink>
-            <FooterLink href="/admin">{t("footer.admin")}</FooterLink>
           </FooterCol>
         </div>
         <div className="mt-16 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">

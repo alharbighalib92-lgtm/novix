@@ -76,7 +76,7 @@ export default function AdminOrders() {
                     <tr key={o.id} className="border-b border-line last:border-0 hover:bg-mist">
                       <td className="px-6 py-3.5">
                         <span className="flex items-center gap-2">
-                          <Link href={`/admin/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
+                          <Link href={`/admin9090/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
                           <UnreadBadge count={unreadCount(o, "team")} />
                         </span>
                         <p className="max-w-[180px] truncate text-[12.5px] text-graphite">{o.brief.projectName}</p>

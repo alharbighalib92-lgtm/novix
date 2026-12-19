@@ -32,6 +32,7 @@ create table if not exists sessions (
   expires_at timestamptz not null
 );
 create index if not exists sessions_user on sessions(user_id);
+alter table sessions add column if not exists pin_ok boolean not null default false;
 create table if not exists docs (
   kind text not null,
   id text not null,

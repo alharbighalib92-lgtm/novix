@@ -51,7 +51,7 @@ export function Header() {
   }, [open]);
 
   const toggleLang = () => setLocale(locale === "en" ? "ar" : "en");
-  const accountHref = user ? (user.role === "admin" ? "/admin" : "/account") : "/account/login";
+  const accountHref = user ? "/account" : "/account/login";
 
   return (
     <>
@@ -108,7 +108,7 @@ export function Header() {
               className={cx(open && "max-lg:!hidden", "hidden sm:inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
             >
               <UserRound size={16} strokeWidth={1.8} />
-              {user ? (user.role === "admin" ? t("footer.admin") : t("nav.account")) : t("nav.signIn")}
+              {user ? t("nav.account") : t("nav.signIn")}
             </Link>
             <span className={cx("hidden sm:block", open && "max-lg:!hidden")}>
               <ButtonLink href="/checkout" size="sm">
@@ -207,7 +207,7 @@ export function Header() {
                 <div className="mt-3 flex items-center justify-between px-1 text-[14px]">
                   <Link href={accountHref} className="inline-flex items-center gap-2 text-ink">
                     <UserRound size={16} strokeWidth={1.8} />
-                    {user ? (user.role === "admin" ? t("footer.admin") : t("nav.account")) : t("nav.signIn")}
+                    {user ? t("nav.account") : t("nav.signIn")}
                   </Link>
                   <a href="tel:+966535119090" className="num text-graphite" dir="ltr">053 511 9090</a>
                 </div>

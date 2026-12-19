@@ -27,7 +27,7 @@ export function ResetForm({ code, email: initialEmail }: { code: string; email: 
       const r = await resetAdminPassword({ email, code, password: pw });
       if ("ok" in r) {
         await refresh();
-        router.push("/admin");
+        router.push("/account");
         return;
       }
       setErr(t(r.error === "short" ? "reset.short" : r.error === "used" ? "reset.used" : "reset.invalid"));

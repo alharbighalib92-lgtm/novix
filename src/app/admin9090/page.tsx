@@ -107,7 +107,7 @@ export default function AdminHome() {
             <div className="max-w-[680px]">
               <RevealWords as="h1" text={`${greet}. ${a("studioToday")}`} className="display text-[clamp(26px,3vw,38px)] font-semibold leading-[1.1]" />
               <p className="mt-3 text-[14.5px] text-paper/70">{a("bannerSub").replace("{n}", String(newOrders)).replace("{k}", String(pending.length))}</p>
-              <Link href="/admin/orders" className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-violet px-5 text-[14px] font-medium text-paper transition hover:bg-[#7c3cff] hover:shadow-[0_0_30px_rgba(139,92,246,.6)]">
+              <Link href="/admin9090/orders" className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-violet px-5 text-[14px] font-medium text-paper transition hover:bg-[#7c3cff] hover:shadow-[0_0_30px_rgba(139,92,246,.6)]">
                 <Plus size={16} /> {a("reviewNew")}
               </Link>
             </div>
@@ -139,7 +139,7 @@ export default function AdminHome() {
           <Glass className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-[15.5px] font-semibold">{a("people")} <span className="num rounded-full bg-lav px-2 text-[12px] font-medium text-violet-deep">{people.length}</span></h2>
-              <Link href="/admin/customers" className="grid h-8 w-8 place-items-center rounded-full text-graphite transition hover:bg-ink hover:text-paper" aria-label={a("customers")}>
+              <Link href="/admin9090/customers" className="grid h-8 w-8 place-items-center rounded-full text-graphite transition hover:bg-ink hover:text-paper" aria-label={a("customers")}>
                 <ArrowUpRight size={16} className="flip-rtl" />
               </Link>
             </div>
@@ -161,7 +161,7 @@ export default function AdminHome() {
           <Glass className="flex flex-col p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-[13.5px] text-graphite">{a("kRevenue")}</h2>
-              <Link href="/admin/payments" className="grid h-8 w-8 place-items-center rounded-full text-graphite transition hover:bg-ink hover:text-paper" aria-label={a("payments")}>
+              <Link href="/admin9090/payments" className="grid h-8 w-8 place-items-center rounded-full text-graphite transition hover:bg-ink hover:text-paper" aria-label={a("payments")}>
                 <ArrowUpRight size={16} className="flip-rtl" />
               </Link>
             </div>
@@ -225,7 +225,7 @@ export default function AdminHome() {
                     <p className="mt-1 text-[13px] text-graphite">{a("noOfferD")}</p>
                   </>
                 )}
-                <Link href="/admin/offers" className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-[#e3d8ff] px-4 text-[13.5px] font-medium text-ink transition hover:bg-ink hover:text-paper">
+                <Link href="/admin9090/offers" className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-[#e3d8ff] px-4 text-[13.5px] font-medium text-ink transition hover:bg-ink hover:text-paper">
                   {a("manageOffers")} <ArrowUpRight size={15} className="flip-rtl" />
                 </Link>
               </div>
@@ -246,14 +246,14 @@ export default function AdminHome() {
         <Glass lift={false} className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[15.5px] font-semibold">{a("latestOrders")}</h2>
-            <Link href="/admin/orders" className="text-[13px] text-graphite hover:text-ink">{a("viewAll")}</Link>
+            <Link href="/admin9090/orders" className="text-[13px] text-graphite hover:text-ink">{a("viewAll")}</Link>
           </div>
           <ul className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1">
             {orders.slice(0, 5).map((o, i) => {
               const svc = svcOf(o.serviceId);
               return (
                 <li key={o.id} className="w-[168px] shrink-0 snap-start">
-                  <Link href={`/admin/orders/${o.id}`} className="group block rounded-[20px] bg-paper p-2 ring-1 ring-line transition hover:-translate-y-1 hover:shadow-[0_18px_30px_-18px_rgba(40,16,110,.35)]">
+                  <Link href={`/admin9090/orders/${o.id}`} className="group block rounded-[20px] bg-paper p-2 ring-1 ring-line transition hover:-translate-y-1 hover:shadow-[0_18px_30px_-18px_rgba(40,16,110,.35)]">
                     <div className="relative grid h-[92px] place-items-center overflow-hidden rounded-[14px] bg-[radial-gradient(circle_at_30%_20%,#f6f2ff,#e3d8ff)]">
                       <motion.span animate={{ y: [0, -5, 0] }} transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", delay: i * 0.4 }} className="grid h-12 w-12 place-items-center rounded-2xl bg-paper text-violet shadow-[0_12px_24px_-12px_rgba(76,20,208,.5)] transition group-hover:rotate-6">
                         {svc && <ServiceIcon name={svc.icon} size={22} />}
@@ -272,14 +272,14 @@ export default function AdminHome() {
 
         <Activity
           items={[
-            ...notices.map((n) => ({ id: n.id, kind: "orders" as const, who: n.orderId ? userName(orders.find((o) => o.id === n.orderId)?.userId ?? "") : "NOVIX", title: p(n.title), at: n.createdAt, href: n.orderId ? `/admin/orders/${n.orderId}` : "/admin/notifications" })),
-            ...inquiries.map((i) => ({ id: i.id, kind: "inquiries" as const, who: i.name, title: i.topic, at: i.createdAt, href: "/admin/inquiries" })),
+            ...notices.map((n) => ({ id: n.id, kind: "orders" as const, who: n.orderId ? userName(orders.find((o) => o.id === n.orderId)?.userId ?? "") : "NOVIX", title: p(n.title), at: n.createdAt, href: n.orderId ? `/admin9090/orders/${n.orderId}` : "/admin9090/notifications" })),
+            ...inquiries.map((i) => ({ id: i.id, kind: "inquiries" as const, who: i.name, title: i.topic, at: i.createdAt, href: "/admin9090/inquiries" })),
           ].sort((x, y) => y.at.localeCompare(x.at))}
         />
       </div>
 
       {/* ---------- recent orders ---------- */}
-      <Panel title={a("recentOrders")} action={<Link href="/admin/orders" className="text-[13px] text-graphite hover:text-ink">{a("viewAll")}</Link>} className="xl:col-span-12">
+      <Panel title={a("recentOrders")} action={<Link href="/admin9090/orders" className="text-[13px] text-graphite hover:text-ink">{a("viewAll")}</Link>} className="xl:col-span-12">
         <div className="-mx-6 overflow-x-auto">
           <table className="w-full min-w-[720px] text-[14px]">
             <thead>
@@ -294,7 +294,7 @@ export default function AdminHome() {
                 const svc = svcOf(o.serviceId);
                 return (
                   <tr key={o.id} className="border-b border-line transition-colors last:border-0 hover:bg-lav/60">
-                    <td className="px-6 py-3"><Link href={`/admin/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link></td>
+                    <td className="px-6 py-3"><Link href={`/admin9090/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link></td>
                     <td className="px-6 py-3">{userName(o.userId)}</td>
                     <td className="px-6 py-3 text-graphite">{svc ? p(svc.name) : "—"}</td>
                     <td className="px-6 py-3">{t(stageKey(o.stage))}</td>
@@ -425,7 +425,7 @@ function NextDeadline({ list }: { list: { id: string; name: string; due: string 
               transition={{ type: "spring", stiffness: 340, damping: 28 }}
               className="flex items-center gap-3 rounded-[18px] bg-paper p-3 text-ink"
             >
-              <Link href={`/admin/orders/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+              <Link href={`/admin9090/orders/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lav text-violet"><Clock3 size={17} /></span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13.5px] font-semibold">{item.name}</span>
@@ -502,7 +502,7 @@ function WeekCalendar({ orders, intl }: { orders: { id: string; due: string; nam
         {pickedDue.length ? (
           <ul className="flex flex-col gap-1.5">
             {pickedDue.map((o) => (
-              <li key={o.id}><Link href={`/admin/orders/${o.id}`} className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-lav"><span className="truncate font-medium">{o.name}</span><span className="num text-graphite" dir="ltr">{o.id}</span></Link></li>
+              <li key={o.id}><Link href={`/admin9090/orders/${o.id}`} className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-lav"><span className="truncate font-medium">{o.name}</span><span className="num text-graphite" dir="ltr">{o.id}</span></Link></li>
             ))}
           </ul>
         ) : (

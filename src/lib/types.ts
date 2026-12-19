@@ -72,6 +72,8 @@ export interface User {
   company?: string;
   role: Role;
   createdAt: string;
+  /** Set on the signed-in admin's own record until the dashboard PIN is entered. */
+  pinPending?: boolean;
 }
 
 export const STAGES = [

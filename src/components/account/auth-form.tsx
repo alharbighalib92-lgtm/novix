@@ -11,9 +11,12 @@ import { Loader2 } from "lucide-react";
 export function AuthForm({
   onDone,
   initialMode = "in",
+  signInOnly = false,
 }: {
   onDone?: (u: User) => void;
   initialMode?: "in" | "up";
+  /** Hides the switch to creating an account (the admin sign-in). */
+  signInOnly?: boolean;
 }) {
   const { t } = useT();
   const signIn = useStore((s) => s.signIn);
@@ -80,12 +83,12 @@ export function AuthForm({
         {busy && <Loader2 size={18} className="animate-spin" />}
         {mode === "in" ? t("auth.signIn") : t("auth.signUp")}
       </Button>
-      <p className="text-center text-sm text-graphite">
+      {!signInOnly && <p className="text-center text-sm text-graphite">
         {mode === "in" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
         <button type="button" className="font-medium text-ink underline underline-offset-4 hover:text-violet" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(null); }}>
           {mode === "in" ? t("auth.signUp") : t("auth.signIn")}
         </button>
-      </p>
+      </p>}
     </form>
   );
 }

@@ -7,8 +7,13 @@ import {
   currentUser,
   endSession,
   hashPassword,
+  checkAdminPin,
+  isPinFormat,
+  passPin,
   requireAdmin,
   requireUser,
+  saveAdminPin,
+  withPin,
   roleFor,
   rowToUser,
   startSession,
@@ -145,7 +150,8 @@ export async function signIn(email: string, password: string): Promise<{ error: 
   const role = roleFor(row.email);
   if (role === "admin" && row.role !== "admin") await db().query("update users set role = 'admin' where id = $1", [row.id]);
   await startSession(row.id);
-  return { snapshot: await snapshotFor({ ...rowToUser(row), role: role === "admin" ? "admin" : row.role }) };
+  // A fresh session never carries admin rights: the dashboard asks for the PIN first.
+  return { snapshot: await snapshotFor(withPin({ ...rowToUser(row), role: role === "admin" ? "admin" : row.role }, false)) };
 }
 
 export async function signUp(input: {
@@ -175,7 +181,7 @@ export async function signUp(input: {
   );
   if (!r.rowCount) return { error: "exists" };
   await startSession(user.id);
-  return { snapshot: await snapshotFor(rowToUser(r.rows[0])) };
+  return { snapshot: await snapshotFor(withPin(rowToUser(r.rows[0]), false)) };
 }
 
 export async function signOut(): Promise<Snapshot> {
@@ -193,6 +199,56 @@ export async function updateProfile(patch: { name?: string; phone?: string; comp
     opt(patch?.company, 120) ?? null,
   ]);
   return getSnapshot();
+}
+
+/* ---------------- dashboard PIN ---------------- */
+
+const PIN_TRIES = 5;
+const PIN_LOCK_MIN = 15;
+export type PinError = { error: "invalid"; left: number } | { error: "locked"; minutes: number };
+
+/** Checks a PIN for one admin, locking them out for 15 minutes after 5 wrong tries in a row. */
+async function pinGuard(userId: string, pin: string): Promise<{ ok: true } | PinError> {
+  const key = `pinfail:${userId}`;
+  const r = await db().query("select value from meta where key = $1", [key]);
+  let st: { n: number; until?: number } = { n: 0 };
+  try {
+    if (r.rows[0]) st = JSON.parse(r.rows[0].value);
+  } catch {}
+  if (st.until && st.until > Date.now()) return { error: "locked", minutes: Math.ceil((st.until - Date.now()) / 60000) };
+  if (await checkAdminPin(pin)) {
+    await db().query("delete from meta where key = $1", [key]);
+    return { ok: true };
+  }
+  const n = (st.until ? 0 : st.n) + 1;
+  const locked = n >= PIN_TRIES;
+  await db().query(
+    "insert into meta(key, value) values ($1, $2) on conflict (key) do update set value = excluded.value",
+    [key, JSON.stringify(locked ? { n: 0, until: Date.now() + PIN_LOCK_MIN * 60000 } : { n })],
+  );
+  return locked ? { error: "locked", minutes: PIN_LOCK_MIN } : { error: "invalid", left: PIN_TRIES - n };
+}
+
+/** Second step of the admin sign-in: the PIN unlocks the dashboard for this session. */
+export async function enterAdminPin(pin: string): Promise<{ snapshot: Snapshot } | PinError> {
+  const me = await currentUser();
+  if (me?.role === "admin") return { snapshot: await snapshotFor(me) };
+  if (!me?.pinPending) return { error: "invalid", left: 0 };
+  const r = await pinGuard(me.id, str(pin, 20));
+  if ("error" in r) return r;
+  await passPin();
+  return { snapshot: await snapshotFor({ ...me, role: "admin", pinPending: false }) };
+}
+
+/** Changes the dashboard PIN. Other signed-in admin sessions must enter the new PIN. */
+export async function changeAdminPin(current: string, next: string): Promise<{ ok: true } | { error: "format" } | PinError> {
+  const me = await requireAdmin();
+  const pin = str(next, 20);
+  if (!isPinFormat(pin)) return { error: "format" };
+  const r = await pinGuard(me.id, str(current, 20));
+  if ("error" in r) return r;
+  await saveAdminPin(pin);
+  return { ok: true };
 }
 
 /* ---------------- catalogue (admin) ---------------- */

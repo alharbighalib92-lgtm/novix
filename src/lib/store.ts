@@ -22,7 +22,7 @@ import type {
   User,
 } from "./types";
 
-export type { PlaceOrderInput } from "@/server/actions";
+export type { PinError, PlaceOrderInput } from "@/server/actions";
 
 export const uid = (p = "") =>
   p + (typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -52,6 +52,8 @@ interface Actions {
   signIn: (email: string, password: string) => Promise<User | null>;
   signUp: (u: { name: string; email: string; password: string; company?: string; phone?: string }) => Promise<User | "exists" | "invalid">;
   signOut: () => Promise<void>;
+  /** Second admin sign-in step. Returns null when the PIN unlocked the dashboard. */
+  enterPin: (pin: string) => Promise<api.PinError | null>;
   updateUser: (patch: { name?: string; phone?: string; company?: string }) => Promise<void>;
 
   upsertService: (s: Service) => Promise<void>;
@@ -135,6 +137,12 @@ export const useStore = create<State & Actions>()(
           return r.snapshot.me!;
         },
         signOut: run(api.signOut),
+        enterPin: async (pin) => {
+          const r = await api.enterAdminPin(pin);
+          if ("error" in r) return r;
+          apply(r.snapshot);
+          return null;
+        },
         updateUser: run(api.updateProfile),
 
         upsertService: run(api.saveService),

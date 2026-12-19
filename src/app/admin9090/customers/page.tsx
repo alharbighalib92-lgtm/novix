@@ -50,7 +50,7 @@ export default function Customers() {
                         <ul className="flex flex-col gap-2">
                           {os.map((o) => (
                             <li key={o.id} className="flex flex-wrap items-center gap-4 rounded-xl bg-paper px-4 py-3 text-[14px]">
-                              <Link href={`/admin/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
+                              <Link href={`/admin9090/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
                               <span className="flex-1">{o.brief.projectName}</span>
                               <span className="text-graphite">{t(stageKey(o.stage))}</span>
                               <span className="num">{m(o.total)}</span>

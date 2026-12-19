@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Tag, Users, ExternalLink } from "lucide-react";
+import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Settings, Tag, Users, ExternalLink } from "lucide-react";
 import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
+import { PinForm } from "./pin-form";
 import { unreadCount } from "@/lib/chat";
 import { useLiveRefresh } from "@/lib/use-live";
 import { Glass } from "./glass";
@@ -18,14 +19,15 @@ import type { AdminKey } from "@/lib/i18n-admin";
 type Icon = React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 
 const NAV: { href: string; key: AdminKey; icon: Icon; exact?: boolean }[] = [
-  { href: "/admin", key: "overview", icon: BarChart3, exact: true },
-  { href: "/admin/orders", key: "orders", icon: Package },
-  { href: "/admin/services", key: "services", icon: LayoutGrid },
-  { href: "/admin/customers", key: "customers", icon: Users },
-  { href: "/admin/payments", key: "payments", icon: CreditCard },
-  { href: "/admin/notifications", key: "notifications", icon: Bell },
-  { href: "/admin/offers", key: "offers", icon: Tag },
-  { href: "/admin/inquiries", key: "inquiries", icon: Inbox },
+  { href: "/admin9090", key: "overview", icon: BarChart3, exact: true },
+  { href: "/admin9090/orders", key: "orders", icon: Package },
+  { href: "/admin9090/services", key: "services", icon: LayoutGrid },
+  { href: "/admin9090/customers", key: "customers", icon: Users },
+  { href: "/admin9090/payments", key: "payments", icon: CreditCard },
+  { href: "/admin9090/notifications", key: "notifications", icon: Bell },
+  { href: "/admin9090/offers", key: "offers", icon: Tag },
+  { href: "/admin9090/inquiries", key: "inquiries", icon: Inbox },
+  { href: "/admin9090/settings", key: "settings", icon: Settings },
 ];
 
 const INTRO_KEY = "novix-admin-intro";
@@ -47,13 +49,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   if (!hydrated) return <div className="admin-bg min-h-screen p-10 text-graphite">{t("common.loading")}</div>;
 
   if (!user || user.role !== "admin") {
+    const pin = !!user?.pinPending;
     return (
       <div className="admin-bg flex min-h-screen items-center justify-center p-5">
         <div className="glass w-full max-w-md rounded-[28px] p-8 md:p-10">
           <Logo className="text-[24px]" />
-          <h1 className="mt-8 text-[24px] font-semibold">{a("noAccess")}</h1>
-          <p className="mt-1 mb-7 text-graphite">{a("noAccessD")}</p>
-          <AuthForm />
+          <h1 className="mt-8 text-[24px] font-semibold">{pin ? a("pinTitle") : a("noAccess")}</h1>
+          <p className="mt-1 mb-7 text-graphite">{pin ? a("pinLead") : a("noAccessD")}</p>
+          {pin ? <PinForm /> : <AuthForm signInOnly />}
         </div>
       </div>
     );
@@ -106,7 +109,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
     <>
       {/* Desktop: floating rail */}
       <aside className="fixed inset-y-4 start-4 z-40 hidden w-[76px] flex-col items-center rounded-[30px] bg-ink py-[25px] text-paper shadow-[0_30px_60px_-30px_rgba(40,16,110,.6)] lg:flex">
-        <Link href="/admin" className="grid h-[26px] w-[26px] place-items-center rounded-md text-paper">
+        <Link href="/admin9090" className="grid h-[26px] w-[26px] place-items-center rounded-md text-paper">
           <Mark className="h-[26px] w-[26px]" />
           <span className="sr-only">NOVIX {a("title")}</span>
         </Link>
@@ -124,7 +127,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
 
       {/* Mobile: top bar + bottom dock */}
       <div className="flex items-center justify-between px-5 pt-5 lg:hidden">
-        <Link href="/admin" className="flex items-center gap-2.5 text-ink">
+        <Link href="/admin9090" className="flex items-center gap-2.5 text-ink">
           <Mark className="h-[26px] w-[26px]" />
           <span className="rounded-full bg-paper/80 px-2.5 py-0.5 text-[12px] text-graphite ring-1 ring-line">{a("title")}</span>
         </Link>

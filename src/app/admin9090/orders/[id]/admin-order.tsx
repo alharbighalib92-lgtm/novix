@@ -47,7 +47,7 @@ export function AdminOrder({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/admin/orders" className="inline-flex items-center gap-2 text-sm text-graphite hover:text-ink">
+      <Link href="/admin9090/orders" className="inline-flex items-center gap-2 text-sm text-graphite hover:text-ink">
         <span className="inline-flex rotate-180"><ArrowIcon size={16} /></span>{a("orders")}
       </Link>
       <div className="mt-4 mb-8 flex flex-wrap items-start justify-between gap-4">

@@ -17,6 +17,8 @@ export interface SessionUser {
   company?: string;
   role: Role;
   createdAt: string;
+  /** An admin who has signed in but not yet entered the dashboard PIN. Until then they act as a client. */
+  pinPending?: boolean;
 }
 
 export async function hashPassword(pw: string) {
@@ -74,12 +76,16 @@ export const rowToUser = (r: Record<string, unknown>): SessionUser => ({
   createdAt: new Date(r.created_at as string).toISOString(),
 });
 
+/** Admin rights need the dashboard PIN on this session; until then an admin acts as a client. */
+export const withPin = (u: SessionUser, pinOk: boolean): SessionUser =>
+  u.role === "admin" && !pinOk ? { ...u, role: "client", pinPending: true } : u;
+
 export async function currentUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   await ensureSchema();
   const r = await db().query(
-    `select u.* from sessions s join users u on u.id = s.user_id
+    `select u.*, s.pin_ok from sessions s join users u on u.id = s.user_id
      where s.token_hash = $1 and s.expires_at > now()`,
     [sha(token)],
   );
@@ -90,7 +96,41 @@ export async function currentUser(): Promise<SessionUser | null> {
     await db().query("update users set role = 'admin' where id = $1", [row.id]);
     row.role = "admin";
   }
-  return rowToUser(row);
+  return withPin(rowToUser(row), row.pin_ok === true);
+}
+
+/* ---------------- dashboard PIN ---------------- */
+
+const PIN_KEY = "admin_pin";
+const DEFAULT_PIN = "2011";
+export const isPinFormat = (pin: string) => /^\d{4,8}$/.test(pin);
+
+/** Checks the dashboard PIN. Until the owner changes it, the PIN is 2011. */
+export async function checkAdminPin(pin: string): Promise<boolean> {
+  if (!isPinFormat(pin)) return false;
+  const r = await db().query("select value from meta where key = $1", [PIN_KEY]);
+  const stored = r.rows[0]?.value as string | undefined;
+  if (stored) return verifyPassword(pin, stored);
+  const a = Buffer.from(pin.padEnd(8));
+  const b = Buffer.from(DEFAULT_PIN.padEnd(8));
+  return timingSafeEqual(a, b);
+}
+
+/** Saves a new PIN and asks every other admin session to enter it again. */
+export async function saveAdminPin(pin: string) {
+  const hash = await hashPassword(pin);
+  const token = (await cookies()).get(COOKIE)?.value ?? "";
+  await db().query(
+    "insert into meta(key, value) values ($1, $2) on conflict (key) do update set value = excluded.value",
+    [PIN_KEY, hash],
+  );
+  await db().query("update sessions set pin_ok = false where token_hash <> $1", [sha(token)]);
+}
+
+/** Marks this browser's session as having passed the PIN step. */
+export async function passPin() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (token) await db().query("update sessions set pin_ok = true where token_hash = $1", [sha(token)]);
 }
 
 export async function requireUser() {
