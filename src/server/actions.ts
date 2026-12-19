@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import {
@@ -529,4 +529,36 @@ export async function toggleInquiry(inquiryId: string): Promise<Snapshot> {
     if (i) await putDoc(q, "inquiry", i.id, null, { ...i, handled: !i.handled });
   });
   return getSnapshot();
+}
+
+/* ---------------- admin password reset ---------------- */
+
+/**
+ * One-time reset for the owner's admin account. Needs ADMIN_RESET_CODE (set in Vercel by the owner)
+ * and only works for an email listed in ADMIN_EMAILS. Each code works once.
+ */
+export async function resetAdminPassword(input: { email: string; code: string; password: string }): Promise<{ ok: true } | { error: "invalid" | "short" | "used" }> {
+  await ensureSchema();
+  const expected = process.env.ADMIN_RESET_CODE ?? "";
+  const email = str(input?.email, 200).toLowerCase();
+  const code = str(input?.code, 200);
+  const password = String(input?.password ?? "");
+  if (password.length < 8 || password.length > 200) return { error: "short" };
+  const a = Buffer.from(code);
+  const b = Buffer.from(expected);
+  const codeOk = expected.length >= 24 && a.length === b.length && timingSafeEqual(a, b);
+  if (!codeOk || roleFor(email) !== "admin") return { error: "invalid" };
+  const used = createHash("sha256").update(expected).digest("hex");
+  const userId = await tx(async (q) => {
+    const mark = await q.query("insert into meta(key, value) values ($1, $2) on conflict do nothing returning key", [`reset:${used}`, now()]);
+    if (!mark.rowCount) return "used" as const;
+    const r = await q.query("update users set password_hash = $2, role = 'admin' where lower(email) = $1 returning id", [email, await hashPassword(password)]);
+    if (!r.rowCount) throw new Error("No account");
+    await q.query("delete from sessions where user_id = $1", [r.rows[0].id]);
+    return r.rows[0].id as string;
+  }).catch(() => null);
+  if (userId === "used") return { error: "used" };
+  if (!userId) return { error: "invalid" };
+  await startSession(userId);
+  return { ok: true };
 }
