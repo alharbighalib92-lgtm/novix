@@ -15,6 +15,13 @@ const en = {
   "nav.close": "Close menu",
   "nav.lang": "العربية",
   "nav.skip": "Skip to content",
+  "nav.d.home": "Start here",
+  "nav.d.services": "Websites, stores and AI",
+  "nav.d.pricing": "Clear packages, no surprises",
+  "nav.d.work": "Projects we've shipped",
+  "nav.d.about": "Who we are and how we work",
+  "nav.d.contact": "Call, email or message us",
+  "nav.d.account": "Track your orders",
 
   // hero
   "hero.v1": "Design.",
@@ -393,6 +400,13 @@ const ar: Record<DictKey, string> = {
   "nav.close": "إغلاق القائمة",
   "nav.lang": "English",
   "nav.skip": "انتقل إلى المحتوى",
+  "nav.d.home": "ابدأ من هنا",
+  "nav.d.services": "مواقع ومتاجر وذكاء اصطناعي",
+  "nav.d.pricing": "باقات واضحة بلا مفاجآت",
+  "nav.d.work": "مشاريع سلّمناها",
+  "nav.d.about": "من نحن وكيف نعمل",
+  "nav.d.contact": "اتصال أو بريد أو رسالة",
+  "nav.d.account": "تابع طلباتك",
 
   "hero.v1": "نصمّم.",
   "hero.v2": "نطوّر.",
