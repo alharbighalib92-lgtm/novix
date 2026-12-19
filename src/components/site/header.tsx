@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/
 import { Menu, X, UserRound, Languages } from "lucide-react";
 import { Logo } from "./logo";
 import { ArrowIcon } from "./arrow";
-import { PlatformLogo } from "./platform-logo";
+import { StoreIcons } from "../three";
 import { minPrice } from "./service-card";
 import { ButtonLink } from "../ui/button";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -157,7 +157,7 @@ export function Header() {
                           href={n.href}
                           aria-current={active ? "page" : undefined}
                           className={cx(
-                            "display flex items-center gap-3 py-[9px] text-[25px] leading-none tracking-[-0.02em] transition-colors",
+                            "display flex items-center gap-3 py-[8px] text-[24px] leading-none tracking-[-0.02em] transition-colors",
                             active ? "text-violet" : "text-ink active:text-violet",
                           )}
                         >
@@ -177,18 +177,24 @@ export function Header() {
               {stores.length > 0 && (
                 <section className="mt-5 border-t border-line pt-4" aria-labelledby="mnav-stores">
                   <h2 id="mnav-stores" className="text-[13px] text-graphite">{t("nav.stores")}</h2>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    {stores.map((s) => (
-                      <Link
-                        key={s.id}
-                        href={`/services/${s.slug}`}
-                        className="rounded-2xl border border-line p-2.5 transition-colors active:border-ink hover:border-ink"
-                      >
-                        <PlatformLogo platform={s.platform!} decorative className="h-9 w-9 rounded-[10px] ring-1 ring-line" />
-                        <span className="mt-2 block text-[14px] font-medium leading-tight">{PLATFORM_NAME[s.platform!][locale]}</span>
-                        <span className="num mt-0.5 block text-[12px] text-graphite">{t("prod.from").replace("{p}", m(minPrice(s)))}</span>
-                      </Link>
-                    ))}
+                  <div className="relative mt-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      {stores.map((s) => (
+                        <Link
+                          key={s.id}
+                          href={`/services/${s.slug}`}
+                          className="rounded-2xl border border-line p-1.5 transition-colors active:border-ink hover:border-ink"
+                        >
+                          <span aria-hidden="true" className="block h-[74px] rounded-xl bg-[radial-gradient(120%_90%_at_50%_100%,#ece5ff,#f8f7fb_70%)]" />
+                          <span className="block px-1.5 pt-2 text-[14px] font-medium leading-tight">{PLATFORM_NAME[s.platform!][locale]}</span>
+                          <span className="num block px-1.5 pb-1 pt-0.5 text-[12px] text-graphite">{t("prod.from").replace("{p}", m(minPrice(s)))}</span>
+                        </Link>
+                      ))}
+                    </div>
+                    <StoreIcons
+                      platforms={(locale === "ar" ? [...stores].reverse() : stores).map((s) => s.platform!)}
+                      className="pointer-events-none !absolute inset-x-0 top-[7px] h-[74px]"
+                    />
                   </div>
                 </section>
               )}

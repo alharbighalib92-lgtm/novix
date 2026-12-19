@@ -6,3 +6,4 @@ import dynamic from "next/dynamic";
 
 export const Workstation = dynamic(() => import("./workstation"), { ssr: false, loading: () => null });
 export const Art = dynamic(() => import("./art"), { ssr: false, loading: () => null });
+export const StoreIcons = dynamic(() => import("./store-icons"), { ssr: false, loading: () => null });
