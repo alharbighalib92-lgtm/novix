@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import {
   currentUser,
@@ -22,6 +23,7 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
+import { mailCancelled, mailNewOrder, mailStage } from "./order-mail";
 import type { StoredFile } from "./files";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
@@ -335,7 +337,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     language: (["en", "ar", "both"] as const).includes(input?.brief?.language) ? input.brief.language : "both",
   };
 
-  const order = await tx(async (q) => {
+  const { order, svc, pk } = await tx(async (q) => {
     const svc = await getDoc<Service>(q, "service", str(input?.serviceId, 80, true));
     if (!svc || !svc.active) throw new Error("Service not available");
     const pk = svc.packages.find((p) => p.id === input.packageId);
@@ -403,8 +405,10 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       orderId,
     );
     await putDoc(q, "notice", n.id, me.id, n);
-    return order;
+    return { order, svc, pk };
   });
+  const origin = await siteOrigin();
+  after(() => mailNewOrder({ order, service: svc, pkg: pk, customer: me, method, origin }));
   return { order, snapshot: await snapshotFor(me) };
 }
 
@@ -440,6 +444,12 @@ export async function startPayment(orderId: string): Promise<{ url: string } | {
   return url && url.startsWith("https://") ? { url } : { error: "gateway", reason: `status ${charge.data.status}` };
 }
 
+async function userById(userId: string | null) {
+  if (!userId) return null;
+  const r = await db().query("select * from users where id = $1", [userId]);
+  return r.rows[0] ? rowToUser(r.rows[0]) : null;
+}
+
 async function siteOrigin() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
   const h = await headers();
@@ -465,7 +475,7 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
   await requireAdmin();
   if (!STAGES.includes(stage)) throw new Error("Invalid stage");
   const text = opt(note, 500);
-  await tx(async (q) => {
+  const moved = await tx(async (q) => {
     const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
     if (!o) throw new Error("Not found");
     const at = now();
@@ -478,18 +488,34 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
     await putDoc(q, "order", o.id, o.userId, next);
     const n = notice(o.userId, STAGE_TITLES[stage], text ? { en: text, ar: text } : { en: `Order ${o.id}`, ar: `الطلب ${o.id}` }, o.id);
     await putDoc(q, "notice", n.id, o.userId, n);
+    return o.stage === stage && !text ? null : next;
   });
+  if (moved) {
+    const origin = await siteOrigin();
+    after(async () => {
+      const customer = await userById(moved.userId);
+      if (customer) await mailStage({ order: moved, stage, title: STAGE_TITLES[stage], note: text, customer, origin });
+    });
+  }
   return getSnapshot();
 }
 
 export async function setOrderStatus(orderId: string, status: Order["status"]): Promise<Snapshot> {
   await requireAdmin();
   if (!["active", "completed", "cancelled"].includes(status)) throw new Error("Invalid status");
-  await tx(async (q) => {
+  const cancelled = await tx(async (q) => {
     const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
     if (!o) throw new Error("Not found");
     await putDoc(q, "order", o.id, o.userId, { ...o, status });
+    return status === "cancelled" && o.status !== "cancelled" ? { ...o, status } : null;
   });
+  if (cancelled) {
+    const origin = await siteOrigin();
+    after(async () => {
+      const customer = await userById(cancelled.userId);
+      if (customer) await mailCancelled({ order: cancelled, customer, origin });
+    });
+  }
   return getSnapshot();
 }
 
