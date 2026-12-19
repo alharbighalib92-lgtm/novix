@@ -53,8 +53,8 @@ export function PayResult({ orderId, gatewayId }: { orderId: string; gatewayId: 
           <p className="mt-5 text-lg text-graphite">{t("co.doneD")}</p>
           <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{orderId}</p>
           <div className="mt-12 flex flex-wrap gap-3">
-            <ButtonLink href={track} size="lg">{t("co.track")} <ArrowIcon /></ButtonLink>
-            <ButtonLink href="/" size="lg" variant="outline">{t("co.home")}</ButtonLink>
+            <ButtonLink href={`${track}#chat`} size="lg" variant="accent">{t("chat.open")}</ButtonLink>
+            <ButtonLink href={track} size="lg" variant="outline">{t("co.track")} <ArrowIcon /></ButtonLink>
           </div>
         </>
       ) : (

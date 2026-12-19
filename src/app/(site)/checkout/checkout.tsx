@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, Landmark, Lock, Loader2, PartyPopper } from "lucide-react";
+import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
@@ -13,6 +13,7 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { ServiceIcon } from "@/components/ui/icon";
 import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
+import { Workstation } from "@/components/three";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -119,31 +120,42 @@ export function Checkout() {
   if (!svc || !pkg) return null;
 
   if (done) {
-    const pending = true;
     return (
-      <section className="wrap max-w-3xl py-20 md:py-28">
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease }} className="flex h-16 w-16 items-center justify-center rounded-full bg-violet text-paper">
-          {pending ? <Landmark size={28} /> : <PartyPopper size={28} />}
-        </motion.div>
-        <h1 className="display mt-8 text-[clamp(40px,5vw,64px)] font-semibold">{t("co.done")}</h1>
-        <p className="mt-5 text-lg text-graphite">{pending ? t("co.donePending") : t("co.doneD")}</p>
-        <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{done.id}</p>
-        {pending && <p className="mt-6 rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>}
-        <h2 className="mt-12 text-[20px] font-semibold">{t("co.next")}</h2>
-        <ol className="mt-5 flex flex-col gap-4">
-          {(["co.next1", "co.next2", "co.next3"] as DictKey[]).map((k, i) => (
-            <li key={k} className="flex gap-4 text-[16px]">
-              <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lav text-sm font-medium text-violet">{i + 1}</span>
-              <span className="pt-0.5 text-ink/80">{t(k)}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-12 flex flex-wrap gap-3">
-          <ButtonLink href={`/account/orders/${done.id}`} size="lg">
-            {t("co.track")} <ArrowIcon />
-          </ButtonLink>
-          <ButtonLink href="/" size="lg" variant="outline">{t("co.home")}</ButtonLink>
+      <section className="wrap grid gap-12 py-16 md:py-24 lg:grid-cols-12 lg:items-center">
+        <div className="lg:col-span-6">
+          <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease }} className="flex h-16 w-16 items-center justify-center rounded-full bg-violet text-paper">
+            <Landmark size={28} />
+          </motion.div>
+          <h1 className="display mt-8 text-[clamp(40px,5vw,64px)] font-semibold">{t("co.done")}</h1>
+          <p className="mt-5 text-lg text-graphite">{t("co.donePending")}</p>
+          <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{done.id}</p>
+          <p className="mt-6 rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>
+          <h2 className="mt-10 text-[20px] font-semibold">{t("co.next")}</h2>
+          <ol className="mt-5 flex flex-col gap-4">
+            {(["co.next1", "co.next2", "co.next3"] as DictKey[]).map((k, i) => (
+              <li key={k} className="flex gap-4 text-[16px]">
+                <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lav text-sm font-medium text-violet">{i + 1}</span>
+                <span className="pt-0.5 text-ink/80">{t(k)}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <ButtonLink href={`/account/orders/${done.id}#chat`} size="lg" variant="accent">
+              <MessagesSquare size={18} /> {t("chat.open")}
+            </ButtonLink>
+            <ButtonLink href={`/account/orders/${done.id}`} size="lg" variant="outline">
+              {t("co.track")} <ArrowIcon />
+            </ButtonLink>
+          </div>
         </div>
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.2, ease }}
+          className="overflow-hidden rounded-[var(--radius-card)] bg-ink lg:col-span-6"
+        >
+          <Workstation stage="received" pct={8} orderId={done.id} className="h-[360px] md:h-[480px]" label={t("stage.received")} />
+        </motion.div>
       </section>
     );
   }

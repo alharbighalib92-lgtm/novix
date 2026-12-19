@@ -10,6 +10,8 @@ import { OrderStatusBadge, PaymentBadge, ProgressBar } from "@/components/accoun
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { STAGES, type Order } from "@/lib/types";
 import { cx } from "@/lib/format";
+import { unreadCount } from "@/lib/chat";
+import { UnreadBadge } from "@/components/account/messages";
 
 export default function AdminOrders() {
   const { a, t, m, d, p } = useT();
@@ -73,7 +75,10 @@ export default function AdminOrders() {
                   return (
                     <tr key={o.id} className="border-b border-line last:border-0 hover:bg-mist">
                       <td className="px-6 py-3.5">
-                        <Link href={`/admin/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
+                        <span className="flex items-center gap-2">
+                          <Link href={`/admin/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
+                          <UnreadBadge count={unreadCount(o, "team")} />
+                        </span>
                         <p className="max-w-[180px] truncate text-[12.5px] text-graphite">{o.brief.projectName}</p>
                       </td>
                       <td className="px-6 py-3.5">{name(o.userId)}</td>

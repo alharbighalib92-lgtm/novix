@@ -1,0 +1,8 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+/* 3D is loaded on demand, so pages stay light until a scene scrolls into view. */
+
+export const Workstation = dynamic(() => import("./workstation"), { ssr: false, loading: () => null });
+export const Art = dynamic(() => import("./art"), { ssr: false, loading: () => null });

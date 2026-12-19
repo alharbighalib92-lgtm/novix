@@ -7,6 +7,8 @@ import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { stageKey } from "@/lib/i18n";
 import type { Order } from "@/lib/types";
+import { unreadCount } from "@/lib/chat";
+import { UnreadBadge } from "./messages";
 
 export function OrderRow({ order }: { order: Order }) {
   const { t, p, m, d } = useT();
@@ -14,8 +16,9 @@ export function OrderRow({ order }: { order: Order }) {
   return (
     <Link href={`/account/orders/${order.id}`} className="group grid gap-4 rounded-[var(--radius-card)] border border-line p-6 transition-colors hover:border-ink sm:grid-cols-12 sm:items-center">
       <div className="flex items-center gap-4 sm:col-span-5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lav text-violet">
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lav text-violet">
           {svc && <ServiceIcon name={svc.icon} size={20} />}
+          <span className="absolute -top-1.5 -end-1.5"><UnreadBadge count={unreadCount(order, "client")} /></span>
         </span>
         <div className="min-w-0">
           <p className="truncate font-semibold">{order.brief.projectName}</p>

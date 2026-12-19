@@ -1,6 +1,6 @@
 "use client";
 
-import { Mark } from "@/components/site/logo";
+import { Art } from "@/components/three";
 import { ButtonLink } from "@/components/ui/button";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
@@ -9,13 +9,13 @@ export function About() {
   const { t } = useT();
   return (
     <>
-      <section className="wrap grid gap-12 pt-16 pb-20 md:pt-24 lg:grid-cols-12">
+      <section className="wrap grid items-center gap-6 pt-16 pb-20 md:pt-24 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-8">
           <h1 className="display text-[clamp(44px,6.4vw,92px)] font-semibold">{t("about.title")}</h1>
           <p className="mt-8 max-w-2xl text-xl leading-snug font-medium">{t("about.lead")}</p>
         </div>
-        <div className="hidden lg:col-span-4 lg:flex lg:items-end lg:justify-end">
-          <Mark className="h-48 w-48 text-ink" />
+        <div className="-mx-4 h-[260px] sm:h-[320px] lg:col-span-4 lg:mx-0 lg:h-[400px]">
+          <Art kind="mark" className="h-full" />
         </div>
       </section>
       <section className="border-y border-line">

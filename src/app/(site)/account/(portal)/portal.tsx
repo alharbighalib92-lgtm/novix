@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Bell, LayoutGrid, Package, UserRound, LogOut } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
+import { useLiveRefresh } from "@/lib/use-live";
 import { useHydrated, useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
 
@@ -16,6 +17,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
   const signOut = useStore((s) => s.signOut);
   const router = useRouter();
   const path = usePathname();
+  useLiveRefresh(30000, !!user);
 
   useEffect(() => {
     if (hydrated && !user) router.replace(`/account/login?next=${encodeURIComponent(path)}`);

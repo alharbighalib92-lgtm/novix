@@ -8,6 +8,7 @@ import { RevealWords, Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
 import { Marquee } from "@/components/motion/marquee";
 import { HowItWorks } from "@/components/site/how-it-works";
+import { Art } from "@/components/three";
 import { StoreShowcase } from "@/components/site/store-showcase";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
@@ -131,9 +132,9 @@ export function Home() {
       {/* CTA */}
       <section className="wrap pb-24 md:pb-32">
         <div className="relative overflow-hidden rounded-[36px] bg-violet px-8 py-16 text-paper md:px-16 md:py-24">
-          <svg className="pointer-events-none absolute -end-20 -top-20 h-[420px] w-[420px] opacity-15" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 3 L21 21 M21 3 L3 21" stroke="#fff" strokeWidth="2.2" />
-          </svg>
+          <div className="pointer-events-none absolute -end-10 top-1/2 hidden h-[460px] w-[460px] -translate-y-1/2 md:block lg:end-6">
+            <Art kind="mark-on-violet" className="h-full w-full" />
+          </div>
           <RevealWords text={t("home.cta.title")} className="display relative max-w-3xl text-[clamp(36px,5.4vw,72px)] font-semibold" />
           <p className="relative mt-6 max-w-xl text-lg leading-relaxed text-paper/80">{t("home.cta.lead")}</p>
           <div className="relative mt-10 flex flex-wrap gap-3">

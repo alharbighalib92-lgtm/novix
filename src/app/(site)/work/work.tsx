@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PageHead } from "@/components/site/page-head";
+import { Art } from "@/components/three";
 import { ProjectVisual } from "@/components/site/mockups";
 import { Reveal } from "@/components/motion/reveal";
 import { useStore } from "@/lib/store";
@@ -13,7 +14,7 @@ export function Work() {
   const services = useStore((s) => s.services);
   return (
     <>
-      <PageHead title={t("work.title")} lead={t("work.lead")} />
+      <PageHead title={t("work.title")} lead={t("work.lead")} art={<Art kind="windows" className="h-full" />} />
       <section className="wrap grid gap-x-6 gap-y-16 pb-28 md:grid-cols-2">
         {projects.map((pr, i) => (
           <Reveal key={pr.id} className={`group ${i % 3 === 0 ? "md:col-span-2" : ""}`}>

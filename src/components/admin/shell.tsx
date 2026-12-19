@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Tag, Users, ExternalLink } from "lucide-react";
 import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
+import { unreadCount } from "@/lib/chat";
+import { useLiveRefresh } from "@/lib/use-live";
 import { Glass } from "./glass";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
@@ -68,6 +70,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const setLocale = useStore((s) => s.setLocale);
   const inquiries = useStore((s) => s.inquiries);
   const orders = useStore((s) => s.orders);
+  useLiveRefresh(20000);
   const [phase, setPhase] = useState<Phase>(() => (wantsIntro() ? "center" : "done"));
   const [geo] = useState(() => ({ w: window.innerWidth, h: window.innerHeight, lg: window.innerWidth >= 1024 }));
 
@@ -83,7 +86,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
   }, [phase]);
 
   const counts: Partial<Record<AdminKey, number>> = {
-    orders: orders.filter((o) => o.stage === "received" && o.status === "active").length,
+    orders: orders.filter((o) => (o.stage === "received" && o.status === "active") || unreadCount(o, "team") > 0).length,
     inquiries: inquiries.filter((i) => !i.handled).length,
   };
 

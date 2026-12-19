@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, Mail, MapPin, Clock, Phone } from "lucide-react";
 import { PageHead } from "@/components/site/page-head";
+import { Art } from "@/components/three";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -48,7 +49,7 @@ export function Contact() {
 
   return (
     <>
-      <PageHead title={t("contact.title")} lead={t("contact.lead")} />
+      <PageHead title={t("contact.title")} lead={t("contact.lead")} art={<Art kind="bubbles" className="h-full" />} />
       <section className="wrap grid gap-12 pb-28 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <AnimatePresence mode="wait">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Plus, Tag } from "lucide-react";
 import { PageHead } from "@/components/site/page-head";
+import { Art } from "@/components/three";
 import { PackageCard } from "@/components/site/package-card";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
@@ -23,7 +24,7 @@ export function Pricing() {
 
   return (
     <>
-      <PageHead title={t("pricing.title")} lead={t("pricing.lead")}>
+      <PageHead title={t("pricing.title")} lead={t("pricing.lead")} art={<Art kind="tiers" className="h-full" />}>
         {offer && (
           <div className="mt-10 inline-flex flex-wrap items-center gap-3 rounded-2xl border border-lav-2 bg-lav px-5 py-3 text-[15px]">
             <Tag size={17} className="text-violet" />

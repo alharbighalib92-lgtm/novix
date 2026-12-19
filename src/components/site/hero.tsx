@@ -11,6 +11,7 @@ import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { Tilt } from "../motion/tilt";
 import { Magnetic } from "../motion/magnetic";
+import { Workstation } from "../three";
 
 const BEATS: { stage: Stage; pct: number; note: { en: string; ar: string } }[] = [
   { stage: "design", pct: 42, note: { en: "Homepage concepts ready for your review", ar: "مقترحات الصفحة الرئيسية جاهزة لمراجعتك" } },
@@ -27,7 +28,7 @@ export function Hero() {
 
   useEffect(() => {
     if (reduce) return;
-    const id = setInterval(() => setBeat((b) => (b + 1) % 3), 3200);
+    const id = setInterval(() => setBeat((b) => (b + 1) % 3), 4600);
     return () => clearInterval(id);
   }, [reduce]);
 
@@ -101,6 +102,7 @@ export function Hero() {
               </span>
             </div>
             <p className="mt-6 text-[19px] font-medium leading-snug">{t("hero.card.client")}</p>
+            <Workstation stage={cur.stage} pct={cur.pct} orderId="NVX-260144" className="-mx-7 h-[260px] sm:-mx-8 sm:h-[300px]" />
 
             <div className="mt-6">
               <div className="flex items-baseline justify-between">

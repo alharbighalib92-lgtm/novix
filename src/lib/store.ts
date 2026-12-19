@@ -66,7 +66,11 @@ interface Actions {
   placeOrder: (input: api.PlaceOrderInput) => Promise<Order>;
   setStage: (orderId: string, stage: Stage, note?: string) => Promise<void>;
   setOrderStatus: (orderId: string, status: Order["status"]) => Promise<void>;
-  addMessage: (orderId: string, text: string) => Promise<void>;
+  addMessage: (orderId: string, text: string, l?: L) => Promise<void>;
+  /** Pulls the latest messages and stage of one order. */
+  syncOrder: (orderId: string) => Promise<void>;
+  /** Marks an order's chat as read by the signed-in side. */
+  markSeen: (orderId: string) => Promise<void>;
   setPaymentStatus: (paymentId: string, status: PaymentStatus) => Promise<void>;
 
   sendNotice: (n: { userId: string | null; title: L; body: L }) => Promise<void>;
@@ -149,6 +153,29 @@ export const useStore = create<State & Actions>()(
         setStage: run(api.setStage),
         setOrderStatus: run(api.setOrderStatus),
         addMessage: run(api.addMessage),
+        syncOrder: async (orderId) => {
+          const r = await api.pollOrder(orderId);
+          if (!r) return;
+          set((st) => {
+            const cur = st.orders.find((o) => o.id === r.id);
+            if (!cur) return {};
+            const same =
+              cur.messages.length === r.messages.length &&
+              cur.messages.at(-1)?.id === r.messages.at(-1)?.id &&
+              cur.stage === r.stage &&
+              cur.status === r.status &&
+              JSON.stringify(cur.seen ?? {}) === JSON.stringify(r.seen);
+            return same ? {} : { orders: st.orders.map((o) => (o.id === r.id ? { ...o, ...r } : o)) };
+          });
+        },
+        markSeen: async (orderId) => {
+          const st = useStore.getState();
+          const me = st.users.find((u) => u.id === st.sessionUserId);
+          const side = me?.role === "admin" ? "team" : "client";
+          const at = new Date().toISOString();
+          set((s2) => ({ orders: s2.orders.map((o) => (o.id === orderId ? { ...o, seen: { ...o.seen, [side]: at } } : o)) }));
+          await api.markOrderSeen(orderId);
+        },
         setPaymentStatus: run(api.setPaymentStatus),
 
         sendNotice: run(api.sendNotice),

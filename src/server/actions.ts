@@ -24,6 +24,7 @@ import type {
   Coupon,
   Inquiry,
   L,
+  Message,
   Notice,
   Order,
   Payment,
@@ -329,7 +330,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       stage: "received",
       history: [{ stage: "received", at: createdAt }],
       status: "active",
-      messages: [],
+      messages: [welcomeMessage(orderId, me.name, createdAt)],
+      seen: { client: createdAt },
       createdAt,
       dueAt: new Date(Date.now() + Math.max(days, 1) * 864e5).toISOString(),
     };
@@ -433,17 +435,50 @@ export async function setOrderStatus(orderId: string, status: Order["status"]): 
   return getSnapshot();
 }
 
-export async function addMessage(orderId: string, text: string): Promise<Snapshot> {
+function welcomeMessage(orderId: string, name: string, at: string): Message {
+  const first = name.split(/\s+/)[0] || name;
+  const l: L = {
+    ar: `أهلاً ${first}! استلمنا طلبك ${orderId}، وهذه محادثتك المباشرة مع فريق NOVIX. أرسل لنا هنا أي سؤال، أو الشعار والنصوص وروابط المراجع، وسنرد عليك في أقرب وقت.`,
+    en: `Hi ${first}! We've received order ${orderId}, and this is your direct chat with the NOVIX team. Send us any question here, or your logo, copy and reference links, and we'll get back to you shortly.`,
+  };
+  return { id: id("m-"), from: "team", text: l.en, l, at };
+}
+
+/** The live part of one order, for chat polling. */
+export async function pollOrder(orderId: string) {
+  const me = await requireUser();
+  await ensureSchema();
+  const o = await getDoc<Order>(db(), "order", str(orderId, 40, true));
+  if (!o || (me.role !== "admin" && o.userId !== me.id)) return null;
+  return { id: o.id, messages: o.messages, seen: o.seen ?? {}, stage: o.stage, history: o.history, status: o.status };
+}
+
+/** Marks the chat of an order as read by the caller's side. */
+export async function markOrderSeen(orderId: string) {
+  const me = await requireUser();
+  const side = me.role === "admin" ? "team" : "client";
+  await ensureSchema();
+  await db().query(
+    `update docs set data = jsonb_set(data, '{seen}', coalesce(data->'seen', '{}'::jsonb) || jsonb_build_object($3::text, $4::text))
+       where kind = 'order' and id = $1 and ($2::boolean or owner_id = $5)`,
+    [str(orderId, 40, true), me.role === "admin", side, now(), me.id],
+  );
+}
+
+export async function addMessage(orderId: string, text: string, l?: L): Promise<Snapshot> {
   const me = await requireUser();
   const body = str(text, 2000, true);
+  const from = me.role === "admin" ? "team" : "client";
+  const both: L | undefined =
+    from === "team" && l && typeof l === "object" ? { ar: str(l.ar, 2000, true), en: str(l.en, 2000, true) } : undefined;
   await tx(async (q) => {
     const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
     if (!o || (me.role !== "admin" && o.userId !== me.id)) throw new Error("Not found");
-    const from = me.role === "admin" ? "team" : "client";
     const at = now();
-    await putDoc(q, "order", o.id, o.userId, { ...o, messages: [...o.messages, { id: id("m-"), from, text: body, at }] });
+    const msg: Message = { id: id("m-"), from, text: body, at, ...(both ? { l: both } : {}) };
+    await putDoc(q, "order", o.id, o.userId, { ...o, messages: [...o.messages, msg], seen: { ...o.seen, [from]: at } });
     if (from === "team") {
-      const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: body.slice(0, 140), ar: body.slice(0, 140) }, o.id);
+      const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: (both?.en ?? body).slice(0, 140), ar: (both?.ar ?? body).slice(0, 140) }, o.id);
       await putDoc(q, "notice", n.id, o.userId, n);
     }
   });

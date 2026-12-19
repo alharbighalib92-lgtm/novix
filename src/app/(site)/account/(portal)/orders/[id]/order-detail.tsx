@@ -9,7 +9,8 @@ import { OrderStatusBadge, PaymentBadge, ProgressBar, progressPct } from "@/comp
 import { Empty } from "@/components/account/empty";
 import { ArrowIcon } from "@/components/site/arrow";
 import { ButtonLink } from "@/components/ui/button";
-import { stageKey, type DictKey } from "@/lib/i18n";
+import { stageDescKey, stageKey, type DictKey } from "@/lib/i18n";
+import { Workstation } from "@/components/three";
 
 export function OrderDetail({ id }: { id: string }) {
   const { t, p, m, d } = useT();
@@ -39,34 +40,47 @@ export function OrderDetail({ id }: { id: string }) {
         <OrderStatusBadge order={order} />
       </div>
 
-      <div className="mt-8 rounded-[var(--radius-card)] bg-ink p-7 text-paper">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
+      <div className="mt-8 grid overflow-hidden rounded-[var(--radius-card)] bg-ink text-paper lg:grid-cols-12">
+        <div className="flex flex-col justify-between p-7 lg:col-span-5 lg:p-9">
           <div>
             <p className="text-sm text-paper/50">{t("acc.progress")}</p>
-            <p className="display mt-2 text-[32px] font-medium">{t(stageKey(order.stage))}</p>
+            <p className="display mt-2 text-[34px] font-medium">{t(stageKey(order.stage))}</p>
+            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-paper/65">{t(stageDescKey(order.stage))}</p>
           </div>
-          <p className="display num text-[44px] font-medium text-violet">{progressPct(order)}%</p>
+          <div className="mt-8">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-paper/50">{t("acc.progress")}</span>
+              <span className="display num text-[44px] font-medium text-violet">{progressPct(order)}%</span>
+            </div>
+            <div className="mt-3 [&>div]:bg-paper/10">
+              <ProgressBar order={order} />
+            </div>
+            <dl className="mt-6 grid grid-cols-3 gap-4 text-sm">
+              <div><dt className="text-paper/50">{t("acc.placed")}</dt><dd className="num mt-1">{d(order.createdAt)}</dd></div>
+              <div><dt className="text-paper/50">{t("acc.due")}</dt><dd className="num mt-1">{d(order.dueAt)}</dd></div>
+              <div><dt className="text-paper/50">{t("co.total")}</dt><dd className="num mt-1">{m(order.total)}</dd></div>
+            </dl>
+          </div>
         </div>
-        <div className="mt-5 [&>div]:bg-paper/10">
-          <ProgressBar order={order} />
-        </div>
-        <dl className="mt-6 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <div><dt className="text-paper/50">{t("acc.placed")}</dt><dd className="num mt-1">{d(order.createdAt)}</dd></div>
-          <div><dt className="text-paper/50">{t("acc.due")}</dt><dd className="num mt-1">{d(order.dueAt)}</dd></div>
-          <div><dt className="text-paper/50">{t("co.total")}</dt><dd className="num mt-1">{m(order.total)}</dd></div>
-        </dl>
+        <Workstation
+          stage={order.stage}
+          pct={progressPct(order)}
+          orderId={order.id}
+          label={`${t("acc.progress")}: ${t(stageKey(order.stage))}`}
+          className="h-[300px] sm:h-[380px] lg:col-span-7 lg:h-auto lg:min-h-[420px]"
+        />
       </div>
 
       <div className="mt-10 grid gap-10 xl:grid-cols-12">
-        <section className="xl:col-span-7" aria-labelledby="tl-h">
-          <h2 id="tl-h" className="text-[20px] font-semibold">{t("acc.timeline")}</h2>
-          <div className="mt-6"><Timeline order={order} /></div>
-        </section>
-        <section className="xl:col-span-5" aria-labelledby="msg-h">
+        <section id="chat" className="scroll-mt-24 xl:col-span-7" aria-labelledby="msg-h">
           <h2 id="msg-h" className="text-[20px] font-semibold">{t("acc.messages")}</h2>
-          <div className="mt-6 rounded-[var(--radius-card)] border border-line p-5">
+          <div className="mt-6">
             <Messages order={order} as="client" />
           </div>
+        </section>
+        <section className="xl:col-span-5" aria-labelledby="tl-h">
+          <h2 id="tl-h" className="text-[20px] font-semibold">{t("acc.timeline")}</h2>
+          <div className="mt-6"><Timeline order={order} /></div>
         </section>
       </div>
 

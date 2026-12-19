@@ -106,6 +106,8 @@ export interface Message {
   id: string;
   from: "client" | "team";
   text: string;
+  /** Bilingual text for team templates and automatic messages. */
+  l?: L;
   at: string;
 }
 
@@ -138,6 +140,8 @@ export interface Order {
   history: StageEvent[];
   status: "active" | "completed" | "cancelled";
   messages: Message[];
+  /** When each side last read the chat. */
+  seen?: { client?: string; team?: string };
   createdAt: string;
   dueAt: string;
 }
