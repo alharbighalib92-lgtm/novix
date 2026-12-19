@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CreditCard, Landmark, Lock, Loader2, PartyPopper } from "lucide-react";
@@ -355,6 +356,12 @@ export function Checkout() {
                           )}
                         </Button>
                       </div>
+                      <p className="text-[13px] leading-relaxed text-graphite">
+                        {t("co.agree.pre")}
+                        <Link href="/terms" target="_blank" className="text-ink underline underline-offset-2 hover:text-violet">{t("co.agree.terms")}</Link>
+                        {t("co.agree.and")}
+                        <Link href="/refund" target="_blank" className="text-ink underline underline-offset-2 hover:text-violet">{t("co.agree.refund")}</Link>.
+                      </p>
                       {payErr && <p role="alert" className="rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("co.err.order")}</p>}
                       <p className="flex items-center gap-2 text-[13px] text-graphite"><Lock size={13} /> {t("co.secure")}</p>
                     </>

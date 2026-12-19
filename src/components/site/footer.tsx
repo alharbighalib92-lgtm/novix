@@ -40,8 +40,9 @@ export function Footer() {
         <div className="mt-16 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
           <div className="flex gap-6">
-            <Link href="/about" className="hover:text-paper">{t("footer.privacy")}</Link>
-            <Link href="/about" className="hover:text-paper">{t("footer.terms")}</Link>
+            <Link href="/terms" className="hover:text-paper">{t("footer.terms")}</Link>
+            <Link href="/refund" className="hover:text-paper">{t("footer.refund")}</Link>
+            <Link href="/privacy" className="hover:text-paper">{t("footer.privacy")}</Link>
           </div>
         </div>
       </div>
