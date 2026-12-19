@@ -41,7 +41,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<TapResult<T>> 
     const body = (await res.json().catch(() => null)) as (T & { errors?: { code?: string; description?: string }[] }) | null;
     if (!res.ok || !body) {
       const e = body?.errors?.[0];
-      const reason = `Tap ${res.status}${e ? `: ${e.code ?? ""} ${e.description ?? ""}`.trimEnd() : ""}`;
+      let reason = `Tap ${res.status}${e ? `: ${e.code ?? ""} ${e.description ?? ""}`.trimEnd() : ""}`;
+      // On a rejected key, say what kind of key is set (its public prefix and length only) to help fix it.
+      if (res.status === 401) reason += ` (key type: ${secret.match(/^[a-z]{2}_(test|live)_/)?.[0] ?? "unknown prefix"}, ${secret.length} chars)`;
       console.error("Tap API error", path, reason);
       return { ok: false, reason };
     }
