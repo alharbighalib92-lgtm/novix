@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, RotateCcw, Tag, Users, ExternalLink } from "lucide-react";
+import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Tag, Users, ExternalLink } from "lucide-react";
 import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
-import { Confirm } from "../ui/drawer";
 import { Glass } from "./glass";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
@@ -52,7 +51,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Logo className="text-[24px]" />
           <h1 className="mt-8 text-[24px] font-semibold">{a("noAccess")}</h1>
           <p className="mt-1 mb-7 text-graphite">{a("noAccessD")}</p>
-          <AuthForm adminDemo />
+          <AuthForm />
         </div>
       </div>
     );
@@ -67,10 +66,8 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const signOut = useStore((s) => s.signOut);
   const setLocale = useStore((s) => s.setLocale);
-  const reset = useStore((s) => s.resetDemo);
   const inquiries = useStore((s) => s.inquiries);
   const orders = useStore((s) => s.orders);
-  const [confirm, setConfirm] = useState(false);
   const [phase, setPhase] = useState<Phase>(() => (wantsIntro() ? "center" : "done"));
   const [geo] = useState(() => ({ w: window.innerWidth, h: window.innerHeight, lg: window.innerWidth >= 1024 }));
 
@@ -99,7 +96,6 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const utilities: { key: string; label: string; icon: Icon; onClick?: () => void; href?: string }[] = [
     { key: "lang", label: t("nav.lang"), icon: Languages, onClick: () => setLocale(locale === "en" ? "ar" : "en") },
     { key: "site", label: a("viewSite"), icon: ExternalLink, href: "/" },
-    { key: "reset", label: a("reset"), icon: RotateCcw, onClick: () => setConfirm(true) },
     { key: "out", label: t("auth.signOut"), icon: LogOut, onClick: signOut },
   ];
 
@@ -164,7 +160,6 @@ function Workspace({ children }: { children: React.ReactNode }) {
       >
         {(phase === "reveal" || phase === "done") && shell}
       </motion.div>
-      <Confirm open={confirm} title={a("reset")} body={a("resetConfirm")} confirm={a("resetBtn")} cancel={a("keep")} onConfirm={reset} onClose={() => setConfirm(false)} />
     </div>
   );
 }

@@ -17,9 +17,9 @@ export default function Notifications() {
   const unreadIds = new Set(list.filter((n) => !n.readBy.includes(user.id)).map((n) => n.id));
   // Remember which were unread when the page opened, then mark them read.
   useEffect(() => {
-    const id = setTimeout(() => markRead(user.id), 1200);
+    const id = setTimeout(() => markRead().catch(() => {}), 1200);
     return () => clearTimeout(id);
-  }, [markRead, user.id]);
+  }, [markRead]);
 
   return (
     <div>

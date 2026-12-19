@@ -100,7 +100,7 @@ export function AdminOrder({ id }: { id: string }) {
               {user?.phone && <li className="flex items-center gap-2"><Phone size={15} className="text-graphite" /><span className="num" dir="ltr">{user.phone}</span></li>}
             </ul>
           </Panel>
-          <Panel title={a("payments")} action={payment && <PaymentBadge status={payment.status} />}>
+          <Panel title={a("payments")} action={payment && <PaymentBadge status={payment.status} method={payment.method} />}>
             {payment && (
               <>
                 <dl className="grid grid-cols-2 gap-3 text-[14px]">

@@ -6,18 +6,14 @@ import { Button } from "../ui/button";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import type { User } from "@/lib/types";
-import { cx } from "@/lib/format";
+import { Loader2 } from "lucide-react";
 
 export function AuthForm({
   onDone,
   initialMode = "in",
-  showDemo = true,
-  adminDemo = false,
 }: {
   onDone?: (u: User) => void;
   initialMode?: "in" | "up";
-  showDemo?: boolean;
-  adminDemo?: boolean;
 }) {
   const { t } = useT();
   const signIn = useStore((s) => s.signIn);
@@ -25,27 +21,36 @@ export function AuthForm({
   const [mode, setMode] = useState(initialMode);
   const [f, setF] = useState({ name: "", email: "", password: "", company: "", phone: "" });
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setErr(null);
-    if (mode === "in") {
-      const u = signIn(f.email, f.password);
-      if (!u) return setErr(t("auth.err.invalid"));
-      onDone?.(u);
-    } else {
+    if (mode === "up") {
       if (!f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email)) return setErr(t("co.err.required"));
       if (f.password.length < 6) return setErr(t("auth.err.short"));
-      const u = signUp(f);
-      if (u === "exists") return setErr(t("auth.err.exists"));
-      onDone?.(u);
+    }
+    setBusy(true);
+    try {
+      if (mode === "in") {
+        const u = await signIn(f.email, f.password);
+        if (!u) return setErr(t("auth.err.invalid"));
+        onDone?.(u);
+      } else {
+        const u = await signUp(f);
+        if (u === "exists") return setErr(t("auth.err.exists"));
+        if (u === "invalid") return setErr(t("co.err.required"));
+        onDone?.(u);
+      }
+    } catch {
+      setErr(t("auth.err.network"));
+    } finally {
+      setBusy(false);
     }
   };
-
-  const demo = (admin: boolean) =>
-    setF((v) => ({ ...v, email: admin ? "admin@novix.sa" : "demo@novix.sa", password: admin ? "admin123" : "demo123" }));
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
@@ -71,7 +76,8 @@ export function AuthForm({
           {err}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full">
+      <Button type="submit" size="lg" className="w-full" disabled={busy} aria-busy={busy}>
+        {busy && <Loader2 size={18} className="animate-spin" />}
         {mode === "in" ? t("auth.signIn") : t("auth.signUp")}
       </Button>
       <p className="text-center text-sm text-graphite">
@@ -80,20 +86,6 @@ export function AuthForm({
           {mode === "in" ? t("auth.signUp") : t("auth.signIn")}
         </button>
       </p>
-      {showDemo && mode === "in" && (
-        <div className="flex flex-wrap justify-center gap-2 border-t border-line pt-5">
-          <DemoChip onClick={() => demo(false)}>{t("auth.demo")}: demo@novix.sa</DemoChip>
-          {adminDemo && <DemoChip onClick={() => demo(true)}>{t("auth.demoAdmin")}: admin@novix.sa</DemoChip>}
-        </div>
-      )}
     </form>
-  );
-}
-
-function DemoChip({ children, onClick, className }: { children: React.ReactNode; onClick: () => void; className?: string }) {
-  return (
-    <button type="button" onClick={onClick} className={cx("rounded-lg border border-dashed border-line px-3 py-1.5 text-[12.5px] text-graphite hover:border-violet hover:text-violet", className)}>
-      {children}
-    </button>
   );
 }

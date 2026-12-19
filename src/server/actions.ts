@@ -1,0 +1,532 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { headers } from "next/headers";
+import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
+import {
+  currentUser,
+  endSession,
+  hashPassword,
+  requireAdmin,
+  requireUser,
+  roleFor,
+  rowToUser,
+  startSession,
+  verifyPassword,
+  type SessionUser,
+} from "./auth";
+import { createTapCharge, tapConfig } from "./tap";
+import { settleTapCharge } from "./settle";
+import { computeTotals, couponError } from "@/lib/pricing";
+import { STAGES } from "@/lib/types";
+import type {
+  Addon,
+  Coupon,
+  Inquiry,
+  L,
+  Notice,
+  Order,
+  Payment,
+  PaymentMethod,
+  PaymentStatus,
+  Service,
+  Snapshot,
+  Stage,
+} from "@/lib/types";
+
+/* ---------------- helpers ---------------- */
+
+const id = (p: string) => p + randomBytes(6).toString("hex");
+const now = () => new Date().toISOString();
+
+function str(v: unknown, max = 500, required = false): string {
+  if (typeof v !== "string") {
+    if (required) throw new Error("Invalid input");
+    return "";
+  }
+  const s = v.trim().slice(0, max);
+  if (required && !s) throw new Error("Invalid input");
+  return s;
+}
+const opt = (v: unknown, max = 200) => str(v, max) || undefined;
+const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+
+const STAGE_TITLES: Record<Stage, L> = {
+  received: { en: "Order received", ar: "تم استلام طلبك" },
+  discovery: { en: "Your project moved to Discovery", ar: "انتقل مشروعك إلى مرحلة الاكتشاف" },
+  design: { en: "Your project moved to Design", ar: "انتقل مشروعك إلى مرحلة التصميم" },
+  development: { en: "Your project moved to Development", ar: "انتقل مشروعك إلى مرحلة التطوير" },
+  review: { en: "Your project is ready for review", ar: "مشروعك جاهز للمراجعة" },
+  delivered: { en: "Your project was delivered", ar: "تم تسليم مشروعك" },
+};
+
+const notice = (userId: string | null, title: L, body: L, orderId?: string): Notice => ({
+  id: id("n-"),
+  userId,
+  orderId,
+  title,
+  body,
+  createdAt: now(),
+  readBy: [],
+});
+
+/** Public view of a coupon: the featured offer is advertised, other codes stay private. */
+const publicCoupon = (c: Coupon): Coupon => ({ ...c, uses: 0, maxUses: undefined });
+
+/* ---------------- snapshot ---------------- */
+
+async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
+  await ensureSchema();
+  const q = db();
+  const [services, addons, coupons] = await Promise.all([
+    listDocs<Service>(q, "service"),
+    listDocs<Addon>(q, "addon"),
+    listDocs<Coupon>(q, "coupon"),
+  ]);
+  const pay = { online: tapConfig().enabled };
+  const base = { services, addons: addons.reverse(), pay };
+
+  if (!me) {
+    return {
+      ...base,
+      me: null,
+      coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
+      users: [],
+      orders: [],
+      payments: [],
+      notices: [],
+      inquiries: [],
+    };
+  }
+  if (me.role === "admin") {
+    const [users, orders, payments, notices, inquiries] = await Promise.all([
+      q.query("select * from users order by created_at desc").then((r) => r.rows.map(rowToUser)),
+      listDocs<Order>(q, "order"),
+      listDocs<Payment>(q, "payment"),
+      listDocs<Notice>(q, "notice"),
+      listDocs<Inquiry>(q, "inquiry"),
+    ]);
+    return { ...base, me, coupons, users, orders, payments, notices, inquiries };
+  }
+  const [orders, payments, notices] = await Promise.all([
+    listDocs<Order>(q, "order", me.id),
+    listDocs<Payment>(q, "payment", me.id),
+    listDocs<Notice>(q, "notice", me.id),
+  ]);
+  return {
+    ...base,
+    me,
+    coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
+    users: [me],
+    orders,
+    payments,
+    notices,
+    inquiries: [],
+  };
+}
+
+export async function getSnapshot(): Promise<Snapshot> {
+  return snapshotFor(await currentUser());
+}
+
+/* ---------------- accounts ---------------- */
+
+export async function signIn(email: string, password: string): Promise<{ error: "invalid" } | { snapshot: Snapshot }> {
+  await ensureSchema();
+  const e = str(email, 200).toLowerCase();
+  const r = await db().query("select * from users where lower(email) = $1", [e]);
+  const row = r.rows[0];
+  // Hash even when the email is unknown so response time doesn't reveal which emails exist.
+  const ok = row ? await verifyPassword(String(password ?? ""), row.password_hash) : (await hashPassword("x"), false);
+  if (!ok) return { error: "invalid" };
+  const role = roleFor(row.email);
+  if (role === "admin" && row.role !== "admin") await db().query("update users set role = 'admin' where id = $1", [row.id]);
+  await startSession(row.id);
+  return { snapshot: await snapshotFor({ ...rowToUser(row), role: role === "admin" ? "admin" : row.role }) };
+}
+
+export async function signUp(input: {
+  name: string;
+  email: string;
+  password: string;
+  company?: string;
+  phone?: string;
+}): Promise<{ error: "exists" | "invalid" } | { snapshot: Snapshot }> {
+  await ensureSchema();
+  const name = str(input?.name, 120);
+  const email = str(input?.email, 200).toLowerCase();
+  const password = String(input?.password ?? "");
+  if (!name || !isEmail(email) || password.length < 6 || password.length > 200) return { error: "invalid" };
+  const user = {
+    id: id("u-"),
+    name,
+    email,
+    phone: opt(input.phone, 40),
+    company: opt(input.company, 120),
+    role: roleFor(email),
+  };
+  const r = await db().query(
+    `insert into users(id, email, name, phone, company, role, password_hash)
+     values ($1, $2, $3, $4, $5, $6, $7) on conflict (email) do nothing returning *`,
+    [user.id, user.email, user.name, user.phone ?? null, user.company ?? null, user.role, await hashPassword(password)],
+  );
+  if (!r.rowCount) return { error: "exists" };
+  await startSession(user.id);
+  return { snapshot: await snapshotFor(rowToUser(r.rows[0])) };
+}
+
+export async function signOut(): Promise<Snapshot> {
+  await endSession();
+  return snapshotFor(null);
+}
+
+export async function updateProfile(patch: { name?: string; phone?: string; company?: string }): Promise<Snapshot> {
+  const me = await requireUser();
+  const name = str(patch?.name, 120) || me.name;
+  await db().query("update users set name = $2, phone = $3, company = $4 where id = $1", [
+    me.id,
+    name,
+    opt(patch?.phone, 40) ?? null,
+    opt(patch?.company, 120) ?? null,
+  ]);
+  return getSnapshot();
+}
+
+/* ---------------- catalogue (admin) ---------------- */
+
+export async function saveService(s: Service): Promise<Snapshot> {
+  await requireAdmin();
+  if (!s || typeof s.id !== "string" || !/^[\w-]{1,60}$/.test(s.id) || !Array.isArray(s.packages)) throw new Error("Invalid service");
+  if (!/^[a-z0-9-]{1,80}$/.test(s.slug)) throw new Error("Invalid slug");
+  for (const k of s.packages) if (!(k.price >= 0) || !(k.deliveryDays >= 0)) throw new Error("Invalid package");
+  await putDoc(db(), "service", s.id, null, s);
+  return getSnapshot();
+}
+
+export async function removeService(serviceId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await deleteDoc(db(), "service", str(serviceId, 80, true));
+  return getSnapshot();
+}
+
+export async function saveAddon(a: Addon): Promise<Snapshot> {
+  await requireAdmin();
+  if (!a || !/^[\w-]{1,60}$/.test(a.id) || !(a.price >= 0) || !(a.days >= 0)) throw new Error("Invalid add-on");
+  await putDoc(db(), "addon", a.id, null, a);
+  return getSnapshot();
+}
+
+export async function removeAddon(addonId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await deleteDoc(db(), "addon", str(addonId, 80, true));
+  return getSnapshot();
+}
+
+export async function saveCoupon(c: Coupon): Promise<Snapshot> {
+  await requireAdmin();
+  if (!c || !/^[\w-]{1,60}$/.test(c.id) || !/^[A-Z0-9_-]{2,30}$/.test(c.code) || !(c.value >= 0)) throw new Error("Invalid coupon");
+  await tx(async (q) => {
+    const clash = await q.query("select 1 from docs where kind = 'coupon' and id <> $1 and upper(data->>'code') = $2", [c.id, c.code]);
+    if (clash.rowCount) throw new Error("Code already exists");
+    const old = await getDoc<Coupon>(q, "coupon", c.id, true);
+    await putDoc(q, "coupon", c.id, null, { ...c, uses: old?.uses ?? 0 });
+  });
+  return getSnapshot();
+}
+
+export async function removeCoupon(couponId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await deleteDoc(db(), "coupon", str(couponId, 80, true));
+  return getSnapshot();
+}
+
+/* ---------------- checkout ---------------- */
+
+async function findCoupon(q: Parameters<typeof listDocs>[0], code: string) {
+  const r = await q.query("select data from docs where kind = 'coupon' and upper(data->>'code') = $1", [code.trim().toUpperCase()]);
+  return (r.rows[0]?.data as Coupon) ?? null;
+}
+
+/** Checks a code against the current basket; returns what the summary needs to show the discount. */
+export async function checkCoupon(code: string, subtotal: number): Promise<Coupon | null> {
+  await ensureSchema();
+  const c = await findCoupon(db(), str(code, 40));
+  if (!c || couponError(c, Number(subtotal) || 0)) return null;
+  return publicCoupon(c);
+}
+
+export interface PlaceOrderInput {
+  serviceId: string;
+  packageId: string;
+  addonIds: string[];
+  brief: Order["brief"];
+  couponCode?: string;
+  method: PaymentMethod;
+}
+
+export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order; snapshot: Snapshot }> {
+  const me = await requireUser();
+  const method: PaymentMethod = (["card", "applepay", "transfer"] as const).includes(input?.method) ? input.method : "transfer";
+  if (method !== "transfer" && !tapConfig().enabled) throw new Error("Online payment is not available");
+  const brief: Order["brief"] = {
+    projectName: str(input?.brief?.projectName, 140, true),
+    description: str(input?.brief?.description, 4000, true),
+    links: str(input?.brief?.links, 1000),
+    deadline: str(input?.brief?.deadline, 40),
+    language: (["en", "ar", "both"] as const).includes(input?.brief?.language) ? input.brief.language : "both",
+  };
+
+  const order = await tx(async (q) => {
+    const svc = await getDoc<Service>(q, "service", str(input?.serviceId, 80, true));
+    if (!svc || !svc.active) throw new Error("Service not available");
+    const pk = svc.packages.find((p) => p.id === input.packageId);
+    if (!pk) throw new Error("Package not available");
+    const allAddons = await listDocs<Addon>(q, "addon");
+    const addonIds = Array.isArray(input.addonIds) ? input.addonIds.filter((x) => typeof x === "string") : [];
+    const addons = allAddons.filter((a) => addonIds.includes(a.id));
+    const base = pk.price + addons.reduce((n, a) => n + a.price, 0);
+
+    let coupon: Coupon | null = null;
+    if (input.couponCode) {
+      const c = await findCoupon(q, str(input.couponCode, 40));
+      if (c) {
+        const locked = await getDoc<Coupon>(q, "coupon", c.id, true);
+        if (locked && !couponError(locked, base)) coupon = locked;
+      }
+    }
+    const t = computeTotals(pk.price, addons, coupon);
+    const seq = (await q.query("select nextval('order_seq') as n")).rows[0].n;
+    const orderId = `NVX-${seq}`;
+    const createdAt = now();
+    const days =
+      pk.deliveryDays +
+      addons.reduce((n, a) => n + a.days, 0) -
+      (addons.some((a) => a.id === "add-rush") ? Math.round(pk.deliveryDays * 0.3) : 0);
+
+    const payment: Payment = {
+      id: id("pay-"),
+      orderId,
+      userId: me.id,
+      method,
+      status: "pending",
+      amount: t.total,
+      reference: (method === "transfer" ? "TRF-" : "CARD-") + randomBytes(3).toString("hex").toUpperCase(),
+      createdAt,
+    };
+    const order: Order = {
+      id: orderId,
+      userId: me.id,
+      serviceId: svc.id,
+      packageId: pk.id,
+      addonIds: addons.map((a) => a.id),
+      brief,
+      subtotal: t.subtotal,
+      discount: t.discount,
+      vat: t.vat,
+      total: t.total,
+      couponCode: coupon?.code,
+      paymentId: payment.id,
+      stage: "received",
+      history: [{ stage: "received", at: createdAt }],
+      status: "active",
+      messages: [],
+      createdAt,
+      dueAt: new Date(Date.now() + Math.max(days, 1) * 864e5).toISOString(),
+    };
+    await putDoc(q, "payment", payment.id, me.id, payment);
+    await putDoc(q, "order", order.id, me.id, order);
+    if (coupon) await putDoc(q, "coupon", coupon.id, null, { ...coupon, uses: coupon.uses + 1 });
+    const n = notice(
+      me.id,
+      STAGE_TITLES.received,
+      { en: `We've received order ${orderId} for ${svc.name.en}.`, ar: `استلمنا الطلب ${orderId} لخدمة ${svc.name.ar}.` },
+      orderId,
+    );
+    await putDoc(q, "notice", n.id, me.id, n);
+    return order;
+  });
+  return { order, snapshot: await snapshotFor(me) };
+}
+
+/** What the payment page shows for one of the signed-in customer's orders. */
+export async function paymentInfo(orderId: string) {
+  const me = await requireUser();
+  await ensureSchema();
+  const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
+  if (!order || order.userId !== me.id) return null;
+  const payment = await getDoc<Payment>(db(), "payment", order.paymentId);
+  return { orderId: order.id, amount: order.total, status: payment?.status ?? "pending", enabled: tapConfig().enabled };
+}
+
+/** Creates a Tap charge for an unpaid order and returns the hosted payment page to send the customer to. */
+export async function startPayment(orderId: string): Promise<{ url: string } | { error: "paid" | "unavailable" | "gateway" }> {
+  const me = await requireUser();
+  await ensureSchema();
+  if (!tapConfig().enabled) return { error: "unavailable" };
+  const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
+  if (!order || order.userId !== me.id) return { error: "gateway" };
+  const payment = await getDoc<Payment>(db(), "payment", order.paymentId);
+  if (payment?.status === "paid") return { error: "paid" };
+  const origin = await siteOrigin();
+  const charge = await createTapCharge({
+    orderId: order.id,
+    amount: order.total,
+    customer: { name: me.name, email: me.email },
+    redirectUrl: `${origin}/pay/${encodeURIComponent(order.id)}/done`,
+    webhookUrl: origin.startsWith("https://") ? `${origin}/api/tap/webhook` : undefined,
+  });
+  const url = charge?.transaction?.url;
+  return url && url.startsWith("https://") ? { url } : { error: "gateway" };
+}
+
+async function siteOrigin() {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+/** Called when Tap sends the customer back with ?tap_id=chg_… */
+export async function confirmPayment(orderId: string, chargeId: string): Promise<{ status: PaymentStatus; message?: string }> {
+  const me = await requireUser();
+  await ensureSchema();
+  const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
+  if (!order || order.userId !== me.id) throw new Error("Not found");
+  const r = await settleTapCharge(str(chargeId, 100, true));
+  if (r.orderId && r.orderId !== order.id) return { status: "failed" };
+  return { status: r.status, message: r.message };
+}
+
+/* ---------------- orders ---------------- */
+
+export async function setStage(orderId: string, stage: Stage, note?: string): Promise<Snapshot> {
+  await requireAdmin();
+  if (!STAGES.includes(stage)) throw new Error("Invalid stage");
+  const text = opt(note, 500);
+  await tx(async (q) => {
+    const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
+    if (!o) throw new Error("Not found");
+    const at = now();
+    const next: Order = {
+      ...o,
+      stage,
+      status: stage === "delivered" ? "completed" : o.status === "completed" ? "active" : o.status,
+      history: [...o.history.filter((h) => STAGES.indexOf(h.stage) < STAGES.indexOf(stage)), { stage, at, note: text }],
+    };
+    await putDoc(q, "order", o.id, o.userId, next);
+    const n = notice(o.userId, STAGE_TITLES[stage], text ? { en: text, ar: text } : { en: `Order ${o.id}`, ar: `الطلب ${o.id}` }, o.id);
+    await putDoc(q, "notice", n.id, o.userId, n);
+  });
+  return getSnapshot();
+}
+
+export async function setOrderStatus(orderId: string, status: Order["status"]): Promise<Snapshot> {
+  await requireAdmin();
+  if (!["active", "completed", "cancelled"].includes(status)) throw new Error("Invalid status");
+  await tx(async (q) => {
+    const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
+    if (!o) throw new Error("Not found");
+    await putDoc(q, "order", o.id, o.userId, { ...o, status });
+  });
+  return getSnapshot();
+}
+
+export async function addMessage(orderId: string, text: string): Promise<Snapshot> {
+  const me = await requireUser();
+  const body = str(text, 2000, true);
+  await tx(async (q) => {
+    const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
+    if (!o || (me.role !== "admin" && o.userId !== me.id)) throw new Error("Not found");
+    const from = me.role === "admin" ? "team" : "client";
+    const at = now();
+    await putDoc(q, "order", o.id, o.userId, { ...o, messages: [...o.messages, { id: id("m-"), from, text: body, at }] });
+    if (from === "team") {
+      const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: body.slice(0, 140), ar: body.slice(0, 140) }, o.id);
+      await putDoc(q, "notice", n.id, o.userId, n);
+    }
+  });
+  return getSnapshot();
+}
+
+export async function setPaymentStatus(paymentId: string, status: PaymentStatus): Promise<Snapshot> {
+  await requireAdmin();
+  if (!["paid", "pending", "refunded", "failed"].includes(status)) throw new Error("Invalid status");
+  await tx(async (q) => {
+    const p = await getDoc<Payment>(q, "payment", str(paymentId, 60, true), true);
+    if (!p) throw new Error("Not found");
+    const at = now();
+    await putDoc(q, "payment", p.id, p.userId, { ...p, status, paidAt: status === "paid" ? p.paidAt ?? at : p.paidAt });
+    if (status === "paid" && p.status !== "paid") {
+      const n = notice(
+        p.userId,
+        { en: "Payment confirmed", ar: "تم تأكيد الدفع" },
+        { en: `We've confirmed your payment for ${p.orderId}. Work starts now.`, ar: `تم تأكيد دفعتك للطلب ${p.orderId}. بدأنا العمل الآن.` },
+        p.orderId,
+      );
+      await putDoc(q, "notice", n.id, p.userId, n);
+    }
+  });
+  return getSnapshot();
+}
+
+/* ---------------- notifications ---------------- */
+
+export async function sendNotice(input: { userId: string | null; title: L; body: L }): Promise<Snapshot> {
+  await requireAdmin();
+  const userId = input?.userId ? str(input.userId, 60) : null;
+  const n = notice(
+    userId,
+    { en: str(input?.title?.en, 140), ar: str(input?.title?.ar, 140) },
+    { en: str(input?.body?.en, 1000), ar: str(input?.body?.ar, 1000) },
+  );
+  if (!n.title.en && !n.title.ar) throw new Error("Title required");
+  await putDoc(db(), "notice", n.id, userId, n);
+  return getSnapshot();
+}
+
+export async function removeNotice(noticeId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await deleteDoc(db(), "notice", str(noticeId, 60, true));
+  return getSnapshot();
+}
+
+export async function markNoticesRead(): Promise<Snapshot> {
+  const me = await requireUser();
+  await db().query(
+    `update docs set data = jsonb_set(data, '{readBy}', coalesce(data->'readBy', '[]'::jsonb) || to_jsonb($1::text))
+     where kind = 'notice' and (owner_id = $1::text or owner_id is null) and not coalesce(data->'readBy', '[]'::jsonb) ? $1::text`,
+    [me.id],
+  );
+  return snapshotFor(me);
+}
+
+/* ---------------- contact ---------------- */
+
+export async function submitInquiry(input: Omit<Inquiry, "id" | "createdAt" | "handled">): Promise<{ ok: true }> {
+  await ensureSchema();
+  const email = str(input?.email, 200);
+  if (!isEmail(email)) throw new Error("Invalid email");
+  const inq: Inquiry = {
+    id: id("inq-"),
+    name: str(input?.name, 120, true),
+    email,
+    company: opt(input?.company, 120),
+    topic: str(input?.topic, 80),
+    budget: opt(input?.budget, 80),
+    message: str(input?.message, 4000, true),
+    createdAt: now(),
+    handled: false,
+  };
+  await putDoc(db(), "inquiry", inq.id, null, inq);
+  return { ok: true };
+}
+
+export async function toggleInquiry(inquiryId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await tx(async (q) => {
+    const i = await getDoc<Inquiry>(q, "inquiry", str(inquiryId, 60, true), true);
+    if (i) await putDoc(q, "inquiry", i.id, null, { ...i, handled: !i.handled });
+  });
+  return getSnapshot();
+}

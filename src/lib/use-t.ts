@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { useStore } from "./store";
 import { dict, pick, type DictKey } from "./i18n";
 import { date, money } from "./format";
@@ -17,10 +17,7 @@ export function useT() {
   return { locale, t, a, p, m, d, dir: locale === "ar" ? "rtl" : "ltr" } as const;
 }
 
+/** True once the visitor's data has arrived from the server. */
 export function useHydrated() {
-  return useSyncExternalStore(
-    (cb) => useStore.persist.onFinishHydration(cb),
-    () => useStore.persist.hasHydrated(),
-    () => false,
-  );
+  return useStore((s) => s.loaded);
 }

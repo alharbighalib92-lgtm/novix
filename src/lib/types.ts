@@ -68,7 +68,6 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password: string;
   phone?: string;
   company?: string;
   role: Role;
@@ -90,6 +89,8 @@ export type PaymentStatus = "paid" | "pending" | "refunded" | "failed";
 
 export interface Payment {
   id: string;
+  /** Tap charge id, once the customer has paid online. */
+  gatewayId?: string;
   orderId: string;
   userId: string;
   method: PaymentMethod;
@@ -176,4 +177,23 @@ export interface Project {
   colors: { bg: string; fg: string; accent: string; soft: string };
   /** Stage the mockup sits on. */
   stage: "lav" | "ink" | "mist";
+}
+
+export interface PayConfig {
+  /** Online payment (Tap) is switched on once its secret key is set. */
+  online: boolean;
+}
+
+/** Everything the signed-in visitor is allowed to see, as returned by the server. */
+export interface Snapshot {
+  me: User | null;
+  services: Service[];
+  addons: Addon[];
+  coupons: Coupon[];
+  users: User[];
+  orders: Order[];
+  payments: Payment[];
+  notices: Notice[];
+  inquiries: Inquiry[];
+  pay: PayConfig;
 }

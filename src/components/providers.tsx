@@ -9,6 +9,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     useStore.persist.rehydrate();
+    useStore.getState().refresh().catch(() => useStore.setState({ loaded: true }));
   }, []);
 
   useEffect(() => {

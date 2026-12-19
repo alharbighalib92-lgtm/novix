@@ -84,7 +84,7 @@ export default function AdminOrders() {
                       </td>
                       <td className="num px-6 py-3.5 text-graphite">{d(o.createdAt)}</td>
                       <td className="num px-6 py-3.5">{m(o.total)}</td>
-                      <td className="px-6 py-3.5">{pay && <PaymentBadge status={pay.status} />}</td>
+                      <td className="px-6 py-3.5">{pay && <PaymentBadge status={pay.status} method={pay.method} />}</td>
                       <td className="px-6 py-3.5"><OrderStatusBadge order={o} /></td>
                     </tr>
                   );

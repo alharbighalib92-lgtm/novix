@@ -3,7 +3,7 @@
 import { Badge } from "../ui/badge";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
-import type { Order, PaymentStatus } from "@/lib/types";
+import type { Order, PaymentMethod, PaymentStatus } from "@/lib/types";
 import { STAGES } from "@/lib/types";
 
 export function OrderStatusBadge({ order }: { order: Order }) {
@@ -12,10 +12,11 @@ export function OrderStatusBadge({ order }: { order: Order }) {
   return <Badge tone={tone}>{t(`status.${order.status}` as DictKey)}</Badge>;
 }
 
-export function PaymentBadge({ status }: { status: PaymentStatus }) {
+export function PaymentBadge({ status, method }: { status: PaymentStatus; method?: PaymentMethod }) {
   const { t } = useT();
   const tone = status === "paid" ? "ok" : status === "pending" ? "warn" : status === "refunded" ? "neutral" : "bad";
-  return <Badge tone={tone}>{t(`pay.${status}` as DictKey)}</Badge>;
+  const key = status === "pending" && method && method !== "transfer" ? "pay.unpaid" : `pay.${status}`;
+  return <Badge tone={tone}>{t(key as DictKey)}</Badge>;
 }
 
 export function progressPct(order: Order) {

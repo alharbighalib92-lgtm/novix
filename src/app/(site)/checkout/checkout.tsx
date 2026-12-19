@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, Landmark, Lock, Smartphone, Loader2, PartyPopper } from "lucide-react";
+import { Check, CreditCard, Landmark, Lock, Loader2, PartyPopper } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
@@ -14,31 +14,10 @@ import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
-import type { Order, PaymentMethod } from "@/lib/types";
+import type { Coupon, Order, PaymentMethod } from "@/lib/types";
 
 const STEPS = ["package", "brief", "extras", "payment"] as const;
 const ease = [0.16, 1, 0.3, 1] as const;
-
-function luhn(num: string) {
-  let sum = 0;
-  let dbl = false;
-  for (let i = num.length - 1; i >= 0; i--) {
-    let d = +num[i];
-    if (dbl) {
-      d *= 2;
-      if (d > 9) d -= 9;
-    }
-    sum += d;
-    dbl = !dbl;
-  }
-  return sum % 10 === 0;
-}
-
-function expiryOk(exp: string) {
-  const [mm, yy] = exp.split("/").map((x) => parseInt(x, 10));
-  if (!mm || !yy || mm > 12) return false;
-  return new Date(2000 + yy, mm, 0, 23, 59).getTime() >= Date.now();
-}
 
 export function Checkout() {
   const { t, p, m, locale } = useT();
@@ -46,8 +25,10 @@ export function Checkout() {
   const q = useSearchParams();
   const all = useStore((s) => s.services);
   const addons = useStore((s) => s.addons);
-  const coupons = useStore((s) => s.coupons);
   const placeOrder = useStore((s) => s.placeOrder);
+  const checkCoupon = useStore((s) => s.checkCoupon);
+  const online = useStore((s) => s.pay.online);
+  const router = useRouter();
   const user = useSessionUser();
   const services = all.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
 
@@ -66,20 +47,16 @@ export function Checkout() {
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
   const [chosen, setChosen] = useState<string[]>([]);
   const [code, setCode] = useState("");
-  const [applied, setApplied] = useState<string | null>(null);
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>("card");
-  const [card, setCard] = useState({ name: "", number: "", exp: "", cvc: "" });
-  const [cardErr, setCardErr] = useState<Record<string, string>>({});
-  const editCard = (k: keyof typeof card, v: string) => {
-    setCard((c) => ({ ...c, [k]: v }));
-    setCardErr((e) => ({ ...e, [k]: "" }));
-  };
+  const [checking, setChecking] = useState(false);
+  const [picked, setMethod] = useState<PaymentMethod>("card");
+  const method: PaymentMethod = online ? picked : "transfer";
   const [busy, setBusy] = useState(false);
+  const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
 
   const chosenAddons = addons.filter((a) => chosen.includes(a.id));
-  const coupon = applied ? coupons.find((c) => c.code === applied) ?? null : null;
   const base = (pkg?.price ?? 0) + chosenAddons.reduce((n, a) => n + a.price, 0);
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
@@ -100,48 +77,48 @@ export function Checkout() {
     if (!Object.keys(e).length) go(2);
   };
 
-  const applyCode = () => {
-    const c = coupons.find((x) => x.code.toUpperCase() === code.trim().toUpperCase());
-    if (!c || couponError(c, base)) {
-      setCodeErr(t("co.couponBad"));
-      setApplied(null);
-      return;
+  const applyCode = async () => {
+    if (!code.trim() || checking) return;
+    setChecking(true);
+    try {
+      const c = await checkCoupon(code, base);
+      setCoupon(c);
+      setCodeErr(c ? null : t("co.couponBad"));
+    } catch {
+      setCodeErr(t("auth.err.network"));
+    } finally {
+      setChecking(false);
     }
-    setApplied(c.code);
-    setCodeErr(null);
   };
 
   const pay = async () => {
-    if (method === "card") {
-      const e: Record<string, string> = {};
-      const num = card.number.replace(/\D/g, "");
-      if (!card.name.trim()) e.name = t("co.err.required");
-      if (num.length !== 16 || !luhn(num)) e.number = t("co.err.card");
-      if (!expiryOk(card.exp)) e.exp = t("co.err.expiry");
-      if (!/^\d{3,4}$/.test(card.cvc)) e.cvc = t("co.err.cvc");
-      setCardErr(e);
-      if (Object.keys(e).length) return;
-    }
     setBusy(true);
-    await new Promise((r) => setTimeout(r, method === "transfer" ? 600 : 1600));
-    const o = placeOrder({
-      serviceId: svc.id,
-      packageId: pkg!.id,
-      addonIds: chosen,
-      brief,
-      couponCode: validCoupon?.code,
-      method,
-      last4: method === "card" ? card.number.replace(/\D/g, "").slice(-4) : undefined,
-    });
-    setBusy(false);
-    setDone(o);
-    window.scrollTo({ top: 0 });
+    setPayErr(false);
+    try {
+      const o = await placeOrder({
+        serviceId: svc.id,
+        packageId: pkg!.id,
+        addonIds: chosen,
+        brief,
+        couponCode: validCoupon?.code,
+        method,
+      });
+      if (method === "transfer") {
+        setDone(o);
+        window.scrollTo({ top: 0 });
+      } else {
+        router.push(`/pay/${encodeURIComponent(o.id)}`);
+      }
+    } catch {
+      setPayErr(true);
+      setBusy(false);
+    }
   };
 
   if (!svc || !pkg) return null;
 
   if (done) {
-    const pending = method === "transfer";
+    const pending = true;
     return (
       <section className="wrap max-w-3xl py-20 md:py-28">
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease }} className="flex h-16 w-16 items-center justify-center rounded-full bg-violet text-paper">
@@ -345,12 +322,11 @@ export function Checkout() {
                     <>
                       <fieldset>
                         <legend className="text-[20px] font-semibold">{t("co.method")}</legend>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
                           {([
                             ["card", CreditCard, "co.card", "co.cardD"],
-                            ["applepay", Smartphone, "co.applepay", "co.applepayD"],
                             ["transfer", Landmark, "co.transfer", "co.transferD"],
-                          ] as const).map(([k, Icon, l, d]) => (
+                          ] as const).filter(([k]) => online || k === "transfer").map(([k, Icon, l, d]) => (
                             <label key={k} className={cx("flex cursor-pointer flex-col gap-3 rounded-2xl border p-5 transition-colors", method === k ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
                               <input type="radio" name="method" className="sr-only" checked={method === k} onChange={() => setMethod(k)} />
                               <Icon size={22} strokeWidth={1.6} className={method === k ? "text-violet" : ""} />
@@ -363,36 +339,8 @@ export function Checkout() {
                         </div>
                       </fieldset>
 
-                      {method === "card" && (
-                        <div className="grid gap-5 rounded-[var(--radius-card)] border border-line p-6 sm:grid-cols-2">
-                          <Field label={t("co.cardName")} error={cardErr.name} className="sm:col-span-2">
-                            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!cardErr.name} autoComplete="cc-name" value={card.name} onChange={(e) => editCard("name", e.target.value)} />}
-                          </Field>
-                          <Field label={t("co.cardNumber")} error={cardErr.number} className="sm:col-span-2">
-                            {(id, d) => (
-                              <Input id={id} aria-describedby={d} aria-invalid={!!cardErr.number} inputMode="numeric" autoComplete="cc-number" dir="ltr" placeholder="0000 0000 0000 0000" className="num"
-                                value={card.number}
-                                onChange={(e) => editCard("number", e.target.value.replace(/\D/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim())}
-                              />
-                            )}
-                          </Field>
-                          <Field label={t("co.expiry")} error={cardErr.exp}>
-                            {(id, d) => (
-                              <Input id={id} aria-describedby={d} aria-invalid={!!cardErr.exp} inputMode="numeric" autoComplete="cc-exp" dir="ltr" placeholder="MM/YY" className="num"
-                                value={card.exp}
-                                onChange={(e) => {
-                                  const v = e.target.value.replace(/\D/g, "").slice(0, 4);
-                                  editCard("exp", v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v);
-                                }}
-                              />
-                            )}
-                          </Field>
-                          <Field label={t("co.cvc")} error={cardErr.cvc}>
-                            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!cardErr.cvc} inputMode="numeric" autoComplete="cc-csc" dir="ltr" placeholder="123" className="num" value={card.cvc} onChange={(e) => editCard("cvc", e.target.value.replace(/\D/g, "").slice(0, 4))} />}
-                          </Field>
-                          <p className="sm:col-span-2 rounded-xl bg-mist px-4 py-3 text-[13px] text-graphite">{t("co.testMode")}</p>
-                        </div>
-                      )}
+                      {method === "card" && <p className="rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.cardNext")}</p>}
+                      {!online && <p className="text-[13px] text-graphite">{t("co.onlineSoon")}</p>}
                       {method === "transfer" && <p className="rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>}
 
                       <div className="flex flex-wrap items-center gap-3">
@@ -407,6 +355,7 @@ export function Checkout() {
                           )}
                         </Button>
                       </div>
+                      {payErr && <p role="alert" className="rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("co.err.order")}</p>}
                       <p className="flex items-center gap-2 text-[13px] text-graphite"><Lock size={13} /> {t("co.secure")}</p>
                     </>
                   )}
@@ -451,7 +400,7 @@ export function Checkout() {
                 {validCoupon ? (
                   <div className="mt-2 flex items-center justify-between rounded-xl bg-paper/10 px-4 py-3 text-sm">
                     <span><Check size={14} className="me-1.5 inline text-violet" />{t("co.couponOk")}: <b>{validCoupon.code}</b></span>
-                    <button className="text-paper/60 underline hover:text-paper" onClick={() => { setApplied(null); setCode(""); }}>{t("co.remove")}</button>
+                    <button className="text-paper/60 underline hover:text-paper" onClick={() => { setCoupon(null); setCode(""); }}>{t("co.remove")}</button>
                   </div>
                 ) : (
                   <>
@@ -467,7 +416,7 @@ export function Checkout() {
                         aria-invalid={!!codeErr}
                         aria-describedby={codeErr ? "coupon-err" : undefined}
                       />
-                      <Button variant="inverse" onClick={applyCode} disabled={!code.trim()}>{t("co.apply")}</Button>
+                      <Button variant="inverse" onClick={applyCode} disabled={!code.trim() || checking}>{checking ? <Loader2 size={16} className="animate-spin" /> : t("co.apply")}</Button>
                     </div>
                     {codeErr && <p id="coupon-err" role="alert" className="mt-2 text-[13px] text-[#ff9aa0]">{codeErr}</p>}
                   </>

@@ -19,11 +19,13 @@ export function Contact() {
   const [f, setF] = useState(empty);
   const [err, setErr] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF((v) => ({ ...v, [k]: e.target.value }));
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const er: Record<string, string> = {};
     if (!f.name.trim()) er.name = t("co.err.required");
@@ -31,9 +33,17 @@ export function Contact() {
     if (!f.message.trim()) er.message = t("co.err.required");
     setErr(er);
     if (Object.keys(er).length) return;
-    submit({ ...f, topic: f.topic || t("contact.other") });
-    setSent(true);
-    setF(empty);
+    setBusy(true);
+    setFailed(false);
+    try {
+      await submit({ ...f, topic: f.topic || t("contact.other") });
+      setSent(true);
+      setF(empty);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -95,7 +105,8 @@ export function Contact() {
                   {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!err.message} value={f.message} onChange={set("message")} placeholder={t("contact.messagePh")} rows={6} />}
                 </Field>
                 <div className="sm:col-span-2">
-                  <Button type="submit" size="lg">{t("contact.send")}</Button>
+                  {failed && <p role="alert" className="mb-4 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("auth.err.network")}</p>}
+                  <Button type="submit" size="lg" disabled={busy} aria-busy={busy}>{t("contact.send")}</Button>
                 </div>
               </motion.form>
             )}

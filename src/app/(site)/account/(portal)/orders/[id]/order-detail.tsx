@@ -8,6 +8,7 @@ import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
 import { Empty } from "@/components/account/empty";
 import { ArrowIcon } from "@/components/site/arrow";
+import { ButtonLink } from "@/components/ui/button";
 import { stageKey, type DictKey } from "@/lib/i18n";
 
 export function OrderDetail({ id }: { id: string }) {
@@ -84,7 +85,7 @@ export function OrderDetail({ id }: { id: string }) {
         <section className="rounded-[var(--radius-card)] border border-line p-7">
           <div className="flex items-center justify-between">
             <h2 className="text-[18px] font-semibold">{t("acc.receipt")}</h2>
-            {payment && <PaymentBadge status={payment.status} />}
+            {payment && <PaymentBadge status={payment.status} method={payment.method} />}
           </div>
           <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px]">
             <R k={t("co.subtotal")} v={m(order.subtotal)} />
@@ -99,6 +100,9 @@ export function OrderDetail({ id }: { id: string }) {
               </>
             )}
           </dl>
+          {payment?.status === "pending" && payment.method !== "transfer" && (
+            <ButtonLink href={`/pay/${encodeURIComponent(order.id)}`} variant="accent" className="mt-5 w-full">{t("pay.payNow")}</ButtonLink>
+          )}
         </section>
       </div>
     </div>

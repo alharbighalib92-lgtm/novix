@@ -11,16 +11,26 @@ export function Messages({ order, as }: { order: Order; as: "client" | "team" })
   const { t, a, d } = useT();
   const add = useStore((s) => s.addMessage);
   const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [order.messages.length]);
 
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
-    add(order.id, as, text);
-    setText("");
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setErr(false);
+    try {
+      await add(order.id, text);
+      setText("");
+    } catch {
+      setErr(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -49,10 +59,11 @@ export function Messages({ order, as }: { order: Order; as: "client" | "team" })
           placeholder={t("acc.messagePh")}
           className="h-12 min-w-0 flex-1 rounded-full border border-line px-5 text-[15px] focus:border-violet focus:outline-none focus:ring-4 focus:ring-violet/10"
         />
-        <button type="submit" disabled={!text.trim()} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-violet disabled:opacity-30" aria-label={t("acc.send")}>
+        <button type="submit" disabled={!text.trim() || busy} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-violet disabled:opacity-30" aria-label={t("acc.send")}>
           <Send size={18} className="flip-rtl" />
         </button>
       </form>
+      {err && <p role="alert" className="mt-2 text-[13px] text-bad">{t("auth.err.network")}</p>}
     </div>
   );
 }
