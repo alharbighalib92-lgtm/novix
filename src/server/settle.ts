@@ -1,5 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { ensureSchema, getDoc, putDoc, tx } from "./db";
+import { after } from "next/server";
+import { db, ensureSchema, getDoc, putDoc, tx } from "./db";
+import { rowToUser } from "./auth";
+import { assetBase } from "./mail";
+import { mailPaid } from "./order-mail";
 import { getTapCharge, type TapCharge } from "./tap";
 import type { Notice, Order, Payment } from "@/lib/types";
 
@@ -19,12 +23,12 @@ export async function settleTapCharge(chargeId: string): Promise<{ status: "paid
   if (charge.status === "INITIATED" || charge.status === "IN_PROGRESS") return { status: "pending", orderId };
   if (charge.status !== "CAPTURED") return { status: "failed", orderId, message: charge.response?.message };
 
-  await tx(async (q) => {
+  const settled = await tx(async (q) => {
     const p = await getDoc<Payment>(q, "payment", order.paymentId, true);
-    if (!p || p.status === "paid") return;
+    if (!p || p.status === "paid") return null;
     // One Tap charge can settle only one order.
     const used = await q.query("select 1 from docs where kind = 'payment' and data->>'gatewayId' = $1", [charge.id]);
-    if (used.rowCount) return;
+    if (used.rowCount) return null;
     const at = new Date().toISOString();
     const paid: Payment = {
       ...p,
@@ -46,7 +50,14 @@ export async function settleTapCharge(chargeId: string): Promise<{ status: "paid
       readBy: [],
     };
     await putDoc(q, "notice", n.id, p.userId, n);
+    return paid;
   });
+  if (settled) {
+    after(async () => {
+      const r = await db().query("select * from users where id = $1", [settled.userId]);
+      if (r.rows[0]) await mailPaid({ order, payment: settled, customer: rowToUser(r.rows[0]), origin: assetBase() });
+    });
+  }
   return { status: "paid", orderId };
 }
 

@@ -23,7 +23,7 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
-import { mailCancelled, mailNewOrder, mailStage } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailWelcome } from "./order-mail";
 import type { StoredFile } from "./files";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
@@ -183,7 +183,12 @@ export async function signUp(input: {
   );
   if (!r.rowCount) return { error: "exists" };
   await startSession(user.id);
-  return { snapshot: await snapshotFor(withPin(rowToUser(r.rows[0]), false)) };
+  const created = rowToUser(r.rows[0]);
+  if (created.role !== "admin") {
+    const origin = await siteOrigin();
+    after(() => mailWelcome({ user: created, origin }));
+  }
+  return { snapshot: await snapshotFor(withPin(created, false)) };
 }
 
 export async function signOut(): Promise<Snapshot> {
@@ -444,6 +449,16 @@ export async function startPayment(orderId: string): Promise<{ url: string } | {
   return url && url.startsWith("https://") ? { url } : { error: "gateway", reason: `status ${charge.data.status}` };
 }
 
+/** True at most once per `minutes` for a key, so bursts of activity send one email. */
+async function mailGate(key: string, minutes: number) {
+  const r = await db().query(
+    `insert into meta(key, value) values ($1, $2)
+     on conflict (key) do update set value = excluded.value where meta.value < $3 returning key`,
+    [key, now(), new Date(Date.now() - minutes * 60_000).toISOString()],
+  );
+  return (r.rowCount ?? 0) > 0;
+}
+
 async function userById(userId: string | null) {
   if (!userId) return null;
   const r = await db().query("select * from users where id = $1", [userId]);
@@ -494,7 +509,7 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
     const origin = await siteOrigin();
     after(async () => {
       const customer = await userById(moved.userId);
-      if (customer) await mailStage({ order: moved, stage, title: STAGE_TITLES[stage], note: text, customer, origin });
+      if (customer) await mailStage({ order: moved, stage, note: text, customer, origin });
     });
   }
   return getSnapshot();
@@ -556,7 +571,7 @@ export async function addMessage(orderId: string, text: string, l?: L, fileIds?:
   const from = me.role === "admin" ? "team" : "client";
   const both: L | undefined =
     from === "team" && l && typeof l === "object" ? { ar: str(l.ar, 2000, true), en: str(l.en, 2000, true) } : undefined;
-  await tx(async (q) => {
+  const sent = await tx(async (q) => {
     const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
     if (!o || (me.role !== "admin" && o.userId !== me.id)) throw new Error("Not found");
     // Only files this user uploaded to this order, and not already sent.
@@ -577,18 +592,28 @@ export async function addMessage(orderId: string, text: string, l?: L, fileIds?:
       const n = notice(o.userId, { en: `New message on ${o.id}`, ar: `رسالة جديدة على ${o.id}` }, { en: en.slice(0, 140), ar: ar.slice(0, 140) }, o.id);
       await putDoc(q, "notice", n.id, o.userId, n);
     }
+    return { order: o, msg };
   });
+  // One email per conversation burst: at most every 10 minutes per order and direction.
+  if (await mailGate(`mail:msg:${sent.order.id}:${from}`, 10)) {
+    const origin = await siteOrigin();
+    after(async () => {
+      const customer = await userById(sent.order.userId);
+      if (customer) await mailMessage({ order: sent.order, message: sent.msg, customer, origin });
+    });
+  }
   return getSnapshot();
 }
 
 export async function setPaymentStatus(paymentId: string, status: PaymentStatus): Promise<Snapshot> {
   await requireAdmin();
   if (!["paid", "pending", "refunded", "failed"].includes(status)) throw new Error("Invalid status");
-  await tx(async (q) => {
+  const paid = await tx(async (q) => {
     const p = await getDoc<Payment>(q, "payment", str(paymentId, 60, true), true);
     if (!p) throw new Error("Not found");
     const at = now();
-    await putDoc(q, "payment", p.id, p.userId, { ...p, status, paidAt: status === "paid" ? p.paidAt ?? at : p.paidAt });
+    const next: Payment = { ...p, status, paidAt: status === "paid" ? p.paidAt ?? at : p.paidAt };
+    await putDoc(q, "payment", p.id, p.userId, next);
     if (status === "paid" && p.status !== "paid") {
       const n = notice(
         p.userId,
@@ -597,8 +622,17 @@ export async function setPaymentStatus(paymentId: string, status: PaymentStatus)
         p.orderId,
       );
       await putDoc(q, "notice", n.id, p.userId, n);
+      return next;
     }
+    return null;
   });
+  if (paid) {
+    const origin = await siteOrigin();
+    after(async () => {
+      const [order, customer] = await Promise.all([getDoc<Order>(db(), "order", paid.orderId), userById(paid.userId)]);
+      if (order && customer) await mailPaid({ order, payment: paid, customer, origin });
+    });
+  }
   return getSnapshot();
 }
 
@@ -651,6 +685,10 @@ export async function submitInquiry(input: Omit<Inquiry, "id" | "createdAt" | "h
     handled: false,
   };
   await putDoc(db(), "inquiry", inq.id, null, inq);
+  if (await mailGate(`mail:inq:${email.toLowerCase()}`, 2)) {
+    const origin = await siteOrigin();
+    after(() => mailInquiry({ inquiry: inq, origin }));
+  }
   return { ok: true };
 }
 

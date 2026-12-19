@@ -1,71 +1,298 @@
-import type { L, Order, Package, Service, Stage, User } from "@/lib/types";
-import { layout, mailConfig, sendMail } from "./mail";
+import type { Inquiry, Message, Order, Package, Payment, Service, Stage, User } from "@/lib/types";
+import { mailConfig, renderEmail, sendMail, type Email } from "./mail";
 
-const sar = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} SAR`;
+/* All the emails NOVIX sends: to customers about their orders, and to the owner about new business. */
 
-const METHOD: Record<string, string> = { card: "بطاقة / Card", applepay: "Apple Pay", transfer: "تحويل بنكي / Bank transfer" };
+const sar = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 2 })} ر.س`;
+const sarEn = (n: number) => `SAR ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+const first = (name: string) => name.trim().split(/\s+/)[0] || name;
+const cut = (s: string, n = 600) => (s.length > n ? s.slice(0, n).trimEnd() + "…" : s);
 
-/** New order: an alert to NOVIX and a confirmation to the customer. */
+const METHOD_AR: Record<string, string> = { card: "بطاقة مدى / ائتمانية", applepay: "Apple Pay", transfer: "تحويل بنكي" };
+
+const toOwner = (subject: string, e: Email, replyTo?: string) =>
+  sendMail({ to: mailConfig().notify, subject, replyTo, ...renderEmail({ ...e, internal: true }) });
+const toCustomer = (u: User, subject: string, e: Email) => sendMail({ to: u.email, subject, ...renderEmail(e) });
+
+const orderLink = (origin: string, id: string) => `${origin}/account/orders/${id}`;
+const adminLink = (origin: string, id: string) => `${origin}/admin9090/orders/${id}`;
+
+/* ---------------- new order ---------------- */
+
 export async function mailNewOrder(o: { order: Order; service: Service; pkg: Package; customer: User; method: string; origin: string }) {
-  const { order, service, pkg, customer, origin } = o;
-  const rows: [string, string][] = [
-    ["الطلب", order.id],
-    ["الخدمة", `${service.name.ar} · ${pkg.name.ar}`],
-    ["الإجمالي", sar(order.total)],
-  ];
-  const owner = layout({
-    ar: { title: `طلب جديد ${order.id}`, lead: `${customer.name} طلب ${service.name.ar}.` },
-    en: { title: `New order ${order.id}`, lead: `${customer.name} ordered ${service.name.en} (${pkg.name.en}), ${sar(order.total)}.` },
-    rows: [
-      ...rows,
-      ["الدفع", METHOD[o.method] ?? o.method],
-      ["العميل", customer.name],
-      ["الإيميل", customer.email],
-      ["الجوال", customer.phone ?? ""],
-      ["الشركة", customer.company ?? ""],
-      ["المشروع", order.brief.projectName],
-      ["الوصف", order.brief.description],
-      ["الروابط", order.brief.links ?? ""],
-      ["الموعد", order.brief.deadline ?? ""],
-    ],
-    button: { href: `${origin}/admin9090/orders/${order.id}`, ar: "افتح الطلب", en: "Open order" },
-  });
-  const client = layout({
-    ar: { title: "استلمنا طلبك", lead: `أهلاً ${first(customer.name)}، استلمنا طلبك ${order.id} وبنبدأ عليه قريب. بنرسل لك إيميل كل ما تقدّم مشروعك.` },
-    en: { title: "We've received your order", lead: `Hi ${first(customer.name)}, we've received order ${order.id}. We'll email you each time your project moves forward.` },
-    rows,
-    button: { href: `${origin}/account/orders/${order.id}`, ar: "تابع طلبك", en: "Track your order" },
-  });
+  const { order, service, pkg, customer: c, origin } = o;
+  const svc = `${service.name.ar} · باقة ${pkg.name.ar}`;
+  const pay =
+    o.method === "transfer"
+      ? "بنرسل لك بيانات الحساب البنكي في محادثة الطلب. حوّل المبلغ واكتب رقم الطلب في مرجع التحويل، وبعدها نبدأ على طول."
+      : "لو ما اكتمل الدفع، تقدر تكمّله من صفحة طلبك في أي وقت. وأول ما يتأكد، يبدأ فريقنا الشغل.";
+
   await Promise.all([
-    sendMail({ to: mailConfig().notify, subject: `طلب جديد ${order.id} · ${customer.name}`, replyTo: customer.email, ...owner }),
-    sendMail({ to: customer.email, subject: `استلمنا طلبك ${order.id} · NOVIX`, ...client }),
+    toOwner(
+      `🎉 طلب جديد ${order.id} · ${sar(order.total)} · ${c.name}`,
+      {
+        preheader: `${c.name} طلب ${service.name.ar} بقيمة ${sar(order.total)}`,
+        hero: "neworder",
+        tag: order.id,
+        title: "مبروك، جاك طلب جديد!",
+        lead: `${c.name} طلب ${svc}. التفاصيل كاملة تحت، وتقدر ترد عليه مباشرة من هذا الإيميل.`,
+        stage: "received",
+        rows: [
+          ["الخدمة", svc],
+          ["الإجمالي", sar(order.total)],
+          ["الدفع", METHOD_AR[o.method] ?? o.method],
+          ["التسليم المتوقع", day(order.dueAt)],
+          ["العميل", c.name],
+          ["الإيميل", c.email],
+          ["الجوال", c.phone ?? ""],
+          ["الشركة", c.company ?? ""],
+          ["اسم المشروع", order.brief.projectName],
+          ["وصف المشروع", cut(order.brief.description, 1500)],
+          ["روابط ومراجع", order.brief.links ?? ""],
+          ["الموعد المطلوب", order.brief.deadline ?? ""],
+          ["كود الخصم", order.couponCode ?? ""],
+        ],
+        button: { href: adminLink(origin, order.id), label: "افتح الطلب في لوحة التحكم" },
+        en: { title: `New order ${order.id}`, lead: `${c.name} ordered ${service.name.en} (${pkg.name.en}) for ${sarEn(order.total)}.` },
+      },
+      c.email,
+    ),
+    toCustomer(c, `استلمنا طلبك ${order.id} ✨`, {
+      preheader: `شكراً ${first(c.name)}! طلبك صار عندنا وفريقنا بيبدأ عليه قريب.`,
+      hero: "received",
+      tag: `طلب رقم ${order.id}`,
+      title: `شكراً ${first(c.name)}، طلبك وصلنا!`,
+      lead: `يسعدنا إنك اخترت نوفكس. استلمنا طلبك لـ${service.name.ar}، وفريقنا بيراجع التفاصيل ويتواصل معك خلال 24 ساعة.`,
+      stage: "received",
+      next: { title: "الخطوة الجاية", text: pay },
+      rows: [
+        ["الخدمة", svc],
+        ["المشروع", order.brief.projectName],
+        ["الإجمالي", sar(order.total)],
+        ["طريقة الدفع", METHOD_AR[o.method] ?? o.method],
+        ["التسليم المتوقع", day(order.dueAt)],
+      ],
+      button: { href: orderLink(origin, order.id), label: "تابع طلبك" },
+      en: {
+        title: "Thanks, we've got your order",
+        lead: `We've received order ${order.id} for ${service.name.en}. Our team will review it and reach out within 24 hours. You'll get an email each time your project moves forward.`,
+      },
+    }),
   ]);
 }
 
-/** The project moved to a new stage. */
-export async function mailStage(o: { order: Order; stage: Stage; title: L; note?: string; customer: User; origin: string }) {
-  const { order, customer, origin } = o;
-  const m = layout({
-    ar: { title: o.title.ar, lead: o.note || `طلبك ${order.id} انتقل لمرحلة جديدة. افتح طلبك تشوف التفاصيل.` },
-    en: { title: o.title.en, lead: o.note || `Order ${order.id} moved to a new stage. Open your order for details.` },
-    rows: [["الطلب", order.id]],
-    button: { href: `${origin}/account/orders/${order.id}`, ar: "تابع طلبك", en: "Track your order" },
+/* ---------------- stage updates ---------------- */
+
+const STAGE_MAIL: Record<Exclude<Stage, "received" | "delivered">, { subject: string; title: string; lead: string; next: string; en: [string, string] }> = {
+  discovery: {
+    subject: "بدأنا مرحلة الاكتشاف 🔍",
+    title: "بدأنا نتعرّف على مشروعك",
+    lead: "دخل مشروعك مرحلة الاكتشاف. نجمع فيها كل شي عن أهدافك وجمهورك والمراجع اللي تحبها، عشان يطلع الشغل على مقاسك بالضبط.",
+    next: "لو عندك شعار أو صور أو نصوص أو أمثلة تعجبك، أرسلها لنا في محادثة الطلب. كل ما وصلتنا أبكر، خلصنا أسرع.",
+    en: ["We've started Discovery", "We're gathering everything about your goals, audience and references so the work fits you exactly."],
+  },
+  design: {
+    subject: "بدأنا تصميم مشروعك 🎨",
+    title: "مشروعك على طاولة التصميم",
+    lead: "فريق التصميم يشتغل الحين على شكل مشروعك وتجربة الاستخدام: الألوان، الخطوط، وترتيب الصفحات.",
+    next: "بنشاركك التصاميم الأولى عشان تعطينا رأيك قبل ما نبدأ البرمجة.",
+    en: ["Your project is in Design", "Our designers are shaping the look and the experience. We'll share the first designs for your feedback."],
+  },
+  development: {
+    subject: "بدأنا برمجة مشروعك 💻",
+    title: "اعتمدنا التصميم، وبدأنا البرمجة",
+    lead: "نحوّل التصميم الحين لمشروع حقيقي يشتغل: صفحات سريعة، ربط المدفوعات والشحن، وكل المزايا اللي اتفقنا عليها.",
+    next: "بنبلغك أول ما تجهز نسخة تقدر تجربها بنفسك.",
+    en: ["Your project is in Development", "We're turning the design into a working product. We'll let you know as soon as there's a version to try."],
+  },
+  review: {
+    subject: "مشروعك جاهز للمراجعة 👀",
+    title: "مشروعك جاهز، جرّبه وقول لنا رأيك",
+    lead: "خلصنا الشغل، وصار مشروعك جاهز تجربه وتراجعه على راحتك.",
+    next: "جرّب كل شي، وأرسل ملاحظاتك في محادثة الطلب. نعدّلها لك ضمن التعديلات المتاحة في باقتك، وبعدها نسلّمك المشروع.",
+    en: ["Your project is ready for review", "Try everything and send your notes in the order chat. We'll make the changes, then hand it over."],
+  },
+};
+
+export async function mailStage(o: { order: Order; stage: Stage; note?: string; customer: User; origin: string }) {
+  const { order, stage, customer: c, origin } = o;
+  const quote = o.note ? { label: "ملاحظة من فريق نوفكس", text: o.note } : undefined;
+  const link = { href: orderLink(origin, order.id), label: "افتح طلبك" };
+
+  if (stage === "delivered") {
+    await toCustomer(c, `مبروك! مشروعك جاهز 🎉 · ${order.id}`, {
+      preheader: `سلّمنا ${order.brief.projectName}. كان شرف لنا نشتغل معك.`,
+      hero: "delivered",
+      tag: `طلب رقم ${order.id}`,
+      title: `مبروك ${first(c.name)}، مشروعك صار جاهز!`,
+      lead: `سلّمنا لك «${order.brief.projectName}». كان شرف لنا نشتغل معك، ونتمنى يكون بداية نجاح كبير.`,
+      stage,
+      quote,
+      next: {
+        title: "وش بعد التسليم؟",
+        text: "كل الملفات والروابط موجودة في صفحة طلبك. تحتاج دعم أو تطوير إضافي؟ إحنا موجودين. ورأيك يهمنا: رد على هذا الإيميل وقول لنا كيف كانت تجربتك مع نوفكس.",
+      },
+      button: { href: orderLink(origin, order.id), label: "شوف مشروعك" },
+      en: { title: "Your project has been delivered", lead: "It was a pleasure working with you. Everything is in your order page, and we're here if you need anything else." },
+    });
+    return;
+  }
+  if (stage === "received") {
+    await toCustomer(c, `تحديث على طلبك ${order.id}`, {
+      preheader: o.note ?? "عندك تحديث جديد على طلبك.",
+      hero: "received",
+      tag: `طلب رقم ${order.id}`,
+      title: "عندك تحديث على طلبك",
+      lead: "طلبك عندنا وفريقنا يراجع التفاصيل.",
+      stage,
+      quote,
+      button: link,
+      en: { title: "An update on your order", lead: o.note ?? `There's an update on order ${order.id}.` },
+    });
+    return;
+  }
+  const s = STAGE_MAIL[stage];
+  await toCustomer(c, `${s.subject} · ${order.id}`, {
+    preheader: o.note ?? s.lead,
+    hero: "progress",
+    tag: `طلب رقم ${order.id}`,
+    title: s.title,
+    lead: s.lead,
+    stage,
+    quote,
+    next: { title: "الخطوة الجاية", text: s.next },
+    button: link,
+    en: { title: s.en[0], lead: s.en[1] },
   });
-  await sendMail({ to: customer.email, subject: `${o.title.ar} · ${order.id}`, ...m });
 }
 
-/** The order was cancelled. */
+/* ---------------- cancellation ---------------- */
+
 export async function mailCancelled(o: { order: Order; customer: User; origin: string }) {
-  const { order, customer, origin } = o;
-  const m = layout({
-    ar: { title: "تم إلغاء طلبك", lead: `تم إلغاء الطلب ${order.id}. لو عندك سؤال، رد على هذا الإيميل أو كلمنا على 053 511 9090.` },
-    en: { title: "Your order was cancelled", lead: `Order ${order.id} was cancelled. Questions? Reply to this email or call 053 511 9090.` },
-    rows: [["الطلب", order.id]],
-    button: { href: `${origin}/account/orders/${order.id}`, ar: "افتح الطلب", en: "Open order" },
+  const { order, customer: c, origin } = o;
+  await toCustomer(c, `تم إلغاء طلبك ${order.id}`, {
+    preheader: "تم إلغاء طلبك. لو فيه شي غلط، كلمنا ونرتبها.",
+    tag: `طلب رقم ${order.id}`,
+    title: "تم إلغاء طلبك",
+    lead: `تم إلغاء الطلب ${order.id} («${order.brief.projectName}»). لو دفعت مبلغ، بنتواصل معك بخصوص الاسترجاع.`,
+    next: { title: "تبي ترجع له؟", text: "لو الإلغاء صار بالغلط أو تبي تعدّل الطلب، رد على هذا الإيميل ونرتبها لك." },
+    button: { href: orderLink(origin, order.id), label: "افتح الطلب" },
+    en: { title: "Your order was cancelled", lead: `Order ${order.id} was cancelled. If you paid, we'll be in touch about the refund. Reply to this email if this was a mistake.` },
   });
-  await sendMail({ to: customer.email, subject: `تم إلغاء طلبك ${order.id} · NOVIX`, ...m });
 }
 
-function first(name: string) {
-  return name.split(/\s+/)[0] || name;
+/* ---------------- payment ---------------- */
+
+export async function mailPaid(o: { order: Order; payment: Payment; customer: User; origin: string }) {
+  const { order, payment: p, customer: c, origin } = o;
+  const rows: [string, string][] = [
+    ["المبلغ", sar(p.amount)],
+    ["طريقة الدفع", METHOD_AR[p.method] ?? p.method],
+    ["مرجع العملية", p.reference],
+    ["البطاقة", p.last4 ? `•••• ${p.last4}` : ""],
+  ];
+  await Promise.all([
+    toCustomer(c, `تم استلام دفعتك ✓ · ${order.id}`, {
+      preheader: `استلمنا ${sar(p.amount)}. شكراً لك، بدأنا الشغل!`,
+      hero: "payment",
+      tag: `طلب رقم ${order.id}`,
+      title: "تم استلام دفعتك، شكراً لك!",
+      lead: `استلمنا دفعتك للطلب ${order.id}، وفريقنا بدأ الشغل على «${order.brief.projectName}».`,
+      stage: order.stage,
+      rows,
+      button: { href: orderLink(origin, order.id), label: "تابع طلبك" },
+      en: { title: "Payment received, thank you", lead: `We've received ${sarEn(p.amount)} for order ${order.id}. Work is underway.` },
+    }),
+    toOwner(
+      `💰 دفعة جديدة ${sar(p.amount)} · ${order.id}`,
+      {
+        preheader: `${c.name} دفع ${sar(p.amount)} للطلب ${order.id}`,
+        hero: "payment",
+        tag: order.id,
+        title: `وصلتك دفعة ${sar(p.amount)}`,
+        lead: `${c.name} دفع قيمة الطلب «${order.brief.projectName}».`,
+        rows: [...rows, ["العميل", c.name], ["الإيميل", c.email]],
+        button: { href: adminLink(origin, order.id), label: "افتح الطلب" },
+        en: { title: `Payment received: ${sarEn(p.amount)}`, lead: `${c.name} paid for order ${order.id}.` },
+      },
+      c.email,
+    ),
+  ]);
+}
+
+/* ---------------- chat messages ---------------- */
+
+export async function mailMessage(o: { order: Order; message: Message; customer: User; origin: string }) {
+  const { order, message: m, customer: c, origin } = o;
+  const files = m.files?.length ? `📎 ${m.files.map((f) => f.name).join("، ")}` : "";
+  const text = cut([m.l?.ar ?? m.text, files].filter(Boolean).join("\n"));
+  if (m.from === "team") {
+    await toCustomer(c, `رسالة جديدة من نوفكس · ${order.id}`, {
+      preheader: cut(text, 120),
+      tag: `طلب رقم ${order.id}`,
+      title: "عندك رسالة جديدة من فريق نوفكس",
+      lead: `أرسل لك الفريق رسالة على طلبك «${order.brief.projectName}».`,
+      quote: { label: "فريق نوفكس", text },
+      button: { href: orderLink(origin, order.id), label: "رد على الرسالة" },
+      en: { title: "New message from the NOVIX team", lead: m.l?.en ? cut(m.l.en, 200) : "Open your order to read it and reply." },
+    });
+  } else {
+    await toOwner(
+      `💬 رسالة من ${c.name} · ${order.id}`,
+      {
+        preheader: cut(text, 120),
+        tag: order.id,
+        title: `رسالة جديدة من ${c.name}`,
+        lead: `على الطلب «${order.brief.projectName}».`,
+        quote: { label: c.name, text },
+        button: { href: adminLink(origin, order.id), label: "رد من لوحة التحكم" },
+        en: { title: `New message from ${c.name}`, lead: `On order ${order.id}.` },
+      },
+      c.email,
+    );
+  }
+}
+
+/* ---------------- contact form ---------------- */
+
+export async function mailInquiry(o: { inquiry: Inquiry; origin: string }) {
+  const { inquiry: i, origin } = o;
+  await toOwner(
+    `📩 استفسار جديد من ${i.name}${i.topic ? ` · ${i.topic}` : ""}`,
+    {
+      preheader: cut(i.message, 120),
+      title: `استفسار جديد من ${i.name}`,
+      lead: "وصلك استفسار من صفحة تواصل معنا. رد على هذا الإيميل ويوصل ردّك له مباشرة.",
+      quote: { label: i.name, text: cut(i.message, 2000) },
+      rows: [
+        ["الإيميل", i.email],
+        ["الشركة", i.company ?? ""],
+        ["الموضوع", i.topic],
+        ["الميزانية", i.budget ?? ""],
+      ],
+      button: { href: `${origin}/admin9090/inquiries`, label: "افتح الاستفسارات" },
+      en: { title: `New inquiry from ${i.name}`, lead: "Reply to this email to answer them directly." },
+    },
+    i.email,
+  );
+}
+
+/* ---------------- welcome ---------------- */
+
+export async function mailWelcome(o: { user: User; origin: string }) {
+  const { user: u, origin } = o;
+  await toCustomer(u, `أهلاً بك في نوفكس، ${first(u.name)} 👋`, {
+    preheader: "حسابك جاهز. من هنا تطلب خدمتك وتتابع مشروعك خطوة بخطوة.",
+    hero: "welcome",
+    title: `أهلاً ${first(u.name)}، حسابك جاهز!`,
+    lead: "من حسابك تطلب خدمتك، وتتابع مشروعك خطوة بخطوة، وتكلم فريقنا مباشرة في محادثة الطلب.",
+    next: {
+      title: "وش نقدر نسوي لك؟",
+      text: "متاجر على سلة وزد وشوبيفاي، متاجر ومواقع مخصصة من الصفر، هويات بصرية، وأتمتة لشغلك. اختر اللي يناسبك ونبدأ.",
+    },
+    button: { href: `${origin}/services`, label: "تصفّح الخدمات" },
+    en: { title: "Welcome to NOVIX", lead: "Your account is ready. Order a service, follow your project step by step, and chat with our team." },
+  });
 }
