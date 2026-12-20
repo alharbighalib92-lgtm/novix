@@ -170,7 +170,7 @@ export async function mailStage(o: { order: Order; stage: Stage; note?: string; 
 
 /* ---------------- cancellation ---------------- */
 
-export async function mailCancelled(o: { order: Order; customer: User; origin: string }) {
+export async function mailCancelled(o: { order: Order; customer: User; origin: string; deleted?: boolean }) {
   const { order, customer: c, origin } = o;
   await toCustomer(c, `تم إلغاء طلبك ${order.id}`, {
     preheader: "تم إلغاء طلبك. لو فيه شي غلط، كلمنا ونرتبها.",
@@ -178,7 +178,8 @@ export async function mailCancelled(o: { order: Order; customer: User; origin: s
     title: "تم إلغاء طلبك",
     lead: `تم إلغاء الطلب ${order.id} («${order.brief.projectName}»). لو دفعت مبلغ، بنتواصل معك بخصوص الاسترجاع.`,
     next: { title: "تبي ترجع له؟", text: "لو الإلغاء صار بالغلط أو تبي تعدّل الطلب، رد على هذا الإيميل ونرتبها لك." },
-    button: { href: orderLink(origin, order.id), label: "افتح الطلب" },
+    // A deleted order has no page left, so send them to their account instead.
+    button: o.deleted ? { href: `${origin}/account`, label: "افتح حسابك" } : { href: orderLink(origin, order.id), label: "افتح الطلب" },
     en: { title: "Your order was cancelled", lead: `Order ${order.id} was cancelled. If you paid, we'll be in touch about the refund. Reply to this email if this was a mistake.` },
   });
 }

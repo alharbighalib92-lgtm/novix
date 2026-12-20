@@ -13,6 +13,7 @@ import { cx } from "@/lib/format";
 import { unreadCount } from "@/lib/chat";
 import { UnreadBadge } from "@/components/account/messages";
 import { Button } from "@/components/ui/button";
+import { DeleteWarnings } from "@/components/admin/delete-warn";
 
 export default function AdminOrders() {
   const { a, t, m, d, p } = useT();
@@ -76,7 +77,10 @@ export default function AdminOrders() {
         <div role="region" aria-label={a("selectedN").replace("{n}", n)} className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-bad/25 bg-bad/5 px-5 py-4">
           {asking ? (
             <>
-              <p className="flex-1 text-[14.5px] text-ink" role="alert">{a("deleteAsk").replace("{n}", n)}</p>
+              <div className="flex flex-1 flex-col gap-2" role="alert">
+                <p className="text-[14.5px] text-ink">{a("deleteAsk").replace("{n}", n)}</p>
+                <DeleteWarnings orders={orders.filter((o) => sel.includes(o.id))} />
+              </div>
               <Button size="sm" variant="outline" onClick={() => setAsking(false)} disabled={busy}>{a("keepIt")}</Button>
               <Button size="sm" variant="danger" onClick={remove} disabled={busy} aria-busy={busy}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} {a("deleteYes")}

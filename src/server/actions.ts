@@ -515,15 +515,18 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
   return getSnapshot();
 }
 
-/** Deletes orders for good, with their payment, notifications, chat files and email records. Sends no email. */
+/** Deletes orders for good, with their payment, notifications, chat files and email records. Live orders count as cancelled: their customers get the cancellation email. */
 export async function deleteOrders(orderIds: string[]): Promise<Snapshot> {
   await requireAdmin();
   const ids = (Array.isArray(orderIds) ? orderIds : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200);
   const blobs: string[] = [];
+  // Orders still in progress are cancelled by deleting them, so their customers are told.
+  const live: Order[] = [];
   await tx(async (q) => {
     for (const oid of ids) {
       const o = await getDoc<Order>(q, "order", oid, true);
       if (!o) continue;
+      if (o.status === "active") live.push(o);
       blobs.push(...(await dropOrderFiles(q, o.id)));
       await q.query("delete from docs where kind = 'notice' and data->>'orderId' = $1", [o.id]);
       await q.query("delete from docs where kind = 'payment' and (id = $1 or data->>'orderId' = $2)", [o.paymentId, o.id]);
@@ -532,6 +535,15 @@ export async function deleteOrders(orderIds: string[]): Promise<Snapshot> {
     }
   });
   await deleteBlobs(blobs);
+  if (live.length) {
+    const origin = await siteOrigin();
+    after(async () => {
+      for (const o of live) {
+        const customer = await userById(o.userId);
+        if (customer) await mailCancelled({ order: { ...o, status: "cancelled" }, customer, origin, deleted: true });
+      }
+    });
+  }
   return getSnapshot();
 }
 

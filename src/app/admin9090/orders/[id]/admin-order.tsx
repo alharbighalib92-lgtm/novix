@@ -11,6 +11,7 @@ import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, PaymentBadge } from "@/components/account/status";
 import { Button } from "@/components/ui/button";
+import { DeleteWarnings } from "@/components/admin/delete-warn";
 import { ArrowIcon } from "@/components/site/arrow";
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { STAGES, type Stage } from "@/lib/types";
@@ -141,7 +142,10 @@ export function AdminOrder({ id }: { id: string }) {
             <div className="mt-5 border-t border-line pt-5">
               {asking ? (
                 <div className="flex flex-col gap-3">
-                  <p role="alert" className="text-[14px] text-ink">{a("deleteAsk").replace("{n}", "1")}</p>
+                  <div role="alert" className="flex flex-col gap-2">
+                    <p className="text-[14px] text-ink">{a("deleteAsk").replace("{n}", "1")}</p>
+                    <DeleteWarnings orders={[order]} />
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => setAsking(false)} disabled={busy}>{a("keepIt")}</Button>
                     <Button
