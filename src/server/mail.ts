@@ -2,15 +2,19 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { STAGES, type Stage } from "@/lib/types";
 
 /**
- * Emails, sent from the NOVIX Gmail account over SMTP.
+ * Emails, sent from a Gmail account over SMTP.
  * Off until GMAIL_APP_PASSWORD is set in Vercel (a Google "app password", not the account password).
- * MAIL_USER is the Gmail address that sends; MAIL_NOTIFY is where owner alerts go (defaults to MAIL_USER).
+ * MAIL_USER is the Gmail account that sends (defaults to the NOVIX address). Owner alerts go to MAIL_NOTIFY,
+ * and customer replies to MAIL_REPLY_TO; both default to the NOVIX address.
  */
+const BRAND_EMAIL = "novix.ksa@gmail.com";
 export function mailConfig() {
-  const user = (process.env.MAIL_USER || "novix.ksa@gmail.com").trim();
+  const user = (process.env.MAIL_USER || BRAND_EMAIL).trim();
   const pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
-  const notify = (process.env.MAIL_NOTIFY || user).trim();
-  return { user, pass, notify, enabled: pass.length > 0 };
+  const notify = (process.env.MAIL_NOTIFY || BRAND_EMAIL).trim();
+  // Replies always land in the NOVIX inbox, whichever Gmail account sends.
+  const replyTo = (process.env.MAIL_REPLY_TO || BRAND_EMAIL).trim();
+  return { user, pass, notify, replyTo, enabled: pass.length > 0 };
 }
 
 /** Where email images live. Always the public site, so pictures load in every inbox. */
@@ -35,7 +39,7 @@ export async function sendMail(m: Mail): Promise<boolean> {
     await transport.sendMail({
       from: { name: "NOVIX | نوفكس", address: cfg.user },
       to: m.to,
-      replyTo: m.replyTo,
+      replyTo: m.replyTo || (cfg.replyTo !== cfg.user ? cfg.replyTo : undefined),
       subject: m.subject,
       html: m.html,
       text: m.text,
