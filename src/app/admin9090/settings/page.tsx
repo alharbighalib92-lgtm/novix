@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
-import { changeAdminPin } from "@/server/actions";
+import { Check, Loader2, Mail } from "lucide-react";
+import { changeAdminPin, sendTestEmail } from "@/server/actions";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
 import { Field, Input } from "@/components/ui/field";
@@ -12,6 +12,39 @@ const digits = (v: string) => v.replace(/\D/g, "").slice(0, 8);
 
 function PinInput(props: { id: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; autoComplete: string }) {
   return <Input {...props} type="password" inputMode="numeric" pattern="[0-9]*" maxLength={8} dir="ltr" className="num tracking-[0.3em]" required />;
+}
+
+function EmailTest() {
+  const { a, t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; detail?: string } | null>(null);
+  const send = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await sendTestEmail();
+      if ("ok" in r) setMsg({ ok: true, text: a("mailSent").replace("{to}", r.to) });
+      else setMsg({ ok: false, text: a(r.error === "off" ? "mailOff" : "mailFailed"), detail: r.reason });
+    } catch {
+      setMsg({ ok: false, text: t("auth.err.network") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Panel title={a("mailTitle")} className="mt-4 max-w-xl">
+      <p className="-mt-2 mb-5 text-[14.5px] text-graphite">{a("mailLead")}</p>
+      {msg && (
+        <div role={msg.ok ? "status" : "alert"} className={msg.ok ? "mb-5 flex items-center gap-2 rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok" : "mb-5 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad"}>
+          {msg.ok && <Check size={16} />} {msg.text}
+          {msg.detail && <p dir="ltr" className="mt-1 text-xs opacity-80">{msg.detail}</p>}
+        </div>
+      )}
+      <Button size="lg" variant="outline" onClick={send} disabled={busy} aria-busy={busy}>
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />} {a("mailTest")}
+      </Button>
+    </Panel>
+  );
 }
 
 export default function Settings() {
@@ -67,6 +100,7 @@ export default function Settings() {
           </Button>
         </form>
       </Panel>
+      <EmailTest />
     </>
   );
 }

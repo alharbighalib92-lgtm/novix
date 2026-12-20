@@ -26,8 +26,14 @@ export type Mail = { to: string; subject: string; html: string; text: string; re
 
 /** Sends one email. Never throws: a failed email must not break an order. */
 export async function sendMail(m: Mail): Promise<boolean> {
+  return (await trySend(m)).ok;
+}
+
+/** Like sendMail, but says why a send failed (for the dashboard's test button). */
+export async function trySend(m: Mail): Promise<{ ok: boolean; error?: string }> {
   const cfg = mailConfig();
-  if (!cfg.enabled || !m.to) return false;
+  if (!cfg.enabled) return { ok: false, error: "off" };
+  if (!m.to) return { ok: false, error: "no recipient" };
   try {
     const port = Number(process.env.MAIL_PORT) || 465;
     transport ??= nodemailer.createTransport({
@@ -45,11 +51,12 @@ export async function sendMail(m: Mail): Promise<boolean> {
       text: m.text,
       signal: AbortSignal.timeout(15_000),
     });
-    return true;
+    return { ok: true };
   } catch (e) {
     transport = null;
-    console.error("mail failed:", e instanceof Error ? e.message : e);
-    return false;
+    const error = e instanceof Error ? e.message : String(e);
+    console.error("mail failed:", error);
+    return { ok: false, error };
   }
 }
 

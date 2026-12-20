@@ -23,7 +23,7 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailWelcome } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailTest, mailWelcome } from "./order-mail";
 import type { StoredFile } from "./files";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
@@ -634,6 +634,14 @@ export async function setPaymentStatus(paymentId: string, status: PaymentStatus)
     });
   }
   return getSnapshot();
+}
+
+/** Dashboard: send a sample email to the owner to check the setup. */
+export async function sendTestEmail(): Promise<{ ok: true; to: string } | { error: "off" | "failed"; reason?: string }> {
+  await requireAdmin();
+  const r = await mailTest(await siteOrigin());
+  if (r.ok) return { ok: true, to: r.to };
+  return r.error === "off" ? { error: "off" } : { error: "failed", reason: (r.error ?? "").slice(0, 300) };
 }
 
 /* ---------------- notifications ---------------- */

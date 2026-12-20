@@ -1,5 +1,5 @@
 import type { Inquiry, Message, Order, Package, Payment, Service, Stage, User } from "@/lib/types";
-import { mailConfig, renderEmail, sendMail, type Email } from "./mail";
+import { mailConfig, renderEmail, sendMail, trySend, type Email } from "./mail";
 
 /* All the emails NOVIX sends: to customers about their orders, and to the owner about new business. */
 
@@ -295,4 +295,32 @@ export async function mailWelcome(o: { user: User; origin: string }) {
     button: { href: `${origin}/services`, label: "تصفّح الخدمات" },
     en: { title: "Welcome to NOVIX", lead: "Your account is ready. Order a service, follow your project step by step, and chat with our team." },
   });
+}
+
+/* ---------------- test ---------------- */
+
+/** Sends a sample to the owner from the dashboard, to check the email setup. */
+export async function mailTest(origin: string) {
+  const cfg = mailConfig();
+  return {
+    to: cfg.notify,
+    ...(await trySend({
+      to: cfg.notify,
+      subject: "✓ إيميلات نوفكس شغّالة",
+      ...renderEmail({
+        preheader: "هذا إيميل تجربة من لوحة التحكم.",
+        hero: "welcome",
+        title: "الإيميلات شغّالة!",
+        lead: "هذا إيميل تجربة من لوحة تحكم نوفكس. من الحين يوصلك إيميل مع كل طلب جديد ودفعة ورسالة واستفسار، ويوصل عملاءك إيميل مع كل تحديث على طلباتهم.",
+        rows: [
+          ["يرسل من", cfg.user],
+          ["التنبيهات تروح لـ", cfg.notify],
+          ["ردود العملاء تروح لـ", cfg.replyTo],
+        ],
+        button: { href: `${origin}/admin9090`, label: "افتح لوحة التحكم" },
+        en: { title: "Emails are working", lead: "This is a test from the NOVIX dashboard." },
+        internal: true,
+      }),
+    })),
+  };
 }
