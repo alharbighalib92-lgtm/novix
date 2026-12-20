@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Bell, LayoutGrid, Package, UserRound, LogOut } from "lucide-react";
+import { Bell, LayoutGrid, Package, UserRound, LogOut, WalletCards } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useLiveRefresh } from "@/lib/use-live";
 import { useHydrated, useT } from "@/lib/use-t";
@@ -29,6 +29,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
   const items = [
     { href: "/account", label: t("acc.overview"), icon: LayoutGrid, exact: true },
     { href: "/account/orders", label: t("acc.orders"), icon: Package },
+    { href: "/account/wallet", label: t("acc.wallet"), icon: WalletCards },
     { href: "/account/notifications", label: t("acc.notifications"), icon: Bell, count: unread },
     { href: "/account/profile", label: t("acc.profile"), icon: UserRound },
   ];

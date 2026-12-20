@@ -10,7 +10,7 @@ const day = (iso: string) =>
 const first = (name: string) => name.trim().split(/\s+/)[0] || name;
 const cut = (s: string, n = 600) => (s.length > n ? s.slice(0, n).trimEnd() + "…" : s);
 
-const METHOD_AR: Record<string, string> = { card: "بطاقة مدى / ائتمانية", applepay: "Apple Pay", transfer: "تحويل بنكي" };
+const METHOD_AR: Record<string, string> = { card: "بطاقة مدى / ائتمانية", applepay: "Apple Pay", transfer: "تحويل بنكي", wallet: "محفظة NOVIX" };
 
 const toOwner = (subject: string, e: Email, replyTo?: string) =>
   sendMail({ to: mailConfig().notify, subject, replyTo, ...renderEmail({ ...e, internal: true }) });

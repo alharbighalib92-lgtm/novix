@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Landmark, Loader2, Lock } from "lucide-react";
+import { Landmark, Loader2, Lock, WalletCards } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { paymentInfo, startPayment } from "@/server/actions";
-import { useSessionUser } from "@/lib/store";
+import { useStore, useSessionUser } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
 import { AuthForm } from "@/components/account/auth-form";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -19,6 +20,23 @@ export function PayOrder({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [reason, setReason] = useState("");
+  const [wBusy, setWBusy] = useState(false);
+  const [wErr, setWErr] = useState(false);
+  const payWithWallet = useStore((s) => s.payWithWallet);
+  const router = useRouter();
+
+  const payWallet = async () => {
+    setWBusy(true);
+    setWErr(false);
+    try {
+      const r = await payWithWallet(id);
+      if (r === null || r === "paid") return router.push(`/account/orders/${encodeURIComponent(id)}`);
+      setWErr(true);
+    } catch {
+      setWErr(true);
+    }
+    setWBusy(false);
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -80,6 +98,20 @@ export function PayOrder({ id }: { id: string }) {
               <dd className="display num text-[28px] font-medium">{m(info.amount)}</dd>
             </div>
           </dl>
+          {info.status !== "paid" && !info.cancelled && info.wallet > 0 && (
+            info.wallet + 0.005 >= info.amount ? (
+              <div className="mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-violet to-violet-deep p-6 text-paper">
+                <p className="flex items-center gap-2 font-medium"><WalletCards size={20} /> {t("pay.wallet")}</p>
+                <p className="mt-1 text-[14px] text-paper/75">{t("pay.walletD").replace("{x}", m(info.wallet))}</p>
+                <Button size="lg" variant="inverse" className="mt-5 w-full" onClick={payWallet} disabled={wBusy} aria-busy={wBusy}>
+                  {wBusy ? <Loader2 size={18} className="animate-spin" /> : <WalletCards size={17} />} {t("co.payWallet")} <span className="num">{m(info.amount)}</span>
+                </Button>
+                {wErr && <p role="alert" className="mt-3 rounded-xl bg-paper/15 px-4 py-2.5 text-sm">{t("pay.walletErr")}</p>}
+              </div>
+            ) : (
+              <p className="mt-6 flex items-center gap-2 rounded-xl bg-mist px-4 py-3 text-[14px] text-graphite"><WalletCards size={16} className="text-violet" /> {t("pay.walletLow").replace("{x}", m(info.wallet))}</p>
+            )
+          )}
           {info.status === "paid" ? (
             <div className="mt-6 rounded-2xl bg-lav p-6">
               <p className="font-medium">{t("pay.already")}</p>

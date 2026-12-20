@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare } from "lucide-react";
+import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare, WalletCards } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
@@ -30,6 +30,8 @@ export function Checkout() {
   const placeOrder = useStore((s) => s.placeOrder);
   const checkCoupon = useStore((s) => s.checkCoupon);
   const online = useStore((s) => s.pay.online);
+  const walletBal = useStore((s) => s.wallets.find((w) => w.userId === s.sessionUserId)?.balance ?? 0);
+  const payWithWallet = useStore((s) => s.payWithWallet);
   const router = useRouter();
   const user = useSessionUser();
   const services = all.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
@@ -53,7 +55,6 @@ export function Checkout() {
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [picked, setMethod] = useState<PaymentMethod>("card");
-  const method: PaymentMethod = online ? picked : "transfer";
   const [busy, setBusy] = useState(false);
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
@@ -62,6 +63,8 @@ export function Checkout() {
   const base = (pkg?.price ?? 0) + chosenAddons.reduce((n, a) => n + a.price, 0);
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
+  const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
+  const method: PaymentMethod = picked === "wallet" ? (canWallet ? "wallet" : online ? "card" : "transfer") : online ? picked : "transfer";
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
   const monthly = svc?.slug === "website-maintenance";
 
@@ -108,6 +111,9 @@ export function Checkout() {
       if (method === "transfer") {
         setDone(o);
         window.scrollTo({ top: 0 });
+      } else if (method === "wallet") {
+        const err = await payWithWallet(o.id);
+        router.push(err ? `/pay/${encodeURIComponent(o.id)}` : `/account/orders/${encodeURIComponent(o.id)}`);
       } else {
         router.push(`/pay/${encodeURIComponent(o.id)}`);
       }
@@ -337,15 +343,16 @@ export function Checkout() {
                         <legend className="text-[20px] font-semibold">{t("co.method")}</legend>
                         <div className="mt-5 grid gap-3 sm:grid-cols-2">
                           {([
+                            ["wallet", WalletCards, "co.wallet", "co.walletD"],
                             ["card", CreditCard, "co.card", "co.cardD"],
                             ["transfer", Landmark, "co.transfer", "co.transferD"],
-                          ] as const).filter(([k]) => online || k === "transfer").map(([k, Icon, l, d]) => (
+                          ] as const).filter(([k]) => (k === "wallet" ? canWallet : online || k === "transfer")).map(([k, Icon, l, d]) => (
                             <label key={k} className={cx("flex cursor-pointer flex-col gap-3 rounded-2xl border p-5 transition-colors", method === k ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
                               <input type="radio" name="method" className="sr-only" checked={method === k} onChange={() => setMethod(k)} />
                               <Icon size={22} strokeWidth={1.6} className={method === k ? "text-violet" : ""} />
                               <span>
                                 <span className="block font-medium">{t(l)}</span>
-                                <span className="mt-0.5 block text-[13px] text-graphite">{t(d)}</span>
+                                <span className="mt-0.5 block text-[13px] text-graphite">{k === "wallet" ? t(d).replace("{x}", m(walletBal)) : t(d)}</span>
                               </span>
                             </label>
                           ))}
@@ -363,6 +370,8 @@ export function Checkout() {
                             <><Loader2 size={18} className="animate-spin" /> {t("co.processing")}</>
                           ) : method === "transfer" ? (
                             t("co.placeOrder")
+                          ) : method === "wallet" ? (
+                            <><WalletCards size={17} /> {t("co.payWallet")} <span className="num">{m(totals.total)}</span></>
                           ) : (
                             <><Lock size={16} /> {t("co.pay")} <span className="num">{m(totals.total)}</span></>
                           )}

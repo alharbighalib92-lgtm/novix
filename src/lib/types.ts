@@ -86,7 +86,7 @@ export const STAGES = [
 ] as const;
 export type Stage = (typeof STAGES)[number];
 
-export type PaymentMethod = "card" | "applepay" | "transfer";
+export type PaymentMethod = "card" | "applepay" | "transfer" | "wallet";
 export type PaymentStatus = "paid" | "pending" | "refunded" | "failed";
 
 export interface Payment {
@@ -211,6 +211,28 @@ export interface PayConfig {
   online: boolean;
 }
 
+export type WalletTxKind = "topup" | "refund" | "bonus" | "payment" | "adjust";
+
+/** One movement on a wallet. Credits are positive, spending is negative. */
+export interface WalletTx {
+  id: string;
+  kind: WalletTxKind;
+  amount: number;
+  note?: string;
+  orderId?: string;
+  at: string;
+}
+
+/** A customer's NOVIX wallet: a SAR balance the team credits and the customer spends on orders. */
+export interface Wallet {
+  userId: string;
+  balance: number;
+  /** Card number shown on the wallet card (not a payment card). */
+  number: string;
+  txs: WalletTx[];
+  createdAt: string;
+}
+
 /** Everything the signed-in visitor is allowed to see, as returned by the server. */
 export interface Snapshot {
   me: User | null;
@@ -222,5 +244,6 @@ export interface Snapshot {
   payments: Payment[];
   notices: Notice[];
   inquiries: Inquiry[];
+  wallets: Wallet[];
   pay: PayConfig;
 }

@@ -42,6 +42,9 @@ import type {
   Service,
   Snapshot,
   Stage,
+  Wallet,
+  WalletTx,
+  WalletTxKind,
 } from "@/lib/types";
 
 /* ---------------- helpers ---------------- */
@@ -83,6 +86,21 @@ const notice = (userId: string | null, title: L, body: L, orderId?: string): Not
 /** Public view of a coupon: the featured offer is advertised, other codes stay private. */
 const publicCoupon = (c: Coupon): Coupon => ({ ...c, uses: 0, maxUses: undefined });
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The number printed on a customer's wallet card: stable per account, not a payment card number. */
+function walletNumber(userId: string) {
+  const h = createHash("sha256").update("novix-wallet:" + userId).digest();
+  let d = "";
+  for (let i = 0; d.length < 12; i++) d += String(h[i] % 10);
+  return `5260 ${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8, 12)}`;
+}
+
+const emptyWallet = (userId: string): Wallet => ({ userId, balance: 0, number: walletNumber(userId), txs: [], createdAt: now() });
+
+/** Serialises every change to one customer's wallet, including the first one that creates it. */
+const lockWallet = (q: Parameters<typeof getDoc>[0], userId: string) => q.query("select pg_advisory_xact_lock(hashtext($1))", ["wallet:" + userId]);
+
 /* ---------------- snapshot ---------------- */
 
 async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
@@ -106,22 +124,25 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
       payments: [],
       notices: [],
       inquiries: [],
+      wallets: [],
     };
   }
   if (me.role === "admin") {
-    const [users, orders, payments, notices, inquiries] = await Promise.all([
+    const [users, orders, payments, notices, inquiries, wallets] = await Promise.all([
       q.query("select * from users order by created_at desc").then((r) => r.rows.map(rowToUser)),
       listDocs<Order>(q, "order"),
       listDocs<Payment>(q, "payment"),
       listDocs<Notice>(q, "notice"),
       listDocs<Inquiry>(q, "inquiry"),
+      listDocs<Wallet>(q, "wallet"),
     ]);
-    return { ...base, me, coupons, users, orders, payments, notices, inquiries };
+    return { ...base, me, coupons, users, orders, payments, notices, inquiries, wallets };
   }
-  const [orders, payments, notices] = await Promise.all([
+  const [orders, payments, notices, wallet] = await Promise.all([
     listDocs<Order>(q, "order", me.id),
     listDocs<Payment>(q, "payment", me.id),
     listDocs<Notice>(q, "notice", me.id),
+    getDoc<Wallet>(q, "wallet", me.id),
   ]);
   return {
     ...base,
@@ -132,6 +153,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     payments,
     notices,
     inquiries: [],
+    wallets: [wallet ?? emptyWallet(me.id)],
   };
 }
 
@@ -332,8 +354,8 @@ export interface PlaceOrderInput {
 
 export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order; snapshot: Snapshot }> {
   const me = await requireUser();
-  const method: PaymentMethod = (["card", "applepay", "transfer"] as const).includes(input?.method) ? input.method : "transfer";
-  if (method !== "transfer" && !tapConfig().enabled) throw new Error("Online payment is not available");
+  const method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
+  if ((method === "card" || method === "applepay") && !tapConfig().enabled) throw new Error("Online payment is not available");
   const brief: Order["brief"] = {
     projectName: str(input?.brief?.projectName, 140, true),
     description: str(input?.brief?.description, 4000, true),
@@ -376,7 +398,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       method,
       status: "pending",
       amount: t.total,
-      reference: (method === "transfer" ? "TRF-" : "CARD-") + randomBytes(3).toString("hex").toUpperCase(),
+      reference: (method === "transfer" ? "TRF-" : method === "wallet" ? "WLT-" : "CARD-") + randomBytes(3).toString("hex").toUpperCase(),
       createdAt,
     };
     const order: Order = {
@@ -423,8 +445,15 @@ export async function paymentInfo(orderId: string) {
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) return null;
-  const payment = await getDoc<Payment>(db(), "payment", order.paymentId);
-  return { orderId: order.id, amount: order.total, status: payment?.status ?? "pending", enabled: tapConfig().enabled };
+  const [payment, wallet] = await Promise.all([getDoc<Payment>(db(), "payment", order.paymentId), getDoc<Wallet>(db(), "wallet", me.id)]);
+  return {
+    orderId: order.id,
+    amount: order.total,
+    status: payment?.status ?? "pending",
+    enabled: tapConfig().enabled,
+    wallet: wallet?.balance ?? 0,
+    cancelled: order.status === "cancelled",
+  };
 }
 
 /** Creates a Tap charge for an unpaid order and returns the hosted payment page to send the customer to. */
@@ -447,6 +476,79 @@ export async function startPayment(orderId: string): Promise<{ url: string } | {
   if (!charge.ok) return { error: "gateway", reason: charge.reason };
   const url = charge.data.transaction?.url;
   return url && url.startsWith("https://") ? { url } : { error: "gateway", reason: `status ${charge.data.status}` };
+}
+
+/* ---------------- wallet ---------------- */
+
+/** Pays an unpaid order in full from the customer's wallet balance. */
+export async function payWithWallet(orderId: string): Promise<{ snapshot: Snapshot } | { error: "paid" | "funds" | "notfound" }> {
+  const me = await requireUser();
+  await ensureSchema();
+  const oid = str(orderId, 40, true);
+  const r = await tx(async (q) => {
+    await lockWallet(q, me.id);
+    const order = await getDoc<Order>(q, "order", oid);
+    if (!order || order.userId !== me.id || order.status === "cancelled") return { error: "notfound" as const };
+    const p = await getDoc<Payment>(q, "payment", order.paymentId, true);
+    if (!p) return { error: "notfound" as const };
+    if (p.status === "paid") return { error: "paid" as const };
+    const w = await getDoc<Wallet>(q, "wallet", me.id, true);
+    if (!w || w.balance + 0.005 < order.total) return { error: "funds" as const };
+    const at = now();
+    const t: WalletTx = { id: id("wt-"), kind: "payment", amount: -order.total, orderId: order.id, at };
+    await putDoc(q, "wallet", me.id, me.id, { ...w, balance: round2(w.balance - order.total), txs: [t, ...w.txs].slice(0, 300) });
+    const paid: Payment = { ...p, status: "paid", method: "wallet", paidAt: at, reference: "WLT-" + t.id.slice(3).toUpperCase(), last4: undefined };
+    await putDoc(q, "payment", p.id, p.userId, paid);
+    const n = notice(
+      me.id,
+      { en: "Payment confirmed", ar: "تم تأكيد الدفع" },
+      { en: `You paid ${order.id} from your NOVIX wallet. Work starts now.`, ar: `دفعت الطلب ${order.id} من محفظة NOVIX. بدأنا العمل الآن.` },
+      order.id,
+    );
+    await putDoc(q, "notice", n.id, me.id, n);
+    return { order, paid };
+  });
+  if (!r.order) return { error: r.error };
+  const { order: paidOrder, paid } = r;
+  const origin = await siteOrigin();
+  after(async () => {
+    const customer = await userById(me.id);
+    if (customer) await mailPaid({ order: paidOrder, payment: paid, customer, origin });
+  });
+  return { snapshot: await getSnapshot() };
+}
+
+const ADMIN_KINDS: WalletTxKind[] = ["topup", "refund", "bonus", "adjust"];
+
+/** Dashboard: credits a customer's wallet (top-up by transfer, refund, gift) or corrects it. */
+export async function adjustWallet(input: { userId: string; amount: number; kind: WalletTxKind; note?: string }): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  const userId = str(input.userId, 60, true);
+  if (!ADMIN_KINDS.includes(input.kind)) throw new Error("Invalid kind");
+  const amount = round2(Number(input.amount));
+  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1_000_000) throw new Error("Invalid amount");
+  if (input.kind !== "adjust" && amount < 0) throw new Error("Invalid amount");
+  const note = opt(input.note, 200);
+  const customer = await userById(userId);
+  if (!customer) throw new Error("Not found");
+  await tx(async (q) => {
+    await lockWallet(q, userId);
+    const w = (await getDoc<Wallet>(q, "wallet", userId, true)) ?? emptyWallet(userId);
+    const balance = round2(w.balance + amount);
+    if (balance < 0) throw new Error("Insufficient balance");
+    const t: WalletTx = { id: id("wt-"), kind: input.kind, amount, note, at: now() };
+    await putDoc(q, "wallet", userId, userId, { ...w, balance, txs: [t, ...w.txs].slice(0, 300) });
+    if (amount > 0) {
+      const n = notice(
+        userId,
+        { en: "Your wallet was credited", ar: "تمت إضافة رصيد إلى محفظتك" },
+        { en: `${amount} SAR was added to your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` },
+      );
+      await putDoc(q, "notice", n.id, userId, n);
+    }
+  });
+  return getSnapshot();
 }
 
 /** True at most once per `minutes` for a key, so bursts of activity send one email. */

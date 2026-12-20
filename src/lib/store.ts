@@ -20,6 +20,8 @@ import type {
   Snapshot,
   Stage,
   User,
+  Wallet,
+  WalletTxKind,
 } from "./types";
 
 export type { PinError, PlaceOrderInput } from "@/server/actions";
@@ -42,6 +44,7 @@ interface State {
   payments: Payment[];
   notices: Notice[];
   inquiries: Inquiry[];
+  wallets: Wallet[];
   projects: Project[];
   pay: PayConfig;
 }
@@ -75,6 +78,9 @@ interface Actions {
   /** Marks an order's chat as read by the signed-in side. */
   markSeen: (orderId: string) => Promise<void>;
   setPaymentStatus: (paymentId: string, status: PaymentStatus) => Promise<void>;
+  /** Pays an order from the wallet; returns why it couldn't, or null when it's paid. */
+  payWithWallet: (orderId: string) => Promise<"paid" | "funds" | "notfound" | null>;
+  adjustWallet: (w: { userId: string; amount: number; kind: WalletTxKind; note?: string }) => Promise<void>;
 
   sendNotice: (n: { userId: string | null; title: L; body: L }) => Promise<void>;
   deleteNotice: (id: string) => Promise<void>;
@@ -95,6 +101,7 @@ const fromSnapshot = (s: Snapshot) => ({
   payments: s.payments,
   notices: s.notices,
   inquiries: s.inquiries,
+  wallets: s.wallets ?? [],
   pay: s.pay,
 });
 
@@ -117,6 +124,7 @@ export const useStore = create<State & Actions>()(
         payments: [],
         notices: [],
         inquiries: [],
+        wallets: [],
         projects: seedProjects,
         pay: { online: false },
 
@@ -187,6 +195,13 @@ export const useStore = create<State & Actions>()(
           await api.markOrderSeen(orderId);
         },
         setPaymentStatus: run(api.setPaymentStatus),
+        payWithWallet: async (orderId) => {
+          const r = await api.payWithWallet(orderId);
+          if ("error" in r) return r.error;
+          apply(r.snapshot);
+          return null;
+        },
+        adjustWallet: run(api.adjustWallet),
 
         sendNotice: run(api.sendNotice),
         deleteNotice: run(api.removeNotice),

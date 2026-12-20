@@ -1,6 +1,8 @@
 "use client";
 
-import { Package } from "lucide-react";
+import Link from "next/link";
+import { Package, WalletCards } from "lucide-react";
+import { Logo } from "@/components/site/logo";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { OrderRow } from "@/components/account/order-row";
@@ -14,6 +16,7 @@ export default function AccountHome() {
   const payments = useStore((s) => s.payments);
   const orders = allOrders.filter((o) => o.userId === user.id);
   const active = orders.filter((o) => o.status === "active");
+  const balance = useStore((s) => s.wallets.find((w) => w.userId === user.id)?.balance ?? 0);
   const paid = payments.filter((p) => p.userId === user.id && p.status === "paid").reduce((n, p) => n + p.amount, 0);
 
   return (
@@ -34,6 +37,18 @@ export default function AccountHome() {
           </div>
         ))}
       </dl>
+      <Link
+        href="/account/wallet"
+        className="group mt-4 flex items-center gap-4 overflow-hidden rounded-[var(--radius-card)] bg-[#07050d] p-5 text-paper"
+        style={{ background: "radial-gradient(80% 160% at 100% 0%, #6b2cf5 0%, rgba(107,44,245,.25) 45%, transparent 70%), #07050d" }}
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-paper/10"><WalletCards size={20} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] text-paper/60">{t("wal.title")}</span>
+          <span className="display num block text-[24px] font-medium">{m(balance)}</span>
+        </span>
+        <Logo inverse className="hidden text-[18px] opacity-80 transition-opacity group-hover:opacity-100 sm:inline-flex" />
+      </Link>
       <h2 className="mt-12 text-[20px] font-semibold">{t("acc.recent")}</h2>
       <div className="mt-5 flex flex-col gap-3">
         {orders.length === 0 ? (

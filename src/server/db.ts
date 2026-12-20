@@ -84,7 +84,7 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
 
 type Q = Pick<PoolClient, "query">;
 
-export type Kind = "service" | "addon" | "coupon" | "order" | "payment" | "notice" | "inquiry" | "file";
+export type Kind = "service" | "addon" | "coupon" | "order" | "payment" | "notice" | "inquiry" | "file" | "wallet";
 
 export async function listDocs<T>(q: Q, kind: Kind, ownerId?: string | null): Promise<T[]> {
   const r =

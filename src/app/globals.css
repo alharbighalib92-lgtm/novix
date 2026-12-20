@@ -175,3 +175,4 @@ html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-w
   color: #fff;
   background: rgba(13, 10, 28, 0.74);
 }
+@keyframes shorts-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
