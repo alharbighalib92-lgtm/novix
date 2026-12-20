@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Mail, Phone } from "lucide-react";
+import { Check, Loader2, Mail, Phone, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { Panel } from "@/components/admin/shell";
@@ -28,6 +29,10 @@ export function AdminOrder({ id }: { id: string }) {
   const [target, setTarget] = useState<Stage | null>(null);
   const [note, setNote] = useState("");
   const [flash, setFlash] = useState(false);
+  const deleteOrders = useStore((s) => s.deleteOrders);
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   if (!order) return <p className="text-graphite">{t("acc.notFound")}</p>;
   const svc = services.find((s) => s.id === order.serviceId);
@@ -133,6 +138,35 @@ export function AdminOrder({ id }: { id: string }) {
             ) : (
               <Button size="sm" variant="danger" onClick={() => setStatus(order.id, "cancelled")}>{a("cancelOrder")}</Button>
             )}
+            <div className="mt-5 border-t border-line pt-5">
+              {asking ? (
+                <div className="flex flex-col gap-3">
+                  <p role="alert" className="text-[14px] text-ink">{a("deleteAsk").replace("{n}", "1")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setAsking(false)} disabled={busy}>{a("keepIt")}</Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={busy}
+                      aria-busy={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          await deleteOrders([order.id]);
+                          router.push("/admin9090/orders");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} {a("deleteYes")}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => setAsking(true)}><Trash2 size={16} /> {a("deleteOrder")}</Button>
+              )}
+            </div>
           </Panel>
         </div>
       </div>

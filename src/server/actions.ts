@@ -24,7 +24,7 @@ import {
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailTest, mailWelcome } from "./order-mail";
-import type { StoredFile } from "./files";
+import { deleteBlobs, dropOrderFiles, type StoredFile } from "./files";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
 import type {
@@ -512,6 +512,26 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
       if (customer) await mailStage({ order: moved, stage, note: text, customer, origin });
     });
   }
+  return getSnapshot();
+}
+
+/** Deletes orders for good, with their payment, notifications, chat files and email records. Sends no email. */
+export async function deleteOrders(orderIds: string[]): Promise<Snapshot> {
+  await requireAdmin();
+  const ids = (Array.isArray(orderIds) ? orderIds : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200);
+  const blobs: string[] = [];
+  await tx(async (q) => {
+    for (const oid of ids) {
+      const o = await getDoc<Order>(q, "order", oid, true);
+      if (!o) continue;
+      blobs.push(...(await dropOrderFiles(q, o.id)));
+      await q.query("delete from docs where kind = 'notice' and data->>'orderId' = $1", [o.id]);
+      await q.query("delete from docs where kind = 'payment' and (id = $1 or data->>'orderId' = $2)", [o.paymentId, o.id]);
+      await q.query("delete from meta where key like $1", [`mail:msg:${o.id}:%`]);
+      await deleteDoc(q, "order", o.id);
+    }
+  });
+  await deleteBlobs(blobs);
   return getSnapshot();
 }
 

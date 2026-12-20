@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Loader2, Search, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
@@ -12,6 +12,7 @@ import { STAGES, type Order } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { unreadCount } from "@/lib/chat";
 import { UnreadBadge } from "@/components/account/messages";
+import { Button } from "@/components/ui/button";
 
 export default function AdminOrders() {
   const { a, t, m, d, p } = useT();
@@ -22,6 +23,10 @@ export default function AdminOrders() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"all" | Order["status"]>("all");
   const [stage, setStage] = useState<"all" | Order["stage"]>("all");
+  const deleteOrders = useStore((s) => s.deleteOrders);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? "—";
   const list = orders.filter((o) => {
@@ -30,6 +35,21 @@ export default function AdminOrders() {
     const s = q.trim().toLowerCase();
     return !s || o.id.toLowerCase().includes(s) || o.brief.projectName.toLowerCase().includes(s) || name(o.userId).toLowerCase().includes(s);
   });
+  const sel = picked.filter((id) => orders.some((o) => o.id === id));
+  const allOn = list.length > 0 && list.every((o) => sel.includes(o.id));
+  const toggle = (id: string) => setPicked((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+  const toggleAll = () => setPicked(allOn ? sel.filter((id) => !list.some((o) => o.id === id)) : [...new Set([...sel, ...list.map((o) => o.id)])]);
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteOrders(sel);
+      setPicked([]);
+      setAsking(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const n = String(sel.length);
 
   return (
     <>
@@ -52,6 +72,24 @@ export default function AdminOrders() {
           {STAGES.map((s) => <option key={s} value={s}>{t(stageKey(s))}</option>)}
         </select>
       </div>
+      {sel.length > 0 && (
+        <div role="region" aria-label={a("selectedN").replace("{n}", n)} className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-bad/25 bg-bad/5 px-5 py-4">
+          {asking ? (
+            <>
+              <p className="flex-1 text-[14.5px] text-ink" role="alert">{a("deleteAsk").replace("{n}", n)}</p>
+              <Button size="sm" variant="outline" onClick={() => setAsking(false)} disabled={busy}>{a("keepIt")}</Button>
+              <Button size="sm" variant="danger" onClick={remove} disabled={busy} aria-busy={busy}>
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} {a("deleteYes")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="flex-1 text-[14.5px] font-medium">{a("selectedN").replace("{n}", n)}</p>
+              <Button size="sm" variant="danger" onClick={() => setAsking(true)}><Trash2 size={16} /> {a("deleteN").replace("{n}", n)}</Button>
+            </>
+          )}
+        </div>
+      )}
       <Panel>
         {list.length === 0 ? (
           <div className="py-10 text-center">
@@ -63,6 +101,9 @@ export default function AdminOrders() {
             <table className="w-full min-w-[900px] text-[14px]">
               <thead>
                 <tr className="border-b border-line text-graphite">
+                  <th className="w-12 ps-6 py-2.5 text-start font-normal">
+                    <input type="checkbox" checked={allOn} onChange={toggleAll} aria-label={a("selectAll")} className="size-[18px] accent-violet" />
+                  </th>
                   {[a("order"), a("customer"), a("service"), a("stage"), a("date"), a("total"), a("payments"), a("status")].map((h) => (
                     <th key={h} className="px-6 py-2.5 text-start font-normal">{h}</th>
                   ))}
@@ -73,7 +114,10 @@ export default function AdminOrders() {
                   const svc = services.find((s) => s.id === o.serviceId);
                   const pay = payments.find((x) => x.id === o.paymentId);
                   return (
-                    <tr key={o.id} className="border-b border-line last:border-0 hover:bg-mist">
+                    <tr key={o.id} className={cx("border-b border-line last:border-0 hover:bg-mist", sel.includes(o.id) && "bg-lav/40")}>
+                      <td className="w-12 ps-6 py-3.5">
+                        <input type="checkbox" checked={sel.includes(o.id)} onChange={() => toggle(o.id)} aria-label={`${a("selectOrder")} ${o.id}`} className="size-[18px] accent-violet" />
+                      </td>
                       <td className="px-6 py-3.5">
                         <span className="flex items-center gap-2">
                           <Link href={`/admin9090/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>

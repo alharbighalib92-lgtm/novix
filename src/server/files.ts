@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
+import type { PoolClient } from "pg";
 import { db, ensureSchema, getDoc, putDoc } from "./db";
 import type { FileRef, Order } from "@/lib/types";
 import type { SessionUser as User } from "./auth";
@@ -103,4 +104,25 @@ export async function readFile(me: User, id: string): Promise<{ meta: StoredFile
   const row = await db().query<{ data: Buffer }>("select data from file_data where id = $1", [id]);
   if (!row.rows[0]) return null;
   return { meta, body: row.rows[0].data };
+}
+
+/** Removes every file shared in an order. Database rows go inside the caller's transaction; returns blob paths to delete after it commits. */
+export async function dropOrderFiles(q: { query: PoolClient["query"] }, orderId: string): Promise<string[]> {
+  const r = await q.query<{ id: string; data: StoredFile }>("select id, data from docs where kind = 'file' and data->>'orderId' = $1", [orderId]);
+  const ids = r.rows.map((x) => x.id);
+  if (ids.length) {
+    await q.query("delete from file_data where id = any($1::text[])", [ids]);
+    await q.query("delete from docs where kind = 'file' and id = any($1::text[])", [ids]);
+  }
+  return r.rows.filter((x) => x.data.store === "blob" && x.data.pathname).map((x) => x.data.pathname!);
+}
+
+/** Deletes stored blobs; a failure only leaves an orphan file behind. */
+export async function deleteBlobs(paths: string[]) {
+  if (!paths.length || !blobEnabled()) return;
+  try {
+    await del(paths);
+  } catch (e) {
+    console.error("blob delete failed:", e instanceof Error ? e.message : e);
+  }
 }

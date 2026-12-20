@@ -68,6 +68,7 @@ interface Actions {
   placeOrder: (input: api.PlaceOrderInput) => Promise<Order>;
   setStage: (orderId: string, stage: Stage, note?: string) => Promise<void>;
   setOrderStatus: (orderId: string, status: Order["status"]) => Promise<void>;
+  deleteOrders: (orderIds: string[]) => Promise<void>;
   addMessage: (orderId: string, text: string, l?: L, fileIds?: string[]) => Promise<void>;
   /** Pulls the latest messages and stage of one order. */
   syncOrder: (orderId: string) => Promise<void>;
@@ -160,6 +161,7 @@ export const useStore = create<State & Actions>()(
         },
         setStage: run(api.setStage),
         setOrderStatus: run(api.setOrderStatus),
+        deleteOrders: run(api.deleteOrders),
         addMessage: run(api.addMessage),
         syncOrder: async (orderId) => {
           const r = await api.pollOrder(orderId);
