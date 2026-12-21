@@ -188,6 +188,7 @@ export function Object3D({ name, mode = "follow", className }: { name: ObjectNam
     if (!near) return;
     let live = true;
     const img = new Image();
+    img.fetchPriority = "high";
     img.src = src;
     img.decode().then(() => live && setReady(true), () => {});
     return () => {
@@ -213,7 +214,7 @@ export function Object3D({ name, mode = "follow", className }: { name: ObjectNam
 /** Large piece, one picture per frame, painted on a canvas. */
 export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0, 1], className }: { name: ObjectName | "build" | "word"; frames?: number; size: [number, number]; mode?: Mode; /** the stretch of its trip up the screen that plays the frames */ span?: [number, number]; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const near = useNear(ref, "900px");
+  const near = useNear(ref, "600px");
   const pics = useRef<(HTMLImageElement | undefined)[]>([]);
   const want = useRef(0);
   const shown = useRef<HTMLImageElement | null>(null);
@@ -248,6 +249,7 @@ export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0
     const next = async () => {
       for (let i = order.shift(); live && i !== undefined; i = order.shift()) {
         const img = new Image();
+        img.fetchPriority = "low";
         img.src = `${BASE}/${name}/${String(i).padStart(2, "0")}.webp`;
         try {
           await img.decode();

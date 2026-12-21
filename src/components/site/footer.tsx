@@ -38,7 +38,7 @@ export function Footer() {
           </FooterCol>
         </div>
         <div data-turn className="mt-16 md:mt-24">
-          <Sequence name="word" frames={24} size={[1600, 420]} mode="follow" span={[0, 0.34]} className="h-auto w-full" />
+          <Sequence name="word" frames={24} size={[1600, 420]} mode="follow" span={[0, 0.66]} className="h-auto w-full" />
         </div>
         <div className="mt-10 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
