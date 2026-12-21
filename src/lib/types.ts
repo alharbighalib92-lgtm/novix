@@ -209,9 +209,11 @@ export interface Project {
 export interface PayConfig {
   /** Online payment (Tap) is switched on once its secret key is set. */
   online: boolean;
+  /** Customers may top up their wallet with a test Apple Pay / card payment while Tap is not live. */
+  walletDemo: boolean;
 }
 
-export type WalletTxKind = "topup" | "refund" | "bonus" | "cashback" | "payment" | "adjust";
+export type WalletTxKind = "topup" | "refund" | "bonus" | "cashback" | "compensation" | "payment" | "adjust";
 
 /** One movement on a wallet. Credits are positive, spending is negative. */
 export interface WalletTx {
@@ -221,6 +223,9 @@ export interface WalletTx {
   note?: string;
   orderId?: string;
   at: string;
+  /** Paid through the test top-up while online payment isn't live: not real money. */
+  demo?: boolean;
+  method?: "applepay" | "card";
 }
 
 /** A customer's NOVIX wallet: a SAR balance the team credits and the customer spends on orders. */

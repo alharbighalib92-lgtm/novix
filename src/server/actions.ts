@@ -103,6 +103,12 @@ const emptyWallet = (userId: string): Wallet => ({ userId, balance: 0, number: w
 /** Serialises every change to one customer's wallet, including the first one that creates it. */
 const lockWallet = (q: Parameters<typeof getDoc>[0], userId: string) => q.query("select pg_advisory_xact_lock(hashtext($1))", ["wallet:" + userId]);
 
+/** The test top-up is on until the dashboard turns it off. */
+async function walletDemoOn() {
+  const r = await db().query("select value from meta where key = 'wallet-demo'");
+  return r.rows[0]?.value !== "0";
+}
+
 /* ---------------- snapshot ---------------- */
 
 async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
@@ -113,7 +119,8 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     listDocs<Addon>(q, "addon"),
     listDocs<Coupon>(q, "coupon"),
   ]);
-  const pay = { online: tapConfig().enabled };
+  const online = tapConfig().enabled;
+  const pay = { online, walletDemo: !online && (await walletDemoOn()) };
   const shorts = await listShorts(me?.role === "admin");
   const base = { services, addons: addons.reverse(), pay, shorts };
 
@@ -521,7 +528,7 @@ export async function payWithWallet(orderId: string): Promise<{ snapshot: Snapsh
   return { snapshot: await getSnapshot() };
 }
 
-const ADMIN_KINDS: WalletTxKind[] = ["topup", "refund", "bonus", "cashback", "adjust"];
+const ADMIN_KINDS: WalletTxKind[] = ["topup", "refund", "bonus", "cashback", "compensation", "adjust"];
 
 /** Dashboard: credits a customer's wallet (top-up by transfer, refund, gift) or corrects it. */
 export async function adjustWallet(input: { userId: string; amount: number; kind: WalletTxKind; note?: string; orderId?: string }): Promise<Snapshot> {
@@ -533,6 +540,8 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
   if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1_000_000) throw new Error("Invalid amount");
   if (input.kind !== "adjust" && amount < 0) throw new Error("Invalid amount");
   const note = opt(input.note, 200);
+  if ((input.kind === "adjust" || amount < 0) && !note) throw new Error("Reason required");
+  const why = note ? ` (${note})` : "";
   const orderId = opt(input.orderId, 40);
   const customer = await userById(userId);
   if (!customer) throw new Error("Not found");
@@ -547,23 +556,56 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
     }
     const t: WalletTx = { id: id("wt-"), kind: input.kind, amount, note, orderId, at: now() };
     await putDoc(q, "wallet", userId, userId, { ...w, balance, txs: [t, ...w.txs].slice(0, 300) });
-    const cb = input.kind === "cashback";
+    const label: Record<string, L> = {
+      topup: { en: "Top-up", ar: "شحن رصيد" },
+      refund: { en: "Refund", ar: "استرداد" },
+      bonus: { en: "Gift from NOVIX", ar: "هدية من NOVIX" },
+      cashback: { en: "Cashback", ar: "كاش باك" },
+      compensation: { en: "Compensation", ar: "تعويض" },
+      adjust: { en: "Balance added", ar: "إضافة رصيد" },
+    };
+    const k = label[input.kind] ?? label.adjust;
+    const on = orderId ? { en: ` on ${orderId}`, ar: ` على الطلب ${orderId}` } : { en: "", ar: "" };
     const n =
       amount > 0
         ? notice(
             userId,
-            cb ? { en: "You got cashback", ar: "وصلك كاش باك 🎉" } : { en: "Your wallet was credited", ar: "تمت إضافة رصيد إلى محفظتك" },
-            cb
-              ? { en: `${amount} SAR cashback${orderId ? ` on ${orderId}` : ""} is in your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س كاش باك${orderId ? ` على الطلب ${orderId}` : ""} إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` }
-              : { en: `${amount} SAR was added to your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` },
+            { en: `${k.en}: ${amount} SAR in your wallet`, ar: `${k.ar}: ${amount} ر.س في محفظتك 🎉` },
+            { en: `${k.en}${on.en}: ${amount} SAR was added to your NOVIX wallet${why}. Your balance is now ${balance} SAR.`, ar: `${k.ar}${on.ar}: أُضيف ${amount} ر.س إلى محفظة NOVIX${why}. رصيدك الآن ${balance} ر.س.` },
           )
         : notice(
             userId,
             { en: "Your wallet balance changed", ar: "تم تعديل رصيد محفظتك" },
-            { en: `${-amount} SAR was deducted from your NOVIX wallet${note ? `: ${note}` : ""}. Your balance is now ${balance} SAR.`, ar: `خُصم ${-amount} ر.س من محفظة NOVIX${note ? `: ${note}` : ""}. رصيدك الآن ${balance} ر.س.` },
+            { en: `${-amount} SAR was deducted from your NOVIX wallet: ${note}. Your balance is now ${balance} SAR.`, ar: `خُصم ${-amount} ر.س من محفظة NOVIX: ${note}. رصيدك الآن ${balance} ر.س.` },
           );
     await putDoc(q, "notice", n.id, userId, n);
   });
+  return getSnapshot();
+}
+
+/** Customer tops up their wallet with Apple Pay or a card. Until Tap is live this runs as a test payment. */
+export async function topUpWallet(input: { amount: number; method: "applepay" | "card" }): Promise<{ snapshot: Snapshot } | { error: "unavailable" | "amount" }> {
+  const me = await requireUser();
+  await ensureSchema();
+  const amount = round2(Number(input.amount));
+  if (!Number.isFinite(amount) || amount < 10 || amount > 20_000) return { error: "amount" };
+  const method = input.method === "applepay" ? "applepay" : "card";
+  if (tapConfig().enabled || !(await walletDemoOn())) return { error: "unavailable" };
+  await tx(async (q) => {
+    await lockWallet(q, me.id);
+    const w = (await getDoc<Wallet>(q, "wallet", me.id, true)) ?? emptyWallet(me.id);
+    const balance = round2(w.balance + amount);
+    const t: WalletTx = { id: id("wt-"), kind: "topup", amount, note: method === "applepay" ? "Apple Pay" : "Card", method, demo: true, at: now() };
+    await putDoc(q, "wallet", me.id, me.id, { ...w, balance, txs: [t, ...w.txs].slice(0, 300) });
+  });
+  return { snapshot: await getSnapshot() };
+}
+
+/** Dashboard: turns the test top-up on or off. */
+export async function setWalletDemo(on: boolean): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  await db().query("insert into meta(key, value) values ('wallet-demo', $1) on conflict (key) do update set value = excluded.value", [on ? "1" : "0"]);
   return getSnapshot();
 }
 
@@ -698,6 +740,12 @@ export async function setStage(orderId: string, stage: Stage, note?: string): Pr
 export async function deleteOrders(orderIds: string[]): Promise<Snapshot> {
   await requireAdmin();
   const ids = (Array.isArray(orderIds) ? orderIds : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 200);
+  await purgeOrders(ids, true);
+  return getSnapshot();
+}
+
+/** Deletes orders with their payments, notices and files. Live ones tell their customer, if `notify`. */
+async function purgeOrders(ids: string[], notify: boolean) {
   const blobs: string[] = [];
   // Orders still in progress are cancelled by deleting them, so their customers are told.
   const live: Order[] = [];
@@ -714,13 +762,31 @@ export async function deleteOrders(orderIds: string[]): Promise<Snapshot> {
     }
   });
   await deleteBlobs(blobs);
-  if (live.length) {
+  if (notify && live.length) {
     const origin = await siteOrigin();
     after(async () => {
       for (const o of live) {
         const customer = await userById(o.userId);
         if (customer) await mailCancelled({ order: { ...o, status: "cancelled" }, customer, origin, deleted: true });
       }
+    });
+  }
+}
+
+/** Dashboard: removes customer accounts for good, with their orders, wallet and notifications. Admins can't be removed here. */
+export async function deleteCustomers(userIds: string[]): Promise<Snapshot> {
+  const me = await requireAdmin();
+  await ensureSchema();
+  const ids = (Array.isArray(userIds) ? userIds : []).map((x) => str(x, 60)).filter((x) => x && x !== me.id).slice(0, 200);
+  if (!ids.length) return getSnapshot();
+  const r = await db().query("select id from users where id = any($1::text[]) and role <> 'admin'", [ids]);
+  const targets = r.rows.map((x) => x.id as string);
+  for (const uid of targets) {
+    const orders = await listDocs<Order>(db(), "order", uid);
+    await purgeOrders(orders.map((o) => o.id), false);
+    await tx(async (q) => {
+      await q.query("delete from docs where owner_id = $1", [uid]);
+      await q.query("delete from users where id = $1", [uid]);
     });
   }
   return getSnapshot();

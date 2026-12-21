@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Landmark, Loader2, Lock, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -109,7 +110,11 @@ export function PayOrder({ id }: { id: string }) {
                 {wErr && <p role="alert" className="mt-3 rounded-xl bg-paper/15 px-4 py-2.5 text-sm">{t("pay.walletErr")}</p>}
               </div>
             ) : (
-              <p className="mt-6 flex items-center gap-2 rounded-xl bg-mist px-4 py-3 text-[14px] text-graphite"><WalletCards size={16} className="text-violet" /> {t("pay.walletLow").replace("{x}", m(info.wallet))}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-mist px-4 py-3 text-[14px] text-graphite">
+                <WalletCards size={16} className="text-violet" />
+                <span className="flex-1">{t("pay.walletLow").replace("{x}", m(info.wallet))}</span>
+                <Link href={`/account/wallet?topup=${Math.ceil(Math.max(10, info.amount - info.wallet))}`} className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-medium text-paper hover:bg-violet">{t("co.wTop")}</Link>
+              </div>
             )
           )}
           {info.status === "paid" ? (

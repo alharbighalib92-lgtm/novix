@@ -86,6 +86,10 @@ interface Actions {
   saveShort: (s: Parameters<typeof api.saveShort>[0]) => Promise<void>;
   arrangeShorts: (ids: string[], hidden?: { id: string; hidden: boolean }) => Promise<void>;
   removeShort: (id: string) => Promise<void>;
+  /** Null when the wallet was topped up. */
+  topUpWallet: (amount: number, method: "applepay" | "card") => Promise<"unavailable" | "amount" | null>;
+  setWalletDemo: (on: boolean) => Promise<void>;
+  deleteCustomers: (ids: string[]) => Promise<void>;
 
   sendNotice: (n: { userId: string | null; title: L; body: L }) => Promise<void>;
   deleteNotice: (id: string) => Promise<void>;
@@ -133,7 +137,7 @@ export const useStore = create<State & Actions>()(
         wallets: [],
         shorts: [],
         projects: seedProjects,
-        pay: { online: false },
+        pay: { online: false, walletDemo: false },
 
         setLocale: (locale) => set({ locale }),
         refresh: async () => {
@@ -212,6 +216,14 @@ export const useStore = create<State & Actions>()(
         saveShort: run(api.saveShort),
         arrangeShorts: run(api.arrangeShorts),
         removeShort: run(api.removeShort),
+        topUpWallet: async (amount, method) => {
+          const r = await api.topUpWallet({ amount, method });
+          if ("error" in r) return r.error;
+          apply(r.snapshot);
+          return null;
+        },
+        setWalletDemo: run(api.setWalletDemo),
+        deleteCustomers: run(api.deleteCustomers),
 
         sendNotice: run(api.sendNotice),
         deleteNotice: run(api.removeNotice),

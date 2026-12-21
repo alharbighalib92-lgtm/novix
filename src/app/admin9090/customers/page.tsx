@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Loader2, WalletCards } from "lucide-react";
+import { ChevronDown, Loader2, Trash2, WalletCards } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
@@ -63,7 +63,7 @@ function WalletBox({ userId, wallet }: { userId: string; wallet?: Wallet }) {
         </label>
         <label className="text-[13px]">
           <span className="mb-1 block text-graphite">{a("walletNote")}</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="h-11 w-full rounded-xl border border-line bg-paper px-3" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} required className="h-11 w-full rounded-xl border border-line bg-paper px-3" />
         </label>
         <Button type="submit" variant="accent" disabled={busy} aria-busy={busy}>
           {busy && <Loader2 size={16} className="animate-spin" />} {a("walletSave")}
@@ -94,11 +94,40 @@ export default function Customers() {
   const payments = useStore((s) => s.payments);
   const wallets = useStore((s) => s.wallets);
   const [open, setOpen] = useState<string | null>(null);
+  const [sel, setSel] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const del = useStore((s) => s.deleteCustomers);
   const clients = users.filter((u) => u.role === "client");
+  const toggle = (id: string) => setSel((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const remove = async (ids: string[]) => {
+    if (!ids.length || !window.confirm(a("delAccQ").replace("{x}", String(ids.length)))) return;
+    setDeleting(true);
+    try {
+      await del(ids);
+      setSel([]);
+      setOpen(null);
+    } catch {}
+    setDeleting(false);
+  };
 
   return (
     <>
       <AdminHead title={a("customers")} />
+      {clients.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setSel(clients.filter((u) => !orders.some((o) => o.userId === u.id) && !wallets.find((w) => w.userId === u.id)?.txs.length).map((u) => u.id))} className="h-10 rounded-full border border-line px-4 text-[13.5px] hover:border-ink">
+            {a("selNoOrders")}
+          </button>
+          {sel.length > 0 && (
+            <>
+              <button type="button" onClick={() => setSel([])} className="h-10 rounded-full px-3 text-[13.5px] text-graphite hover:text-ink">{a("selClear")}</button>
+              <Button variant="danger" onClick={() => remove(sel)} disabled={deleting} aria-busy={deleting} className="ms-auto">
+                {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />} {a("delAccs").replace("{x}", String(sel.length))}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       <Panel>
         {clients.length === 0 ? <p className="py-8 text-center text-graphite">{a("noCustomers")}</p> : (
           <ul className="-mx-6 divide-y divide-line">
@@ -107,7 +136,11 @@ export default function Customers() {
               const spent = payments.filter((p) => p.userId === u.id && p.status === "paid").reduce((n, p) => n + p.amount, 0);
               const isOpen = open === u.id;
               return (
-                <li key={u.id}>
+                <li key={u.id} className="flex items-start">
+                  <label className="flex shrink-0 cursor-pointer items-center py-[22px] ps-6">
+                    <input type="checkbox" checked={sel.includes(u.id)} onChange={() => toggle(u.id)} className="h-4 w-4 accent-[#6b2cf5]" aria-label={u.name} />
+                  </label>
+                  <div className="min-w-0 flex-1">
                   <button onClick={() => setOpen(isOpen ? null : u.id)} aria-expanded={isOpen} className="grid w-full items-center gap-3 px-6 py-4 text-start hover:bg-mist sm:grid-cols-[1.5fr_1.5fr_90px_130px_120px_24px]">
                     <span className="flex items-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lav text-[13px] font-semibold text-violet">{u.name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
@@ -139,8 +172,14 @@ export default function Customers() {
                           ))}
                         </ul>
                       )}
+                      <div className="mt-4 flex justify-end">
+                        <button type="button" onClick={() => remove([u.id])} disabled={deleting} className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-bad hover:bg-bad/8">
+                          <Trash2 size={15} /> {a("delAcc")}
+                        </button>
+                      </div>
                     </div>
                   )}
+                  </div>
                 </li>
               );
             })}

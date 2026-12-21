@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare, WalletCards } from "lucide-react";
+import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare, Plus, WalletCards } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
@@ -14,6 +14,7 @@ import { ServiceIcon } from "@/components/ui/icon";
 import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
 import { Workstation } from "@/components/three";
+import { Logo } from "@/components/site/logo";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -54,7 +55,7 @@ export function Checkout() {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [picked, setMethod] = useState<PaymentMethod>("card");
+  const [picked, setMethod] = useState<PaymentMethod | null>(null);
   const [busy, setBusy] = useState(false);
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
@@ -64,7 +65,8 @@ export function Checkout() {
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
-  const method: PaymentMethod = picked === "wallet" ? (canWallet ? "wallet" : online ? "card" : "transfer") : online ? picked : "transfer";
+  const fallback: PaymentMethod = online ? "card" : "transfer";
+  const method: PaymentMethod = picked === null ? (canWallet ? "wallet" : fallback) : picked === "wallet" ? (canWallet ? "wallet" : fallback) : online ? picked : "transfer";
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
   const monthly = svc?.slug === "website-maintenance";
 
@@ -341,18 +343,80 @@ export function Checkout() {
                     <>
                       <fieldset>
                         <legend className="text-[20px] font-semibold">{t("co.method")}</legend>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+
+                        {/* NOVIX wallet: the featured option */}
+                        <label
+                          className={cx(
+                            "group relative mt-5 flex cursor-pointer flex-col gap-5 overflow-hidden rounded-[24px] border p-4 transition-all sm:flex-row sm:items-center sm:p-5",
+                            method === "wallet" ? "border-violet bg-lav/60 shadow-[0_18px_50px_-20px_rgba(107,44,245,.55)]" : "border-line hover:border-ink/40",
+                            !canWallet && "cursor-default",
+                          )}
+                        >
+                          <input type="radio" name="method" className="sr-only" checked={method === "wallet"} disabled={!canWallet} onChange={() => setMethod("wallet")} />
+                          <span aria-hidden="true" className="relative flex aspect-[1.586] w-full shrink-0 flex-col justify-between overflow-hidden rounded-2xl bg-black p-3.5 text-white shadow-lg sm:w-[190px]">
+                            <span className="absolute -end-8 -top-10 h-28 w-28 rounded-full bg-violet/80 blur-2xl" />
+                            <span className="absolute -bottom-12 -start-6 h-24 w-24 rounded-full bg-[#2d0f8f] blur-2xl" />
+                            <span className="relative flex items-center justify-between">
+                              <Logo inverse className="text-[13px]" />
+                              <span className="rounded-full border border-white/25 px-1.5 py-px text-[8.5px] tracking-wider">WALLET</span>
+                            </span>
+                            <span className="relative">
+                              <span className="block text-[9.5px] text-white/60">{t("wal.balance")}</span>
+                              <span className="display num block text-[20px] font-semibold leading-tight">{m(walletBal)}</span>
+                            </span>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2 text-[17px] font-semibold">
+                              <WalletCards size={19} className="text-violet" /> {t("co.wallet")}
+                            </span>
+                            {canWallet ? (
+                              <>
+                                <span className="mt-1 block text-[14px] text-graphite">{t("co.walletD").replace("{x}", m(walletBal))}</span>
+                                <span className="num mt-3 inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1 text-[13px] text-ink/80">
+                                  {t("co.wAfter").replace("{x}", m(Math.max(0, walletBal - totals.total)))}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="mt-2 flex flex-wrap items-center gap-3">
+                                <span className="num rounded-full bg-mist px-3 py-1 text-[13px] text-graphite">
+                                  {t("co.wNeed").replace("{x}", m(Math.max(0, totals.total - walletBal)))}
+                                </span>
+                                <Link
+                                  href={`/account/wallet?topup=${Math.ceil(Math.max(10, totals.total - walletBal))}`}
+                                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-medium text-paper hover:bg-violet"
+                                >
+                                  <Plus size={15} /> {t("co.wTop")}
+                                </Link>
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={cx(
+                              "absolute end-4 top-4 flex h-6 w-6 items-center justify-center rounded-full border transition-colors sm:static",
+                              method === "wallet" ? "border-violet bg-violet text-white" : "border-line bg-paper text-transparent",
+                              !canWallet && "hidden",
+                            )}
+                          >
+                            <Check size={14} strokeWidth={3} />
+                          </span>
+                        </label>
+
+                        <p className="mt-6 mb-3 text-[13.5px] text-graphite">{t("co.wOr")}</p>
+                        <div className="grid gap-3 sm:grid-cols-2">
                           {([
-                            ["wallet", WalletCards, "co.wallet", "co.walletD"],
                             ["card", CreditCard, "co.card", "co.cardD"],
                             ["transfer", Landmark, "co.transfer", "co.transferD"],
-                          ] as const).filter(([k]) => (k === "wallet" ? canWallet : online || k === "transfer")).map(([k, Icon, l, d]) => (
-                            <label key={k} className={cx("flex cursor-pointer flex-col gap-3 rounded-2xl border p-5 transition-colors", method === k ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
+                          ] as const).filter(([k]) => online || k === "transfer").map(([k, Icon, l, d]) => (
+                            <label key={k} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-colors", method === k ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
                               <input type="radio" name="method" className="sr-only" checked={method === k} onChange={() => setMethod(k)} />
-                              <Icon size={22} strokeWidth={1.6} className={method === k ? "text-violet" : ""} />
-                              <span>
+                              <Icon size={22} strokeWidth={1.6} className={cx("shrink-0", method === k && "text-violet")} />
+                              <span className="flex-1">
                                 <span className="block font-medium">{t(l)}</span>
-                                <span className="mt-0.5 block text-[13px] text-graphite">{k === "wallet" ? t(d).replace("{x}", m(walletBal)) : t(d)}</span>
+                                <span className="mt-0.5 block text-[13px] text-graphite">{t(d)}</span>
+                              </span>
+                              <span aria-hidden="true" className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", method === k ? "border-violet bg-violet text-white" : "border-line text-transparent")}>
+                                <Check size={12} strokeWidth={3} />
                               </span>
                             </label>
                           ))}

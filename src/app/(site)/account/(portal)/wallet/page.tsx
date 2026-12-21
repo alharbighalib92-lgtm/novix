@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Gift, Landmark, MessageCircle, RotateCcw, SlidersHorizontal, Sparkles, WalletCards } from "lucide-react";
+import { HeartHandshake, ArrowDownLeft, ArrowUpRight, Gift, RotateCcw, SlidersHorizontal, Sparkles, WalletCards } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { Suspense } from "react";
+import { WalletTopUp } from "@/components/account/wallet-topup";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { WalletCard } from "@/components/account/wallet-card";
@@ -17,14 +19,14 @@ const KIND_ICON: Record<WalletTxKind, typeof ArrowDownLeft> = {
   refund: RotateCcw,
   bonus: Gift,
   cashback: Sparkles,
+  compensation: HeartHandshake,
   payment: ArrowUpRight,
   adjust: SlidersHorizontal,
 };
 
-const WHATSAPP = "https://wa.me/966535119090";
 
 export default function WalletPage() {
-  const { t, m, d, locale } = useT();
+  const { t, m, d } = useT();
   const reduce = useReducedMotion();
   const user = useSessionUser()!;
   const wallet = useStore((s) => s.wallets.find((w) => w.userId === user.id));
@@ -32,7 +34,6 @@ export default function WalletPage() {
   const txs = wallet?.txs ?? [];
   const since = new Date(user.createdAt || wallet?.createdAt || "2026-01-01");
   const sinceStr = `${String(since.getMonth() + 1).padStart(2, "0")}/${String(since.getFullYear()).slice(-2)}`;
-  const topupMsg = encodeURIComponent(locale === "ar" ? `مرحباً NOVIX، أبغى أشحن محفظتي. الإيميل: ${user.email}` : `Hi NOVIX, I'd like to top up my wallet. Email: ${user.email}`);
 
   const rise = (i: number) =>
     reduce ? {} : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay: 0.25 + i * 0.08, ease: [0.16, 1, 0.3, 1] as const } };
@@ -53,12 +54,8 @@ export default function WalletPage() {
           className="mx-auto xl:mx-0"
         />
         <div className="flex flex-col gap-3">
-          <motion.div {...rise(0)} className="rounded-[var(--radius-card)] bg-ink p-6 text-paper">
-            <p className="flex items-center gap-2 text-[17px] font-semibold"><Landmark size={19} className="text-[#b69cff]" /> {t("wal.topup")}</p>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-paper/70">{t("wal.topupD")}</p>
-            <a href={`${WHATSAPP}?text=${topupMsg}`} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-paper px-5 text-[15px] font-medium text-ink transition-colors hover:bg-lav">
-              <MessageCircle size={17} /> {t("wal.topupCta")}
-            </a>
+          <motion.div {...rise(0)}>
+            <Suspense><WalletTopUp /></Suspense>
           </motion.div>
           <motion.div {...rise(1)} className="rounded-[var(--radius-card)] border border-line p-6">
             <p className="flex items-center gap-2 text-[17px] font-semibold"><Sparkles size={19} className="text-violet" /> {t("wal.use")}</p>
