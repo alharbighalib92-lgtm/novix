@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CreditCard, Landmark, Lock, Loader2, MessagesSquare, Plus, WalletCards } from "lucide-react";
+import { Check, Landmark, Lock, Loader2, MessagesSquare, Plus } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
@@ -14,7 +14,7 @@ import { ServiceIcon } from "@/components/ui/icon";
 import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
 import { Workstation } from "@/components/three";
-import { Logo } from "@/components/site/logo";
+import { PayCards, Receipt, SlideToPay } from "@/components/site/pay-stage";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -66,7 +66,9 @@ export function Checkout() {
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
   const fallback: PaymentMethod = online ? "card" : "transfer";
-  const method: PaymentMethod = picked === null ? (canWallet ? "wallet" : fallback) : picked === "wallet" ? (canWallet ? "wallet" : fallback) : online ? picked : "transfer";
+  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : fallback);
+  const ready = sel === "wallet" ? canWallet : sel === "transfer" ? true : online;
+  const method: PaymentMethod = sel;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
   const monthly = svc?.slug === "website-maintenance";
 
@@ -98,7 +100,8 @@ export function Checkout() {
     }
   };
 
-  const pay = async () => {
+  const pay = async (): Promise<boolean> => {
+    if (!ready) return false;
     setBusy(true);
     setPayErr(false);
     try {
@@ -111,17 +114,21 @@ export function Checkout() {
         method,
       });
       if (method === "transfer") {
-        setDone(o);
-        window.scrollTo({ top: 0 });
+        setTimeout(() => {
+          setDone(o);
+          window.scrollTo({ top: 0 });
+        }, 900);
       } else if (method === "wallet") {
         const err = await payWithWallet(o.id);
         router.push(err ? `/pay/${encodeURIComponent(o.id)}` : `/account/orders/${encodeURIComponent(o.id)}`);
       } else {
         router.push(`/pay/${encodeURIComponent(o.id)}`);
       }
+      return true;
     } catch {
       setPayErr(true);
       setBusy(false);
+      return false;
     }
   };
 
@@ -203,8 +210,8 @@ export function Checkout() {
         })}
       </ol>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-7 xl:col-span-8">
+      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           <AnimatePresence mode="wait" custom={dir}>
             <motion.div
               key={step}
@@ -341,105 +348,63 @@ export function Checkout() {
                     </div>
                   ) : (
                     <>
-                      <fieldset>
-                        <legend className="text-[20px] font-semibold">{t("co.method")}</legend>
-
-                        {/* NOVIX wallet: the featured option */}
-                        <label
-                          className={cx(
-                            "group relative mt-5 flex cursor-pointer flex-col gap-5 overflow-hidden rounded-[24px] border p-4 transition-all sm:flex-row sm:items-center sm:p-5",
-                            method === "wallet" ? "border-violet bg-lav/60 shadow-[0_18px_50px_-20px_rgba(107,44,245,.55)]" : "border-line hover:border-ink/40",
-                            !canWallet && "cursor-default",
-                          )}
-                        >
-                          <input type="radio" name="method" className="sr-only" checked={method === "wallet"} disabled={!canWallet} onChange={() => setMethod("wallet")} />
-                          <span aria-hidden="true" className="relative flex aspect-[1.586] w-full shrink-0 flex-col justify-between overflow-hidden rounded-2xl bg-black p-3.5 text-white shadow-lg sm:w-[190px]">
-                            <span className="absolute -end-8 -top-10 h-28 w-28 rounded-full bg-violet/80 blur-2xl" />
-                            <span className="absolute -bottom-12 -start-6 h-24 w-24 rounded-full bg-[#2d0f8f] blur-2xl" />
-                            <span className="relative flex items-center justify-between">
-                              <Logo inverse className="text-[13px]" />
-                              <span className="rounded-full border border-white/25 px-1.5 py-px text-[8.5px] tracking-wider">WALLET</span>
-                            </span>
-                            <span className="relative">
-                              <span className="block text-[9.5px] text-white/60">{t("wal.balance")}</span>
-                              <span className="display num block text-[20px] font-semibold leading-tight">{m(walletBal)}</span>
-                            </span>
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2 text-[17px] font-semibold">
-                              <WalletCards size={19} className="text-violet" /> {t("co.wallet")}
-                            </span>
-                            {canWallet ? (
-                              <>
-                                <span className="mt-1 block text-[14px] text-graphite">{t("co.walletD").replace("{x}", m(walletBal))}</span>
-                                <span className="num mt-3 inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1 text-[13px] text-ink/80">
-                                  {t("co.wAfter").replace("{x}", m(Math.max(0, walletBal - totals.total)))}
-                                </span>
-                              </>
+                      <PayCards
+                        label={t("co.method")}
+                        value={sel}
+                        onChange={(k) => setMethod(k)}
+                        balance={m(walletBal)}
+                        options={[
+                          {
+                            key: "wallet",
+                            title: t("co.wallet"),
+                            ready: canWallet,
+                            note: canWallet ? (
+                              <p className="num flex items-center justify-between gap-3 rounded-2xl bg-lav/60 px-5 py-4 text-[14.5px]">
+                                <span className="text-ink/75">{t("co.walletD").replace("{x}", m(walletBal))}</span>
+                                <span className="shrink-0 font-semibold text-violet">{t("co.wAfter").replace("{x}", m(Math.max(0, walletBal - totals.total)))}</span>
+                              </p>
                             ) : (
-                              <span className="mt-2 flex flex-wrap items-center gap-3">
-                                <span className="num rounded-full bg-mist px-3 py-1 text-[13px] text-graphite">
-                                  {t("co.wNeed").replace("{x}", m(Math.max(0, totals.total - walletBal)))}
-                                </span>
+                              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-mist px-5 py-4">
+                                <span className="num text-[14.5px] text-ink/75">{t("co.wNeed").replace("{x}", m(Math.max(0, totals.total - walletBal)))}</span>
                                 <Link
                                   href={`/account/wallet?topup=${Math.ceil(Math.max(10, totals.total - walletBal))}`}
-                                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-medium text-paper hover:bg-violet"
+                                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-medium text-paper transition-colors hover:bg-violet"
                                 >
                                   <Plus size={15} /> {t("co.wTop")}
                                 </Link>
-                              </span>
-                            )}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={cx(
-                              "absolute end-4 top-4 flex h-6 w-6 items-center justify-center rounded-full border transition-colors sm:static",
-                              method === "wallet" ? "border-violet bg-violet text-white" : "border-line bg-paper text-transparent",
-                              !canWallet && "hidden",
-                            )}
-                          >
-                            <Check size={14} strokeWidth={3} />
-                          </span>
-                        </label>
+                              </div>
+                            ),
+                          },
+                          { key: "card", title: t("co.card"), ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
+                          { key: "applepay", title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
+                          { key: "transfer", title: t("co.transfer"), ready: true, note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{t("co.bank")}</p> },
+                        ]}
+                      />
 
-                        <p className="mt-6 mb-3 text-[13.5px] text-graphite">{t("co.wOr")}</p>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          {([
-                            ["card", CreditCard, "co.card", "co.cardD"],
-                            ["transfer", Landmark, "co.transfer", "co.transferD"],
-                          ] as const).filter(([k]) => online || k === "transfer").map(([k, Icon, l, d]) => (
-                            <label key={k} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-colors", method === k ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                              <input type="radio" name="method" className="sr-only" checked={method === k} onChange={() => setMethod(k)} />
-                              <Icon size={22} strokeWidth={1.6} className={cx("shrink-0", method === k && "text-violet")} />
-                              <span className="flex-1">
-                                <span className="block font-medium">{t(l)}</span>
-                                <span className="mt-0.5 block text-[13px] text-graphite">{t(d)}</span>
-                              </span>
-                              <span aria-hidden="true" className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", method === k ? "border-violet bg-violet text-white" : "border-line text-transparent")}>
-                                <Check size={12} strokeWidth={3} />
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
+                      <Receipt
+                        title={t("co.confirm")}
+                        sub={`${p(svc.name)} · ${p(pkg.name)}`}
+                        totalLabel={t("co.total")}
+                        total={m(totals.total)}
+                        rows={[
+                          { label: p(pkg.name), value: m(pkg.price) },
+                          ...chosenAddons.map((a) => ({ label: p(a.name), value: `+${m(a.price)}`, tone: "muted" as const })),
+                          ...(totals.discount > 0 ? [{ label: `${t("co.discount")} (${validCoupon?.code})`, value: `−${m(totals.discount)}`, tone: "accent" as const }] : []),
+                          { label: t("co.vat"), value: m(totals.vat), tone: "muted" as const },
+                          ...(!monthly ? [{ label: t("co.delivery"), value: `${Math.max(days, 1)} ${t("services.days")}`, tone: "muted" as const }] : []),
+                        ]}
+                      />
 
-                      {method === "card" && <p className="rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.cardNext")}</p>}
-                      {!online && <p className="text-[13px] text-graphite">{t("co.onlineSoon")}</p>}
-                      {method === "transfer" && <p className="rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>}
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Button variant="outline" size="lg" onClick={() => go(2)} disabled={busy}>{t("co.back")}</Button>
-                        <Button size="lg" variant="accent" onClick={pay} disabled={busy} aria-live="polite">
-                          {busy ? (
-                            <><Loader2 size={18} className="animate-spin" /> {t("co.processing")}</>
-                          ) : method === "transfer" ? (
-                            t("co.placeOrder")
-                          ) : method === "wallet" ? (
-                            <><WalletCards size={17} /> {t("co.payWallet")} <span className="num">{m(totals.total)}</span></>
-                          ) : (
-                            <><Lock size={16} /> {t("co.pay")} <span className="num">{m(totals.total)}</span></>
-                          )}
-                        </Button>
+                      <div className="flex flex-col gap-4">
+                        <SlideToPay
+                          key={sel}
+                          disabled={!ready}
+                          label={sel === "transfer" ? t("co.slideOrder") : t("co.slidePay").replace("{x}", m(totals.total))}
+                          busyLabel={t("co.processing")}
+                          doneLabel={t("co.paidOk")}
+                          onDone={pay}
+                        />
+                        <button type="button" onClick={() => go(2)} disabled={busy} className="self-center text-[14px] text-graphite underline-offset-4 hover:text-ink hover:underline">{t("co.back")}</button>
                       </div>
                       <p className="text-[13px] leading-relaxed text-graphite">
                         {t("co.agree.pre")}

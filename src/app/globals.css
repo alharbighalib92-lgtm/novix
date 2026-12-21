@@ -176,3 +176,57 @@ html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-w
   background: rgba(13, 10, 28, 0.74);
 }
 @keyframes shorts-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ---------- Order button: cart rolls in, a NOVIX box drops in, cart rolls off ---------- */
+.ob { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .3s; box-shadow: 0 10px 30px -12px rgba(107,44,245,.55); }
+.ob:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -14px rgba(107,44,245,.7); }
+.ob:active { transform: scale(.97); }
+.ob::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120px 60px at var(--x,50%) 120%, rgba(139,92,255,.55), transparent 70%); opacity: 0; transition: opacity .3s; }
+.ob:hover::before { opacity: 1; }
+.ob-label { transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1), filter .25s; }
+.ob-cart { transform: translate(-260%, -50%); opacity: 0; }
+.ob-box { transform: translate(-50%, -140%) rotate(0deg); opacity: 0; }
+.ob-done { opacity: 0; transform: translateY(8px); }
+.ob-tick { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.ob[data-state="run"] .ob-label, .ob[data-state="done"] .ob-label { opacity: 0; transform: translateY(-14px); filter: blur(4px); }
+.ob[data-state="run"] .ob-cart { animation: ob-cart 1.5s cubic-bezier(.55,.05,.35,1) forwards; }
+.ob[data-state="run"] .ob-box { animation: ob-box 1.5s cubic-bezier(.4,0,.2,1) forwards; }
+.ob[data-state="done"] .ob-done { opacity: 1; transform: none; transition: opacity .3s, transform .4s cubic-bezier(.2,.8,.2,1); }
+.ob[data-state="done"] .ob-tick { animation: ob-tick .45s .1s ease-out forwards; }
+@keyframes ob-cart {
+  0% { transform: translate(-260%, -50%); opacity: 0; }
+  22% { transform: translate(-50%, -50%); opacity: 1; }
+  52% { transform: translate(-50%, -50%); }
+  58% { transform: translate(-50%, -42%) scaleY(.88); }
+  66% { transform: translate(-50%, -50%) scaleY(1); }
+  76% { transform: translate(-50%, -50%) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(240%, -50%) rotate(-8deg); opacity: 0; }
+}
+@keyframes ob-box {
+  0%, 26% { transform: translate(-50%, -140%) rotate(-25deg); opacity: 0; }
+  34% { opacity: 1; }
+  52% { transform: translate(-60%, 130%) rotate(8deg); opacity: 1; }
+  58% { transform: translate(-60%, 150%) rotate(0deg); opacity: 1; }
+  76% { transform: translate(-60%, 150%); opacity: 1; }
+  100% { transform: translate(225%, 150%) rotate(-8deg); opacity: 0; }
+}
+@keyframes ob-tick { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ob, .ob * { animation: none !important; transition: none !important; } }
+
+/* ---------- Slide to pay ---------- */
+[dir="rtl"] .slide { --slide-sign: -1; }
+.slide-label { background: linear-gradient(90deg, rgba(255,255,255,.55) 0%, #fff 45%, rgba(255,255,255,.55) 60%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: slide-sheen 2.6s linear infinite; }
+.slide-arrows { letter-spacing: -2px; font-size: 18px; animation: slide-nudge 1.4s ease-in-out infinite; }
+[dir="rtl"] .slide-arrows { transform: scaleX(-1); }
+.slide[data-state="idle"]:not(:hover) button { animation: slide-hint 2.8s 1.2s ease-in-out infinite; }
+.slide-dots i { width: 9px; height: 9px; border-radius: 99px; background: #fff; animation: slide-dot 0.9s ease-in-out infinite; }
+.slide-dots i:nth-child(2) { animation-delay: .15s; }
+.slide-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes slide-sheen { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes slide-nudge { 0%,100% { opacity: .25; } 50% { opacity: .8; } }
+@keyframes slide-hint { 0%, 70%, 100% { translate: 0; } 80% { translate: calc(10px * var(--slide-sign, 1)); } 90% { translate: 0; } }
+@keyframes slide-dot { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6px); opacity: 1; } }
+
+/* ---------- Receipt with a torn bottom edge ---------- */
+.receipt { --tooth: 9px; border-radius: 18px 18px 0 0; -webkit-mask: radial-gradient(var(--tooth) at 50% 100%, #0000 97%, #000) 50% / calc(var(--tooth) * 2) 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%; }
+@media (prefers-reduced-motion: reduce) { .slide-label, .slide-arrows, .slide button, .slide-dots i { animation: none !important; } }

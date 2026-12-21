@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { ButtonLink } from "../ui/button";
+import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
 import { cx } from "@/lib/format";
@@ -45,13 +45,13 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
           </li>
         ))}
       </ul>
-      <ButtonLink
+      <OrderButton
         href={`/checkout?service=${service.slug}&package=${pkg.id}`}
-        variant={hi ? "accent" : "outline"}
+        label={t("services.choose")}
+        done={t("svc.added")}
+        tone={hi ? "violet" : "ink"}
         className="mt-8 w-full"
-      >
-        {t("services.choose")}
-      </ButtonLink>
+      />
     </div>
   );
 }
