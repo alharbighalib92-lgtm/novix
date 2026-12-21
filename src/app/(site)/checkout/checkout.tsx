@@ -14,6 +14,7 @@ import { ServiceIcon } from "@/components/ui/icon";
 import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
 import { Workstation } from "@/components/three";
+import { Object3D, objectFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay } from "@/components/site/pay-stage";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
@@ -426,10 +427,8 @@ export function Checkout() {
         <aside className="lg:col-span-5 xl:col-span-4">
           <div className="rounded-[var(--radius-card)] bg-ink p-7 text-paper lg:sticky lg:top-24">
             <h2 className="text-sm text-paper/50">{t("co.summary")}</h2>
-            <div className="mt-5 flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet">
-                <ServiceIcon name={svc.icon} size={20} />
-              </span>
+            <div className="mt-5 flex items-center gap-3">
+              <Object3D key={svc.id} name={objectFor(svc)} mode="once" className="-ms-3 -my-3 w-[104px] shrink-0" />
               <div>
                 <p className="font-medium leading-snug">{p(svc.name)}</p>
                 <p className="mt-0.5 text-sm text-paper/60">{p(pkg.name)}</p>

@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { Clock3, Layers } from "lucide-react";
-import { ServiceIcon } from "../ui/icon";
 import { useT } from "@/lib/use-t";
 import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
-import { PlatformLogo } from "./platform-logo";
+import { Object3D, objectFor } from "./object";
 import { OrderButton } from "./order-button";
 
 export function minPrice(s: Service) {
@@ -53,12 +52,13 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
   return (
     <article
       ref={box}
+      data-turn
       onPointerMove={move}
       onPointerLeave={leave}
       className="svc group relative flex flex-col rounded-[30px] border border-line bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]"
     >
       {/* visual */}
-      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[210px]" : "h-[180px]")}>
+      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[236px]" : "h-[206px]")}>
         <div aria-hidden="true" className="absolute inset-0">
           <span className="absolute -start-10 -top-16 h-56 w-56 rounded-full opacity-80 blur-[60px] transition-transform duration-700 group-hover:translate-x-6 group-hover:translate-y-4" style={{ background: c1 }} />
           <span className="absolute -bottom-24 -end-10 h-60 w-60 rounded-full opacity-70 blur-[70px] transition-transform duration-700 group-hover:-translate-x-6" style={{ background: c2 }} />
@@ -69,17 +69,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
           <span className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.16), transparent 60%)" }} />
         </div>
 
-        {/* icon tile, lifted off the surface */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-500 ease-out group-hover:-translate-y-[58%] group-hover:scale-[1.06]">
-          <span className="absolute inset-0 translate-y-5 scale-90 rounded-[26px] bg-black/50 blur-xl" aria-hidden="true" />
-          {service.platform ? (
-            <PlatformLogo platform={service.platform} decorative className="relative h-[84px] w-[84px] rounded-[26px] shadow-2xl ring-1 ring-white/25" />
-          ) : (
-            <span className="relative flex h-[84px] w-[84px] items-center justify-center rounded-[26px] border border-white/25 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_20px_40px_-10px_rgba(0,0,0,.6)] backdrop-blur-md">
-              <ServiceIcon name={service.icon} size={36} />
-            </span>
-          )}
-        </div>
+        <Object3D name={objectFor(service)} className={cx("absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2", large ? "h-[236px]" : "h-[206px]")} />
 
         {/* chips */}
         <span className="absolute start-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md">

@@ -1,10 +1,10 @@
 "use client";
 
-import { Package } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { OrderRow } from "@/components/account/order-row";
 import { Empty } from "@/components/account/empty";
+import { Object3D } from "@/components/site/object";
 import { ButtonLink } from "@/components/ui/button";
 
 export default function Orders() {
@@ -20,7 +20,7 @@ export default function Orders() {
       </div>
       <div className="mt-8 flex flex-col gap-3">
         {orders.length === 0 ? (
-          <Empty title={t("acc.empty")} body={t("acc.emptyD")} cta={t("acc.browse")} href="/services" icon={<Package size={28} />} />
+          <Empty title={t("acc.empty")} body={t("acc.emptyD")} cta={t("acc.browse")} href="/services" icon={<Object3D name="parcel" mode="once" className="-ms-4 w-[190px]" />} />
         ) : (
           orders.map((o) => <OrderRow key={o.id} order={o} />)
         )}

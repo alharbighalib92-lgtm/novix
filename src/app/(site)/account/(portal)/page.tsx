@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Package, WalletCards } from "lucide-react";
+import { WalletCards } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { OrderRow } from "@/components/account/order-row";
 import { Empty } from "@/components/account/empty";
+import { Object3D } from "@/components/site/object";
 import { ButtonLink } from "@/components/ui/button";
 
 export default function AccountHome() {
@@ -52,7 +53,7 @@ export default function AccountHome() {
       <h2 className="mt-12 text-[20px] font-semibold">{t("acc.recent")}</h2>
       <div className="mt-5 flex flex-col gap-3">
         {orders.length === 0 ? (
-          <Empty title={t("acc.empty")} body={t("acc.emptyD")} cta={t("acc.browse")} href="/services" icon={<Package size={28} />} />
+          <Empty title={t("acc.empty")} body={t("acc.emptyD")} cta={t("acc.browse")} href="/services" icon={<Object3D name="parcel" mode="once" className="-ms-4 w-[190px]" />} />
         ) : (
           orders.slice(0, 4).map((o) => <OrderRow key={o.id} order={o} />)
         )}

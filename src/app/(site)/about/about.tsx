@@ -1,9 +1,12 @@
 "use client";
 
 import { Art } from "@/components/three";
+import { Object3D, type ObjectName } from "@/components/site/object";
 import { ButtonLink } from "@/components/ui/button";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
+
+const VALUES: ObjectName[] = ["clear", "craft", "aim", "twin"];
 
 export function About() {
   const { t } = useT();
@@ -28,9 +31,12 @@ export function About() {
         <h2 className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("about.values")}</h2>
         <div className="mt-12 grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line sm:grid-cols-2">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="bg-paper p-8 md:p-10">
-              <h3 className="text-[21px] font-semibold">{t(`about.v${n}` as DictKey)}</h3>
-              <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-graphite">{t(`about.v${n}d` as DictKey)}</p>
+            <div key={n} data-turn className="flex flex-col-reverse gap-2 bg-paper p-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-6 lg:pe-4 lg:ps-10">
+              <div>
+                <h3 className="text-[21px] font-semibold">{t(`about.v${n}` as DictKey)}</h3>
+                <p className="mt-3 max-w-sm text-[16px] leading-relaxed text-graphite">{t(`about.v${n}d` as DictKey)}</p>
+              </div>
+              <Object3D name={VALUES[n - 1]} className="-ms-6 w-[220px] shrink-0 lg:ms-0 lg:w-[260px]" />
             </div>
           ))}
         </div>

@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { AuthForm } from "@/components/account/auth-form";
-import { Mark } from "@/components/site/logo";
+import { Object3D } from "@/components/site/object";
 import { useT } from "@/lib/use-t";
 
 export function Login() {
@@ -13,8 +13,8 @@ export function Login() {
   return (
     <section className="wrap grid gap-12 py-16 md:py-24 lg:grid-cols-12">
       <div className="lg:col-span-5">
-        <Mark className="h-14 w-14 text-ink" />
-        <h1 className="display mt-8 text-[clamp(36px,4.6vw,60px)] font-semibold">{t("auth.welcome")}</h1>
+        <Object3D name="lock" mode="once" className="-ms-8 w-[180px] lg:w-[320px]" />
+        <h1 className="display mt-2 text-[clamp(36px,4.6vw,60px)] font-semibold">{t("auth.welcome")}</h1>
         <p className="mt-4 max-w-sm text-lg text-graphite">{t("auth.welcomeD")}</p>
       </div>
       <div className="lg:col-span-6 lg:col-start-7">

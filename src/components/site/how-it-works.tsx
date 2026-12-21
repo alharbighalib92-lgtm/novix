@@ -7,6 +7,7 @@ import { RevealWords, Reveal } from "../motion/reveal";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
 import { cx } from "@/lib/format";
+import { Sequence } from "./object";
 
 const STEPS = [1, 2, 3, 4] as const;
 
@@ -25,14 +26,18 @@ export function HowItWorks() {
   return (
     <section className="bg-lav" aria-labelledby="how-h">
       <div className="wrap py-24 md:py-32">
-        <div className="max-w-2xl">
+        <div className="grid items-center gap-8 lg:grid-cols-12">
+        <div className="max-w-2xl lg:col-span-7">
           <RevealWords id="how-h" text={t("home.how.title")} className="display text-[clamp(36px,5vw,64px)] font-semibold" />
           <Reveal delay={0.2}>
             <p className="mt-5 text-lg leading-relaxed text-ink/70">{t("home.how.lead")}</p>
           </Reveal>
         </div>
+        {/* loose blocks lock into the X as the section scrolls by */}
+        <Sequence name="build" frames={48} size={[720, 720]} mode="follow" className="mx-auto w-full max-w-[340px] lg:col-span-5 lg:-my-16 lg:max-w-[480px]" />
+        </div>
 
-        <div ref={ref} className="relative mt-16">
+        <div ref={ref} className="relative mt-10 lg:mt-16">
           {/* track: horizontal on desktop, vertical on mobile */}
           <div className="absolute inset-x-0 top-[27px] hidden h-0.5 bg-lav-2 lg:block" aria-hidden="true">
             <motion.div

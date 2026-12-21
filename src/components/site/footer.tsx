@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "./logo";
+import { Sequence } from "./object";
 import { useT } from "@/lib/use-t";
 import { useStore } from "@/lib/store";
 
@@ -36,7 +37,10 @@ export function Footer() {
             <FooterLink href="/checkout">{t("nav.start")}</FooterLink>
           </FooterCol>
         </div>
-        <div className="mt-16 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
+        <div data-turn className="mt-16 md:mt-24">
+          <Sequence name="word" frames={24} size={[1600, 420]} mode="follow" className="h-auto w-full" />
+        </div>
+        <div className="mt-10 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
           <div className="flex gap-6">
             <Link href="/terms" className="hover:text-paper">{t("footer.terms")}</Link>

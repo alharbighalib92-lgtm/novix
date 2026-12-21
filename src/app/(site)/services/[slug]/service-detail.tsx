@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
+import { Sequence, objectFor } from "@/components/site/object";
 import { ServiceCard } from "@/components/site/service-card";
 import { ServiceIcon } from "@/components/ui/icon";
 import Image from "next/image";
@@ -38,7 +39,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
           <span className="rotate-180 inline-flex"><ArrowIcon size={16} /></span>
           {t("services.back")}
         </Link>
-        <div className="mt-10 grid gap-12 lg:grid-cols-12">
+        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 text-sm text-violet">
               {svc.platform ? <PlatformLogo platform={svc.platform} decorative className="h-6 w-6 rounded-md ring-1 ring-line" /> : <ServiceIcon name={svc.icon} size={18} />}
@@ -48,10 +49,16 @@ export function ServiceDetail({ slug }: { slug: string }) {
             <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
           </div>
-          <div className="lg:col-span-5 lg:pt-16">
+          {/* the service itself, to pick up and turn */}
+          <div data-turn className="relative isolate flex items-center justify-center overflow-hidden rounded-[36px] bg-black lg:col-span-5">
+            <span aria-hidden="true" className="absolute -end-24 -top-24 -z-10 h-80 w-80 rounded-full bg-violet opacity-70 blur-[90px]" />
+            <span aria-hidden="true" className="absolute -bottom-28 -start-20 -z-10 h-80 w-80 rounded-full bg-violet-deep opacity-60 blur-[100px]" />
+            <Sequence key={svc.id} name={objectFor(svc)} size={[720, 720]} className="h-auto w-full max-w-[520px]" />
+          </div>
+          <div className="lg:col-span-12">
             <div className="rounded-[var(--radius-card)] bg-lav p-8">
               <h2 className="text-sm text-ink/60">{t("services.included")}</h2>
-              <ul className="mt-5 flex flex-col gap-4">
+              <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {svc.highlights[locale].map((h) => (
                   <li key={h} className="flex items-start gap-3 text-[16px] font-medium">
                     <Check size={20} className="mt-px shrink-0 text-violet" strokeWidth={2} />
