@@ -19,7 +19,8 @@ export function computeTotals(packagePrice: number, addons: Addon[], coupon: Cou
     discount = coupon.kind === "percent" ? (subtotal * coupon.value) / 100 : coupon.value;
     discount = Math.min(discount, subtotal);
   }
-  const taxable = subtotal - discount;
-  const vat = r2(taxable * VAT_RATE);
-  return { subtotal: r2(subtotal), discount: r2(discount), vat, total: r2(taxable + vat) };
+  // Prices already include VAT: the total is what the customer sees, and the VAT is the share inside it.
+  const total = r2(subtotal - discount);
+  const vat = r2(total - total / (1 + VAT_RATE));
+  return { subtotal: r2(subtotal), discount: r2(discount), vat, total };
 }
