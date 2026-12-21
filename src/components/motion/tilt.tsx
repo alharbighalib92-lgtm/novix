@@ -15,14 +15,13 @@ export function Tilt({ children, className, max = 7 }: { children: React.ReactNo
   const glareY = useTransform(sy, [0, 1], ["0%", "100%"]);
   const glare = useTransform([glareX, glareY], ([gx, gy]) => `radial-gradient(420px circle at ${gx} ${gy}, rgba(255,255,255,0.35), transparent 60%)`);
 
-  if (reduce) return <div className={className}>{children}</div>;
-
   return (
     <div className={className} style={{ perspective: 1200 }}>
       <motion.div
         className="relative h-full w-full"
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         onPointerMove={(e) => {
+          if (reduce) return;
           const r = e.currentTarget.getBoundingClientRect();
           x.set((e.clientX - r.left) / r.width);
           y.set((e.clientY - r.top) / r.height);
