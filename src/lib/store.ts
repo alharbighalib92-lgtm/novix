@@ -22,6 +22,7 @@ import type {
   User,
   Wallet,
   WalletTxKind,
+  ShortItem,
 } from "./types";
 
 export type { PinError, PlaceOrderInput } from "@/server/actions";
@@ -45,6 +46,7 @@ interface State {
   notices: Notice[];
   inquiries: Inquiry[];
   wallets: Wallet[];
+  shorts: ShortItem[];
   projects: Project[];
   pay: PayConfig;
 }
@@ -80,7 +82,10 @@ interface Actions {
   setPaymentStatus: (paymentId: string, status: PaymentStatus) => Promise<void>;
   /** Pays an order from the wallet; returns why it couldn't, or null when it's paid. */
   payWithWallet: (orderId: string) => Promise<"paid" | "funds" | "notfound" | null>;
-  adjustWallet: (w: { userId: string; amount: number; kind: WalletTxKind; note?: string }) => Promise<void>;
+  adjustWallet: (w: { userId: string; amount: number; kind: WalletTxKind; note?: string; orderId?: string }) => Promise<void>;
+  saveShort: (s: Parameters<typeof api.saveShort>[0]) => Promise<void>;
+  arrangeShorts: (ids: string[], hidden?: { id: string; hidden: boolean }) => Promise<void>;
+  removeShort: (id: string) => Promise<void>;
 
   sendNotice: (n: { userId: string | null; title: L; body: L }) => Promise<void>;
   deleteNotice: (id: string) => Promise<void>;
@@ -102,6 +107,7 @@ const fromSnapshot = (s: Snapshot) => ({
   notices: s.notices,
   inquiries: s.inquiries,
   wallets: s.wallets ?? [],
+  shorts: s.shorts ?? [],
   pay: s.pay,
 });
 
@@ -125,6 +131,7 @@ export const useStore = create<State & Actions>()(
         notices: [],
         inquiries: [],
         wallets: [],
+        shorts: [],
         projects: seedProjects,
         pay: { online: false },
 
@@ -202,6 +209,9 @@ export const useStore = create<State & Actions>()(
           return null;
         },
         adjustWallet: run(api.adjustWallet),
+        saveShort: run(api.saveShort),
+        arrangeShorts: run(api.arrangeShorts),
+        removeShort: run(api.removeShort),
 
         sendNotice: run(api.sendNotice),
         deleteNotice: run(api.removeNotice),

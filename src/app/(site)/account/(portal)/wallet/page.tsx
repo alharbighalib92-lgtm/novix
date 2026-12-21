@@ -16,6 +16,7 @@ const KIND_ICON: Record<WalletTxKind, typeof ArrowDownLeft> = {
   topup: ArrowDownLeft,
   refund: RotateCcw,
   bonus: Gift,
+  cashback: Sparkles,
   payment: ArrowUpRight,
   adjust: SlidersHorizontal,
 };

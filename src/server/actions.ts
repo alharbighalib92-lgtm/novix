@@ -25,9 +25,11 @@ import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailTest, mailWelcome } from "./order-mail";
 import { deleteBlobs, dropOrderFiles, type StoredFile } from "./files";
+import { dropChunks, listShorts } from "./shorts";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
 import type {
+  ShortItem,
   Addon,
   Coupon,
   FileRef,
@@ -112,7 +114,8 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     listDocs<Coupon>(q, "coupon"),
   ]);
   const pay = { online: tapConfig().enabled };
-  const base = { services, addons: addons.reverse(), pay };
+  const shorts = await listShorts(me?.role === "admin");
+  const base = { services, addons: addons.reverse(), pay, shorts };
 
   if (!me) {
     return {
@@ -518,10 +521,10 @@ export async function payWithWallet(orderId: string): Promise<{ snapshot: Snapsh
   return { snapshot: await getSnapshot() };
 }
 
-const ADMIN_KINDS: WalletTxKind[] = ["topup", "refund", "bonus", "adjust"];
+const ADMIN_KINDS: WalletTxKind[] = ["topup", "refund", "bonus", "cashback", "adjust"];
 
 /** Dashboard: credits a customer's wallet (top-up by transfer, refund, gift) or corrects it. */
-export async function adjustWallet(input: { userId: string; amount: number; kind: WalletTxKind; note?: string }): Promise<Snapshot> {
+export async function adjustWallet(input: { userId: string; amount: number; kind: WalletTxKind; note?: string; orderId?: string }): Promise<Snapshot> {
   await requireAdmin();
   await ensureSchema();
   const userId = str(input.userId, 60, true);
@@ -530,6 +533,7 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
   if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1_000_000) throw new Error("Invalid amount");
   if (input.kind !== "adjust" && amount < 0) throw new Error("Invalid amount");
   const note = opt(input.note, 200);
+  const orderId = opt(input.orderId, 40);
   const customer = await userById(userId);
   if (!customer) throw new Error("Not found");
   await tx(async (q) => {
@@ -537,17 +541,90 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
     const w = (await getDoc<Wallet>(q, "wallet", userId, true)) ?? emptyWallet(userId);
     const balance = round2(w.balance + amount);
     if (balance < 0) throw new Error("Insufficient balance");
-    const t: WalletTx = { id: id("wt-"), kind: input.kind, amount, note, at: now() };
+    if (orderId) {
+      const o = await getDoc<Order>(q, "order", orderId);
+      if (!o || o.userId !== userId) throw new Error("Not found");
+    }
+    const t: WalletTx = { id: id("wt-"), kind: input.kind, amount, note, orderId, at: now() };
     await putDoc(q, "wallet", userId, userId, { ...w, balance, txs: [t, ...w.txs].slice(0, 300) });
-    if (amount > 0) {
-      const n = notice(
-        userId,
-        { en: "Your wallet was credited", ar: "تمت إضافة رصيد إلى محفظتك" },
-        { en: `${amount} SAR was added to your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` },
-      );
-      await putDoc(q, "notice", n.id, userId, n);
+    const cb = input.kind === "cashback";
+    const n =
+      amount > 0
+        ? notice(
+            userId,
+            cb ? { en: "You got cashback", ar: "وصلك كاش باك 🎉" } : { en: "Your wallet was credited", ar: "تمت إضافة رصيد إلى محفظتك" },
+            cb
+              ? { en: `${amount} SAR cashback${orderId ? ` on ${orderId}` : ""} is in your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س كاش باك${orderId ? ` على الطلب ${orderId}` : ""} إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` }
+              : { en: `${amount} SAR was added to your NOVIX wallet. Your balance is now ${balance} SAR.`, ar: `أُضيف ${amount} ر.س إلى محفظة NOVIX. رصيدك الآن ${balance} ر.س.` },
+          )
+        : notice(
+            userId,
+            { en: "Your wallet balance changed", ar: "تم تعديل رصيد محفظتك" },
+            { en: `${-amount} SAR was deducted from your NOVIX wallet${note ? `: ${note}` : ""}. Your balance is now ${balance} SAR.`, ar: `خُصم ${-amount} ر.س من محفظة NOVIX${note ? `: ${note}` : ""}. رصيدك الآن ${balance} ر.س.` },
+          );
+    await putDoc(q, "notice", n.id, userId, n);
+  });
+  return getSnapshot();
+}
+
+/* ---------------- shorts ---------------- */
+
+const SHORT_HREF = /^(\/[^\s]*|https:\/\/[^\s]+)$/;
+
+/** Dashboard: creates or edits a video in the Shorts feed. Uploaded files arrive first through /api/shorts/upload. */
+export async function saveShort(input: Omit<ShortItem, "order" | "createdAt"> & { order?: number }): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  const sid = str(input.id, 40, true);
+  if (!/^[a-z0-9-]+$/.test(sid)) throw new Error("Invalid id");
+  const all = await listShorts(true);
+  const prev = all.find((x) => x.id === sid);
+  const href = str(input.href, 300) || "/checkout";
+  if (!SHORT_HREF.test(href)) throw new Error("Invalid link");
+  const src = str(input.src, 400, true);
+  const poster = str(input.poster, 400);
+  const ok = (u: string) => u.startsWith("/shorts/") || u.startsWith(`/api/shorts/${sid}/`) || /^https:\/\/\S+$/.test(u);
+  if (!ok(src) || (poster && !ok(poster))) throw new Error("Invalid source");
+  const item: ShortItem = {
+    id: sid,
+    title: { ar: str(input.title?.ar, 120), en: str(input.title?.en, 120) },
+    caption: { ar: str(input.caption?.ar, 400), en: str(input.caption?.en, 400) },
+    tags: (input.tags ?? []).map((x) => str(x, 40).replace(/^#/, "").trim()).filter(Boolean).slice(0, 8),
+    href,
+    src,
+    poster,
+    hidden: !!input.hidden,
+    order: prev?.order ?? (all.length ? Math.min(...all.map((x) => x.order)) - 1 : 0),
+    size: typeof input.size === "number" && input.size > 0 ? Math.min(Math.round(input.size), 60 * 1024 * 1024) : prev?.size,
+    createdAt: prev?.createdAt ?? now(),
+  };
+  if (!item.title.ar && !item.title.en) throw new Error("Title required");
+  await putDoc(db(), "short", sid, null, item);
+  return getSnapshot();
+}
+
+/** Dashboard: shows or hides a video, or moves it to a new place in the feed. */
+export async function arrangeShorts(ids: string[], hidden?: { id: string; hidden: boolean }): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  const all = await listShorts(true);
+  await tx(async (q) => {
+    for (const s of all) {
+      const i = ids.indexOf(s.id);
+      const order = i === -1 ? ids.length + s.order : i;
+      const h = hidden?.id === s.id ? hidden.hidden : s.hidden;
+      if (order !== s.order || h !== s.hidden) await putDoc(q, "short", s.id, null, { ...s, order, hidden: h });
     }
   });
+  return getSnapshot();
+}
+
+export async function removeShort(shortId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  const sid = str(shortId, 40, true);
+  await deleteDoc(db(), "short", sid);
+  await dropChunks(sid);
   return getSnapshot();
 }
 

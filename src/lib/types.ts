@@ -211,7 +211,7 @@ export interface PayConfig {
   online: boolean;
 }
 
-export type WalletTxKind = "topup" | "refund" | "bonus" | "payment" | "adjust";
+export type WalletTxKind = "topup" | "refund" | "bonus" | "cashback" | "payment" | "adjust";
 
 /** One movement on a wallet. Credits are positive, spending is negative. */
 export interface WalletTx {
@@ -245,5 +245,23 @@ export interface Snapshot {
   notices: Notice[];
   inquiries: Inquiry[];
   wallets: Wallet[];
+  shorts: ShortItem[];
   pay: PayConfig;
+}
+
+/** One video in the Shorts feed. Built-in ones live in /public/shorts; uploaded ones in the database. */
+export interface ShortItem {
+  id: string;
+  title: L;
+  caption: L;
+  tags: string[];
+  /** Where "Order this" takes the viewer. */
+  href: string;
+  src: string;
+  poster: string;
+  hidden: boolean;
+  order: number;
+  /** Bytes of an uploaded video; absent for built-in ones. */
+  size?: number;
+  createdAt: string;
 }

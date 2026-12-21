@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BarChart3, Bell, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Settings, Tag, Users, ExternalLink } from "lucide-react";
+import { BarChart3, Bell, Clapperboard, WalletCards, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Settings, Tag, Users, ExternalLink } from "lucide-react";
 import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
 import { PinForm } from "./pin-form";
@@ -24,6 +24,8 @@ const NAV: { href: string; key: AdminKey; icon: Icon; exact?: boolean }[] = [
   { href: "/admin9090/services", key: "services", icon: LayoutGrid },
   { href: "/admin9090/customers", key: "customers", icon: Users },
   { href: "/admin9090/payments", key: "payments", icon: CreditCard },
+  { href: "/admin9090/wallets", key: "wallets", icon: WalletCards },
+  { href: "/admin9090/shorts", key: "shorts", icon: Clapperboard },
   { href: "/admin9090/notifications", key: "notifications", icon: Bell },
   { href: "/admin9090/offers", key: "offers", icon: Tag },
   { href: "/admin9090/inquiries", key: "inquiries", icon: Inbox },

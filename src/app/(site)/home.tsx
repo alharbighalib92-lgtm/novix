@@ -10,7 +10,7 @@ import { CountUp } from "@/components/motion/count-up";
 import { Marquee } from "@/components/motion/marquee";
 import { HowItWorks } from "@/components/site/how-it-works";
 import { Journeys } from "@/components/site/journeys";
-import { Showreel } from "@/components/site/showreel";
+import { ShortsStage } from "@/components/site/shorts-stage";
 import { Art } from "@/components/three";
 import { StoreShowcase } from "@/components/site/store-showcase";
 import { ButtonLink } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function Home() {
         </dl>
       </section>
 
-      <Showreel />
+      <ShortsStage />
 
       {/* Services */}
       <section className="wrap py-24 md:py-32" aria-labelledby="svc-h">

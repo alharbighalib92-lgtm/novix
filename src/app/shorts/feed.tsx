@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BadgeCheck, ChevronDown, ChevronUp, Heart, Music2, Pause, Play, Share2, ShoppingBag, Volume2, VolumeX, X } from "lucide-react";
 import { Logo, Mark } from "@/components/site/logo";
-import { SHORTS, type Short } from "@/lib/shorts";
+import type { ShortItem as Short } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
@@ -176,15 +176,15 @@ function Slide({
     >
       {/* blurred backdrop for wide screens */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/shorts/${s.id}.jpg`} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl" />
+      <img src={s.poster || undefined} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl" />
       <div className="absolute inset-0 bg-black/40" />
 
       <div className="relative flex h-full w-full items-center justify-center gap-5 md:h-[calc(100dvh-40px)] md:w-auto">
         <div className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:rounded-[28px] md:shadow-[0_30px_80px_rgba(0,0,0,.6)] md:ring-1 md:ring-white/10">
           <video
             ref={video}
-            src={near ? `/shorts/${s.id}.mp4` : undefined}
-            poster={`/shorts/${s.id}.jpg`}
+            src={near ? s.src : undefined}
+            poster={s.poster || undefined}
             playsInline
             loop
             muted={muted}
@@ -266,7 +266,7 @@ function Slide({
   );
 }
 
-export function ShortsFeed() {
+export function ShortsFeed({ items: SHORTS }: { items: Short[] }) {
   const { t, p } = useT();
   const locale = useStore((s) => s.locale);
   const setLocale = useStore((s) => s.setLocale);
@@ -295,17 +295,17 @@ export function ShortsFeed() {
     const v = new URLSearchParams(window.location.search).get("v");
     const i = SHORTS.findIndex((s) => s.id === v);
     if (i > 0) box.current?.querySelector<HTMLElement>(`section[data-index="${i}"]`)?.scrollIntoView({ behavior: "instant" as ScrollBehavior });
-  }, []);
+  }, [SHORTS]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    url.searchParams.set("v", SHORTS[active].id);
+    if (SHORTS[active]) url.searchParams.set("v", SHORTS[active].id);
     window.history.replaceState(null, "", url);
-  }, [active]);
+  }, [active, SHORTS]);
 
   const go = useCallback((d: number) => {
     const i = Math.max(0, Math.min(SHORTS.length - 1, active + d));
     box.current?.querySelector<HTMLElement>(`section[data-index="${i}"]`)?.scrollIntoView({ behavior: "smooth" });
-  }, [active]);
+  }, [active, SHORTS.length]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
