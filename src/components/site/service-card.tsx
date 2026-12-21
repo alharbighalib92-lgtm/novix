@@ -58,7 +58,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
       className="svc group relative flex flex-col rounded-[30px] border border-line bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]"
     >
       {/* visual */}
-      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[236px]" : "h-[206px]")}>
+      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[264px]" : "h-[240px]")}>
         <div aria-hidden="true" className="absolute inset-0">
           <span className="absolute -start-10 -top-16 h-56 w-56 rounded-full opacity-80 blur-[60px] transition-transform duration-700 group-hover:translate-x-6 group-hover:translate-y-4" style={{ background: c1 }} />
           <span className="absolute -bottom-24 -end-10 h-60 w-60 rounded-full opacity-70 blur-[70px] transition-transform duration-700 group-hover:-translate-x-6" style={{ background: c2 }} />
@@ -69,17 +69,19 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
           <span className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.16), transparent 60%)" }} />
         </div>
 
-        <Object3D name={objectFor(service)} className={cx("absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2", large ? "h-[236px]" : "h-[206px]")} />
+        <Object3D name={objectFor(service)} className={cx("absolute bottom-[-14px] left-1/2 -translate-x-1/2", large ? "h-[244px]" : "h-[222px]")} />
 
         {/* chips */}
-        <span className="absolute start-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md">
-          <Layers size={13} /> {t("svc.pkgs").replace("{x}", String(service.packages.length))}
-        </span>
-        {!monthly && fastest > 0 && (
-          <span className="absolute bottom-3.5 start-3.5 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
-            <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest))}
+        <div className="absolute start-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pe-14">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md">
+            <Layers size={13} /> {t("svc.pkgs").replace("{x}", String(service.packages.length))}
           </span>
-        )}
+          {!monthly && fastest > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
+              <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest))}
+            </span>
+          )}
+        </div>
         <span className="absolute end-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-[background-color,color,transform] duration-300 group-hover:rotate-45 group-hover:bg-white group-hover:text-ink rtl:group-hover:-rotate-45">
           <ArrowIcon up size={16} />
         </span>
