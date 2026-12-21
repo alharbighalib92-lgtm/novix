@@ -66,7 +66,7 @@ export function Checkout() {
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
   const fallback: PaymentMethod = online ? "card" : "transfer";
-  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : fallback);
+  const sel: PaymentMethod = picked === "transfer" && online ? fallback : (picked ?? (canWallet ? "wallet" : fallback));
   const ready = sel === "wallet" ? canWallet : sel === "transfer" ? true : online;
   const method: PaymentMethod = sel;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
@@ -377,7 +377,7 @@ export function Checkout() {
                           },
                           { key: "card", title: t("co.card"), ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
                           { key: "applepay", title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
-                          { key: "transfer", title: t("co.transfer"), ready: true, note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{t("co.bank")}</p> },
+                          ...(online ? [] : [{ key: "transfer" as const, title: t("co.transfer"), ready: true, note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{t("co.bank")}</p> }]),
                         ]}
                       />
 
