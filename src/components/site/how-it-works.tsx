@@ -34,7 +34,7 @@ export function HowItWorks() {
           </Reveal>
         </div>
         {/* loose blocks lock into the X as the section scrolls by */}
-        <Sequence name="build" frames={48} size={[720, 720]} mode="follow" className="mx-auto w-full max-w-[340px] lg:col-span-5 lg:-my-16 lg:max-w-[480px]" />
+        <Sequence name="build" frames={48} size={[720, 720]} mode="follow" span={[0.08, 0.6]} className="mx-auto w-full max-w-[340px] lg:col-span-5 lg:-my-16 lg:max-w-[480px]" />
         </div>
 
         <div ref={ref} className="relative mt-10 lg:mt-16">

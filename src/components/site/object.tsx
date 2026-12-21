@@ -52,7 +52,7 @@ function passage(el: HTMLElement) {
  */
 type Mode = "follow" | "once" | "sway";
 
-function useTurn(ref: React.RefObject<HTMLElement | null>, mode: Mode, draw: (u: number) => void, on: boolean) {
+function useTurn(ref: React.RefObject<HTMLElement | null>, mode: Mode, draw: (u: number) => void, on: boolean, from = 0, to = 1) {
   const reduce = useReducedMotion();
   const paint = useRef(draw);
   useEffect(() => {
@@ -66,11 +66,12 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, mode: Mode, draw: (u:
       paint.current(mode === "once" ? 1 : 0.55);
       return;
     }
+    const follow = () => clamp((passage(el) - from) / (to - from));
     const host = el.closest<HTMLElement>("[data-turn]") ?? el;
     let raf = 0;
     let last = 0;
     let seen = false;
-    let u = mode === "once" ? 0 : mode === "follow" ? passage(el) : 0.5;
+    let u = mode === "once" ? 0 : mode === "follow" ? follow() : 0.5;
     let mouse: number | null = null;
     let drag: { x: number; u: number } | null = null;
     let phase = 0;
@@ -90,7 +91,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, mode: Mode, draw: (u:
       } else if (mouse !== null) {
         target = mouse;
         speed = drag ? 22 : 7;
-      } else if (mode === "follow") target = passage(el);
+      } else if (mode === "follow") target = follow();
       else {
         phase += dt * 0.7;
         target = 0.5 + 0.42 * Math.sin(phase);
@@ -153,7 +154,7 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, mode: Mode, draw: (u:
       host.removeEventListener("pointerup", up);
       host.removeEventListener("pointercancel", up);
     };
-  }, [ref, mode, on, reduce]);
+  }, [ref, mode, on, reduce, from, to]);
 }
 
 /** True once the element has come near the screen. */
@@ -210,7 +211,7 @@ export function Object3D({ name, mode = "follow", className }: { name: ObjectNam
 }
 
 /** Large piece, one picture per frame, painted on a canvas. */
-export function Sequence({ name, frames = FRAMES, size, mode = "sway", className }: { name: ObjectName | "build" | "word"; frames?: number; size: [number, number]; mode?: Mode; className?: string }) {
+export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0, 1], className }: { name: ObjectName | "build" | "word"; frames?: number; size: [number, number]; mode?: Mode; /** the stretch of its trip up the screen that plays the frames */ span?: [number, number]; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const near = useNear(ref, "900px");
   const pics = useRef<(HTMLImageElement | undefined)[]>([]);
@@ -267,7 +268,7 @@ export function Sequence({ name, frames = FRAMES, size, mode = "sway", className
     };
   }, [near, name, frames]);
 
-  useTurn(ref, mode, show, ready);
+  useTurn(ref, mode, show, ready, span[0], span[1]);
 
   return (
     <canvas
