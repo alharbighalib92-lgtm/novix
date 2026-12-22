@@ -157,26 +157,55 @@ def shop(q):
     return lambda u: c.turn(-9 + 18 * u)
 
 
-def bell(q):
-    """Ring once, someone answers."""
-    studio(*q, sweep="#1b1822", sun=2.6, fill=0.10, az=-60, el=38)
-    area((-3.2, -1.5, 4.2), (0, 0, 0.5), 2.2, 2.6, 130, (1, 0.98, 0.95)); area((4.6, 0.6, 2.0), (0, 0, 0.6), 0.7, 3.4, 60, (0.72, 0.6, 1))
-    g = group((-0.55, -0.1, 0))
-    lathe(rounded([(0, 0), (0.86, 0), (0.88, 0.05), (0.84, 0.13), (0.30, 0.15), (0, 0.15)], 0.025), mat("lacquer", "#0a090c", 0.16, vary=0.05, scale=6), parent=g)
-    dome = [(0.79 * sin(rad(a)), 0.21 + 0.60 * cos(rad(a))) for a in range(0, 86, 3)]
-    lathe([(0, dome[0][1])] + dome[1:] + [(0.80, 0.215), (0.808, 0.195), (0.795, 0.18), (0.77, 0.19)], steel(), parent=g)
-    knob = group((0, 0, 0), parent=g)
-    lathe(rounded([(0.045, 0.80), (0.045, 0.92), (0.12, 0.935), (0.125, 0.97), (0.09, 1.0), (0, 1.005)], 0.012), steel(), parent=knob)
-    lathe(rounded([(0.10, 0.79), (0.10, 0.83), (0.05, 0.84)], 0.01), steel(), parent=g)
-    # tent card
-    t = group((1.05, 0.55, 0), (0, 0, -20))
-    m = mat("tent", img="tent.png", rough=0.85, grain=0.06)
-    grid(lambda u, v: ((u - 0.5) * 1.42, v * 0.26, v * 0.86), 1, 1, m, 0.014, (0, -0.26, 0), parent=t)
-    grid(lambda u, v: ((u - 0.5) * 1.42, 0.52 - v * 0.26, v * 0.86), 1, 1, paper("card", "#f6f4f0"), 0.014, (0, -0.26, 0), parent=t)
-    c = Camera((0.12, 0.1, 0.48), 9.0, 0, 17, 85, 5.6, (-0.4, -0.4, 0.5))
+def clock(loc, turn=0):
+    """A twin-bell alarm clock at two in the morning. Built lying down (face up), then stood on its feet."""
+    g = group((loc[0], loc[1], loc[2] + 0.80), (90, 0, turn))
+    r, body, ch = 0.62, mat("enamel", "#a58bff", 0.22, vary=0.04, scale=5), steel()
+    lathe(rounded([(0, -0.17), (r - 0.04, -0.17), (r + 0.05, -0.06), (r + 0.05, 0.10), (r + 0.01, 0.165), (r - 0.03, 0.165)], 0.03), body, parent=g)
+    lathe(rounded([(r - 0.065, 0.10), (r - 0.065, 0.185), (r - 0.018, 0.185), (r - 0.014, 0.14)], 0.014), ch, parent=g)
+    n = 96                                                                        # a round dial
+    me = bpy.data.meshes.new("dial"); me.from_pydata([(0.565 * cos(2 * pi * i / n), 0.565 * sin(2 * pi * i / n), 0.1065) for i in range(n)], [], [tuple(range(n))])
+    uv = me.uv_layers.new()
+    for l in me.loops: uv.data[l.index].uv = (0.5 + 0.497 * cos(2 * pi * l.vertex_index / n), 0.5 + 0.497 * sin(2 * pi * l.vertex_index / n))
+    add("dial", me, mat("dial", img="dial.png", rough=0.7), parent=g)
+    k = mat("hand", "#141218", 0.4)
+    for deg, L, w, z in ((60, 0.27, 0.042, 0.118), (0, 0.42, 0.030, 0.130)):     # 2:00
+        h = group((0, 0, z), (0, 0, -deg), g); box((w, L + 0.07, 0.008), k, (0, L / 2 - 0.035, 0), bevel=0.003, parent=h)
+    h = group((0, 0, 0.140), (0, 0, -205), g); box((0.010, 0.50, 0.005), mat("sec", "#5a1fe0", 0.4), (0, 0.16, 0), bevel=0.002, parent=h)
+    lathe(rounded([(0, 0.10), (0.034, 0.10), (0.034, 0.15), (0, 0.152)], 0.008), k, parent=g)
+    for sx in (-1, 1):
+        b = group((sx * 0.36, 0.60, 0), (-90, 0, 0), g)
+        b.rotation_euler = (rad(-90), 0, 0); t = group((0, 0, 0), (0, sx * 31, 0), b)
+        lathe([(0.27 * sin(rad(a)), 0.02 + 0.21 * cos(rad(a))) for a in range(0, 91, 3)] + [(0.262, 0.012)], ch, parent=t)
+        lathe([(0, -0.10), (0.024, -0.10), (0.024, 0.05), (0, 0.05)], ch, parent=t)
+        lathe(rounded([(0, 0.22), (0.032, 0.225), (0.032, 0.265), (0, 0.272)], 0.01), ch, parent=t)
+        f = group((sx * 0.34, -0.50, 0), (90, 0, 0), g); f2 = group((0, 0, 0), (0, sx * -24, 0), f)
+        lathe(rounded([(0, -0.02), (0.036, 0.0), (0.024, 0.20), (0.040, 0.265), (0, 0.285)], 0.012), ch, parent=f2)
+    hm = group((0, 0.62, 0), (-90, 0, 0), g)
+    lathe([(0, -0.02), (0.016, -0.02), (0.016, 0.21), (0, 0.21)], ch, parent=hm)
+    lathe(rounded([(0, 0.18), (0.065, 0.18), (0.065, 0.27), (0, 0.27)], 0.015), ch, parent=hm)
+    cu = bpy.data.curves.new("handle", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 0.021; cu.bevel_resolution = 6; cu.resolution_u = 24
+    sp = cu.splines.new("BEZIER"); sp.bezier_points.add(2)
+    for bp, co in zip(sp.bezier_points, ((-0.36, 0.86, 0), (0, 1.10, 0), (0.36, 0.86, 0))): bp.co = co; bp.handle_left_type = bp.handle_right_type = "AUTO"
+    add("handle", cu, ch, parent=g)
+    return g
+
+
+def night(q):
+    """Two in the morning: a customer writes, the assistant answers and takes the order."""
+    studio(*q, sweep="#4327b0", sun=2.3, fill=0.32, az=-56, el=34)
+    bpy.data.objects["sun"].data.color = (0.80, 0.84, 1.0)
+    area((-3.6, -1.6, 3.6), (-0.4, 0, 0.7), 2.4, 2.4, 95, (0.82, 0.86, 1)); area((4.2, 1.6, 2.4), (0, 0, 0.6), 1.2, 2.6, 170, (1, 0.72, 0.46))
+    clock((-0.72, 0.28, 0), 10)
+    ph = standing_phone("chat0.png", (0.56, -0.18, 0), -12, 12, e=1.05)
+    ph.scale = (1.16,) * 3
+    # the light of the screen on the table
+    area((0.52, -0.52, 0.75), (0.30, -1.6, 0), 0.6, 1.3, 3.2, (0.90, 0.86, 1))
+    tex = next(n for n in bpy.data.materials["scrchat0.png"].node_tree.nodes if n.type == "TEX_IMAGE")
+    pics = [bpy.data.images.load(os.path.join(TEX, f"chat{i}.png"), check_existing=True) for i in range(6)]
+    c = Camera((-0.08, 0.0, 0.90), 8.6, 0, 11, 85, 9, (0.2, -0.2, 0.9))
     def anim(u):
-        k = ease(u, 0.38, 0.5) - ease(u, 0.52, 0.66)
-        knob.location.z = -0.055 * k
+        tex.image = pics[0 if u < 0.12 else 1 if u < 0.24 else 2 if u < 0.58 else 3 if u < 0.70 else 4 if u < 0.80 else 5]
         c.turn(-10 + 20 * u)
     return anim
 
@@ -394,7 +423,7 @@ def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
 
 
 PRODUCTS = {
-    "website-development": web, "ecommerce-development": shop, "ai-solutions": bell, "ai-automation": dominoes,
+    "website-development": web, "ecommerce-development": shop, "ai-assistant": night, "ai-automation": dominoes,
     "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw,
     "salla": pair(oud, "salla.png", "#d9d2c6", scale=1.15), "zid": pair(coffee, "zid.png", "#c7b6f5", x=-0.66), "shopify": pair(candle, "shopify.png", "#dfe0d8", x=-0.64, scale=1.12, tilt=19),
 }

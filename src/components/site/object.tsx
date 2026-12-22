@@ -20,13 +20,13 @@ const FRAMES = COLS * ROWS;
 
 export type ObjectName = "clear" | "craft" | "aim" | "twin" | "lock" | "parcel" | "lost";
 export type ProductName =
-  | "website-development" | "ecommerce-development" | "ai-solutions" | "ai-automation" | "ui-ux-design" | "brand-identity"
+  | "website-development" | "ecommerce-development" | "ai-assistant" | "ai-automation" | "ui-ux-design" | "brand-identity"
   | "landing-pages" | "website-maintenance";
 
 const BY_ICON: Record<IconName, ProductName> = {
   globe: "website-development",
   cart: "ecommerce-development",
-  sparkles: "ai-solutions",
+  sparkles: "ai-assistant",
   workflow: "ai-automation",
   layout: "ui-ux-design",
   pen: "brand-identity",
