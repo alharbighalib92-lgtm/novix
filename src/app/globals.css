@@ -251,3 +251,25 @@ html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-w
 .pbadge-still::after { display: none; }
 @keyframes pbadge-shine { 0% { left: -60%; } 28%, 100% { left: 130%; } }
 @media (prefers-reduced-motion: reduce) { .pbadge::after { display: none; } }
+
+/* ---------- Home banners ---------- */
+.ban-glow {
+  background:
+    radial-gradient(55% 70% at 72% 55%, var(--glow) 0%, transparent 70%),
+    radial-gradient(40% 50% at 10% 100%, rgb(255 255 255 / 0.18) 0%, transparent 70%);
+  transition: background 0.7s;
+}
+html[dir="rtl"] .ban-glow {
+  background:
+    radial-gradient(55% 70% at 28% 55%, var(--glow) 0%, transparent 70%),
+    radial-gradient(40% 50% at 90% 100%, rgb(255 255 255 / 0.18) 0%, transparent 70%);
+}
+.ban-grid {
+  background-image: radial-gradient(currentColor 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: rgb(107 44 245 / 0.35);
+  mask-image: radial-gradient(70% 80% at 50% 50%, #000 30%, transparent 80%);
+}
+.ban-fill { width: 0; animation-name: ban-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes ban-fill { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ban-fill { animation: none; width: 100%; } }

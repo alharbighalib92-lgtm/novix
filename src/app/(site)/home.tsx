@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Hero } from "@/components/site/hero";
+import { Banners } from "@/components/site/banners";
 import { ServiceCard } from "@/components/site/service-card";
 import { ProjectStage } from "@/components/site/project-stage";
 import { ProjectVisual } from "@/components/site/mockups";
@@ -32,6 +33,8 @@ export function Home() {
   return (
     <>
       <Hero />
+
+      <Banners />
 
       {/* Facts strip */}
       <section className="border-y border-line">
