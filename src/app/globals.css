@@ -230,3 +230,24 @@ html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-w
 /* ---------- Receipt with a torn bottom edge ---------- */
 .receipt { --tooth: 9px; border-radius: 18px 18px 0 0; -webkit-mask: radial-gradient(var(--tooth) at 50% 100%, #0000 97%, #000) 50% / calc(var(--tooth) * 2) 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%; }
 @media (prefers-reduced-motion: reduce) { .slide-label, .slide-arrows, .slide button, .slide-dots i { animation: none !important; } }
+
+/* ---------- Product badge: the owner's label, a sticker cut out of the card ---------- */
+.pbadge {
+  position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  height: 34px; padding-inline: 8px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 600; line-height: 1; white-space: nowrap;
+  box-shadow: 0 0 0 4px var(--color-paper), 0 14px 26px -12px rgb(76 20 208 / .75);
+}
+.pbadge-icon { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 999px; }
+.pbadge[data-look="violet"] { color: #fff; background: linear-gradient(135deg, #8c55ff 0%, #6b2cf5 45%, #4c14d0 100%); }
+.pbadge[data-look="violet"] .pbadge-icon { background: rgb(255 255 255 / .2); }
+.pbadge[data-look="ink"] { color: #fff; background: linear-gradient(135deg, #2a2633 0%, #000 70%); box-shadow: 0 0 0 4px var(--color-paper), 0 14px 26px -12px rgb(0 0 0 / .7); }
+.pbadge[data-look="ink"] .pbadge-icon { color: #fff; background: var(--color-violet); }
+.pbadge[data-look="light"] { color: var(--color-violet-deep); background: linear-gradient(135deg, #fff 0%, var(--color-lav) 60%, var(--color-lav-2) 100%); box-shadow: 0 0 0 4px var(--color-paper), inset 0 0 0 1px rgb(107 44 245 / .22), 0 14px 26px -14px rgb(76 20 208 / .5); }
+.pbadge[data-look="light"] .pbadge-icon { color: #fff; background: var(--color-violet); }
+/* a thin highlight on top, and a light that passes over every few seconds */
+.pbadge::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(to bottom, rgb(255 255 255 / .28), transparent 55%); opacity: .6; }
+.pbadge::after { content: ""; position: absolute; inset: -40% auto -40% -60%; width: 40%; z-index: 1; pointer-events: none; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); animation: pbadge-shine 4.2s 1s ease-in-out infinite; }
+.pbadge[data-look="light"]::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .95), transparent); }
+.pbadge-still::after { display: none; }
+@keyframes pbadge-shine { 0% { left: -60%; } 28%, 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .pbadge::after { display: none; } }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Pencil, Plus, Trash2, Star } from "lucide-react";
+import { Crown, Eye, EyeOff, Flame, Pencil, Plus, Sparkles, Star, Trash2, X, Zap } from "lucide-react";
 import { useStore, uid } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
@@ -10,7 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Drawer, Confirm } from "@/components/ui/drawer";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ServiceIcon, ICON_NAMES } from "@/components/ui/icon";
-import type { Addon, Package, Service, ServiceCategory } from "@/lib/types";
+import type { Addon, BadgeIcon, BadgeLook, Package, ProductBadge as PBadge, Service, ServiceCategory } from "@/lib/types";
+import { ProductBadge } from "@/components/site/product-badge";
+import { ProductShot, productFor } from "@/components/site/object";
+import { StoreArt } from "@/components/site/store-art";
 import type { DictKey } from "@/lib/i18n";
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -60,7 +63,7 @@ export default function AdminServices() {
           <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-[26px] glass p-5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lav text-violet"><ServiceIcon name={s.icon} size={20} /></span>
             <div className="min-w-[200px] flex-1">
-              <p className="font-semibold">{p(s.name)}</p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold">{p(s.name)}{s.badge && <ProductBadge badge={s.badge} still className="!h-7 !text-[12px]" />}</p>
               <p className="text-[13px] text-graphite">{t(`cat.${s.category}` as DictKey)} · /services/{s.slug}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -170,6 +173,8 @@ function ServiceEditor({ initial, onClose, onSave }: { initial: Service; onClose
         </fieldset>
       </div>
 
+      <BadgeEditor service={s} onChange={(badge) => setS({ ...s, badge })} />
+
       <div className="mt-10 flex items-center justify-between">
         <h3 className="text-[17px] font-semibold">{a("packages")}</h3>
         <Button size="sm" variant="outline" onClick={() => setS({ ...s, packages: [...s.packages, blankPackage()] })}><Plus size={15} />{a("addPackage")}</Button>
@@ -209,5 +214,105 @@ function PackageEditor({ pkg, onChange, onDelete, onPopular }: { pkg: Package; o
         <button type="button" onClick={onDelete} className="inline-flex items-center gap-1.5 text-[13.5px] text-graphite hover:text-bad"><Trash2 size={15} />{a("delete")}</button>
       </div>
     </div>
+  );
+}
+
+const IDEAS: PBadge["text"][] = [
+  { ar: "الأكثر مبيعاً", en: "Best seller" },
+  { ar: "جديد", en: "New" },
+  { ar: "عرض خاص", en: "Special offer" },
+  { ar: "الأفضل قيمة", en: "Best value" },
+  { ar: "الأسرع تسليماً", en: "Fastest delivery" },
+];
+const LOOKS: { id: BadgeLook; key: "lookViolet" | "lookInk" | "lookLight"; swatch: string }[] = [
+  { id: "violet", key: "lookViolet", swatch: "linear-gradient(135deg,#8c55ff,#4c14d0)" },
+  { id: "ink", key: "lookInk", swatch: "linear-gradient(135deg,#2a2633,#000)" },
+  { id: "light", key: "lookLight", swatch: "linear-gradient(135deg,#fff,#e3d8ff)" },
+];
+const ICONS: { id: BadgeIcon; Icon: typeof Flame | null; name: PBadge["text"] }[] = [
+  { id: "flame", Icon: Flame, name: { ar: "شعلة", en: "Flame" } },
+  { id: "star", Icon: Star, name: { ar: "نجمة", en: "Star" } },
+  { id: "crown", Icon: Crown, name: { ar: "تاج", en: "Crown" } },
+  { id: "bolt", Icon: Zap, name: { ar: "برق", en: "Bolt" } },
+  { id: "sparkle", Icon: Sparkles, name: { ar: "لمعة", en: "Sparkle" } },
+  { id: "none", Icon: null, name: { ar: "بدون أيقونة", en: "No icon" } },
+];
+
+/** Dashboard: the owner writes the product's badge and sees it on a small copy of the card. */
+function BadgeEditor({ service, onChange }: { service: Service; onChange: (b: PBadge | undefined) => void }) {
+  const { a, p, locale } = useT();
+  const b: PBadge = service.badge ?? { text: { ar: "", en: "" }, look: "violet", icon: "flame" };
+  const set = (patch: Partial<PBadge>) => {
+    const next = { ...b, ...patch };
+    onChange(next.text.ar.trim() || next.text.en.trim() ? next : { ...next, text: { ar: "", en: "" } });
+  };
+  const has = !!(b.text.ar.trim() || b.text.en.trim());
+  const pick = "flex h-10 items-center gap-2 rounded-full border px-3.5 text-[13.5px] transition-colors";
+  return (
+    <section className="mt-10 rounded-[26px] border border-line p-5 sm:p-6" aria-labelledby="badge-h">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id="badge-h" className="text-[17px] font-semibold">{a("badge")}</h3>
+          <p className="mt-1 max-w-md text-[14px] leading-relaxed text-graphite">{a("badgeLead")}</p>
+        </div>
+        {has && <button type="button" onClick={() => onChange(undefined)} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13.5px] text-graphite hover:bg-mist hover:text-bad"><X size={15} />{a("badgeRemove")}</button>}
+      </div>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_250px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={a("badgeAr")}>{(id) => <Input id={id} dir="rtl" maxLength={28} placeholder="الأكثر مبيعاً" value={b.text.ar} onChange={(e) => set({ text: { ...b.text, ar: e.target.value } })} />}</Field>
+            <Field label={a("badgeEn")}>{(id) => <Input id={id} maxLength={28} placeholder="Best seller" value={b.text.en} onChange={(e) => set({ text: { ...b.text, en: e.target.value } })} />}</Field>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">{a("badgeIdeas")}</p>
+            <div className="flex flex-wrap gap-2">
+              {IDEAS.map((x) => {
+                const on = b.text.ar === x.ar && b.text.en === x.en;
+                return <button key={x.en} type="button" aria-pressed={on} onClick={() => set({ text: x })} className={`${pick} ${on ? "border-violet bg-lav text-violet-deep" : "border-line hover:border-ink"}`}>{p(x)}</button>;
+              })}
+            </div>
+          </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">{a("badgeLook")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {LOOKS.map((l) => (
+                <button key={l.id} type="button" aria-pressed={b.look === l.id} onClick={() => set({ look: l.id })} className={`${pick} ${b.look === l.id ? "border-violet bg-lav text-violet-deep" : "border-line hover:border-ink"}`}>
+                  <span className="h-5 w-5 rounded-full ring-1 ring-ink/10" style={{ background: l.swatch }} />{a(l.key)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">{a("badgeIcon")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ICONS.map(({ id, Icon, name }) => (
+                <button key={id} type="button" aria-pressed={b.icon === id} aria-label={p(name)} title={p(name)} onClick={() => set({ icon: id })}
+                  className={`flex h-10 min-w-10 items-center justify-center rounded-full border px-2.5 text-[13px] ${b.icon === id ? "border-violet bg-violet text-paper" : "border-line hover:border-ink"}`}>
+                  {Icon ? <Icon size={17} /> : a("iconNone")}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        {/* a small copy of the product card */}
+        <div>
+          <p className="mb-2 text-sm font-medium">{a("badgePreview")}</p>
+          <div className="rounded-[24px] border border-line bg-paper p-1.5" aria-hidden="true">
+            <div className="relative h-[130px] overflow-hidden rounded-[19px] bg-mist">
+              {service.platform ? <StoreArt platform={service.platform} /> : <ProductShot name={productFor(service)} still sizes="250px" />}
+            </div>
+            <div className="relative z-10 -mt-[17px] flex min-h-[34px] justify-end px-3">
+              {has ? <ProductBadge badge={b} /> : null}
+            </div>
+            <div className="px-3 pb-3 pt-1.5">
+              <p className="truncate text-[15px] font-semibold">{p(service.name) || (locale === "ar" ? "اسم المنتج" : "Product name")}</p>
+              <p className="mt-0.5 truncate text-[12.5px] text-graphite">{p(service.tagline)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -25,6 +25,15 @@ export interface Package {
   popular?: boolean;
 }
 
+/** A label the owner writes in the dashboard, shown on the product card. */
+export type BadgeLook = "violet" | "ink" | "light";
+export type BadgeIcon = "flame" | "star" | "crown" | "bolt" | "sparkle" | "none";
+export interface ProductBadge {
+  text: L;
+  look: BadgeLook;
+  icon: BadgeIcon;
+}
+
 export interface Service {
   id: string;
   slug: string;
@@ -37,6 +46,7 @@ export interface Service {
   description: L;
   highlights: LL;
   packages: Package[];
+  badge?: ProductBadge;
   active: boolean;
   sort: number;
 }

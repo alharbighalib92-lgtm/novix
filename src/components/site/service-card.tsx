@@ -9,6 +9,7 @@ import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
 import { OrderButton } from "./order-button";
+import { ProductBadge, badgeText } from "./product-badge";
 import { StoreArt } from "./store-art";
 
 export function minPrice(s: Service) {
@@ -16,7 +17,8 @@ export function minPrice(s: Service) {
 }
 
 export function ServiceCard({ service, large = false, as: H = "h3" }: { service: Service; large?: boolean; as?: "h2" | "h3" }) {
-  const { t, p, m } = useT();
+  const { t, p, m, locale } = useT();
+  const badged = !!service.badge && !!badgeText(service.badge, locale);
   const box = useRef<HTMLElement>(null);
   const monthly = service.slug === "website-maintenance";
   const fastest = service.packages.length ? Math.min(...service.packages.map((k) => k.deliveryDays)) : 0;
@@ -52,7 +54,10 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
       data-turn
       onPointerMove={move}
       onPointerLeave={leave}
-      className="svc group relative flex flex-col rounded-[30px] border border-line bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]"
+      className={cx(
+        "svc group relative flex flex-col rounded-[30px] border bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]",
+        badged ? "border-violet/30 shadow-[0_30px_70px_-45px_rgba(76,20,208,.5)]" : "border-line",
+      )}
     >
       {/* visual */}
       <div className={cx("relative overflow-hidden rounded-[24px] bg-mist", large ? "h-[264px]" : "h-[240px]")}>
@@ -78,8 +83,15 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
         </span>
       </div>
 
+      {/* the owner's badge sits on the picture's lower edge, on the side away from the delivery chip */}
+      {badged && (
+        <div className="relative z-10 -mt-[17px] flex justify-end px-4">
+          <ProductBadge badge={service.badge!} className="max-w-[78%]" />
+        </div>
+      )}
+
       {/* body */}
-      <div className="flex flex-1 flex-col px-4 pb-3 pt-5">
+      <div className={cx("flex flex-1 flex-col px-4 pb-3", badged ? "pt-2" : "pt-5")}>
         <H className={cx("font-semibold tracking-tight", large ? "text-[24px]" : "text-[20px]")}>
           {/* the whole card opens the service; the order button sits above this link */}
           <Link href={`/services/${service.slug}`} className="after:absolute after:inset-0 after:rounded-[30px] after:content-[''] focus-visible:outline-none">
