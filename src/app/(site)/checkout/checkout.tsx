@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -42,13 +42,17 @@ export function Checkout() {
   const initSvc = services.find((s) => s.slug === q.get("service"));
   const [serviceId, setServiceId] = useState(initSvc?.id ?? services[0]?.id);
   const svc = services.find((s) => s.id === serviceId) ?? services[0];
-  const [packageId, setPackageId] = useState(
-    initSvc?.packages.find((k) => k.id === q.get("package"))?.id ??
-      (initSvc ?? services[0])?.packages.find((k) => k.popular)?.id ??
-      (initSvc ?? services[0])?.packages[0]?.id,
-  );
-  const pkg = svc?.packages.find((k) => k.id === packageId) ?? svc?.packages[0];
-  const [step, setStep] = useState(initSvc && q.get("package") ? 1 : 0);
+  // No package is chosen for the customer: one picked on the service page comes in the link, otherwise they choose it here.
+  const [packageId, setPackageId] = useState(initSvc?.packages.find((k) => k.id === q.get("package"))?.id);
+  const pkg = svc?.packages.find((k) => k.id === packageId);
+  const [step, setStep] = useState(initSvc && pkg ? 1 : 0);
+  const [needPkg, setNeedPkg] = useState(false);
+  const packagesRef = useRef<HTMLFieldSetElement>(null);
+  // Coming from a service's "Order now", the service is already chosen: show its packages.
+  useEffect(() => {
+    if (initSvc && !packageId) packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [dir, setDir] = useState(1);
   const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "both" });
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
@@ -134,7 +138,7 @@ export function Checkout() {
     }
   };
 
-  if (!svc || !pkg) return null;
+  if (!svc) return null;
 
   if (done) {
     return (
@@ -237,7 +241,7 @@ export function Checkout() {
                             checked={s.id === svc.id}
                             onChange={() => {
                               setServiceId(s.id);
-                              setPackageId(s.packages.find((k) => k.popular)?.id ?? s.packages[0]?.id);
+                              setPackageId(undefined);
                             }}
                           />
                           <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", s.id === svc.id ? "bg-violet text-paper" : "bg-mist text-ink")}>
@@ -248,16 +252,16 @@ export function Checkout() {
                       ))}
                     </div>
                   </fieldset>
-                  <fieldset>
+                  <fieldset ref={packagesRef} className="scroll-mt-24" aria-describedby={needPkg ? "need-pkg" : undefined}>
                     <legend className="text-[20px] font-semibold">{t("co.pickPackage")}</legend>
                     <div className="mt-5 grid gap-3 md:grid-cols-3">
                       {svc.packages.map((k) => (
-                        <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg.id} onChange={() => setPackageId(k.id)} />
+                        <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg?.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
+                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setNeedPkg(false); }} />
                           <span className="flex items-center justify-between">
                             <span className="font-semibold">{p(k.name)}</span>
-                            <span className={cx("flex h-5 w-5 items-center justify-center rounded-full border", k.id === pkg.id ? "border-violet bg-violet text-paper" : "border-line")}>
-                              {k.id === pkg.id && <Check size={12} strokeWidth={3} />}
+                            <span className={cx("flex h-5 w-5 items-center justify-center rounded-full border", k.id === pkg?.id ? "border-violet bg-violet text-paper" : "border-line")}>
+                              {k.id === pkg?.id && <Check size={12} strokeWidth={3} />}
                             </span>
                           </span>
                           <span className="display num mt-4 text-[24px] font-medium">{m(k.price)}</span>
@@ -274,7 +278,10 @@ export function Checkout() {
                       ))}
                     </div>
                   </fieldset>
-                  <div><Button size="lg" onClick={() => go(1)}>{t("co.continue")} <ArrowIcon /></Button></div>
+                  <div>
+                    <Button size="lg" onClick={() => (pkg ? go(1) : (setNeedPkg(true), packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })))}>{t("co.continue")} <ArrowIcon /></Button>
+                    <p id="need-pkg" role="alert" className="mt-3 text-[14.5px] text-bad empty:hidden">{needPkg && !pkg ? t("co.err.package") : ""}</p>
+                  </div>
                 </div>
               )}
 
@@ -340,7 +347,7 @@ export function Checkout() {
                 </div>
               )}
 
-              {step === 3 && (
+              {step === 3 && pkg && (
                 <div className="flex flex-col gap-8">
                   {!hydrated ? null : !user ? (
                     <div className="rounded-[var(--radius-card)] border border-line p-8">
@@ -436,11 +443,11 @@ export function Checkout() {
               )}
               <div>
                 <p className="font-medium leading-snug">{p(svc.name)}</p>
-                <p className="mt-0.5 text-sm text-paper/60">{p(pkg.name)}</p>
+                <p className="mt-0.5 text-sm text-paper/60">{pkg ? p(pkg.name) : t("co.pickPackage")}</p>
               </div>
             </div>
             <dl className="mt-6 flex flex-col gap-3 border-t border-paper/10 pt-5 text-[14.5px]">
-              <Row label={p(pkg.name)} value={m(pkg.price)} />
+              {pkg && <Row label={p(pkg.name)} value={m(pkg.price)} />}
               {chosenAddons.map((a) => <Row key={a.id} label={p(a.name)} value={`+${m(a.price)}`} muted />)}
               {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={`−${m(totals.discount)}`} accent />}
               <Row label={t("co.vat")} value={m(totals.vat)} muted />
@@ -449,7 +456,7 @@ export function Checkout() {
               <span className="text-paper/70">{t("co.total")}</span>
               <span className="display num text-[28px] font-medium">{m(totals.total)}</span>
             </div>
-            {!monthly && (
+            {!monthly && pkg && (
               <p className="mt-2 text-[13px] text-paper/50">
                 {t("co.delivery")}: <span className="num">{Math.max(days, 1)}</span> {t("services.days")}
               </p>

@@ -20,7 +20,6 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
   const box = useRef<HTMLElement>(null);
   const monthly = service.slug === "website-maintenance";
   const fastest = service.packages.length ? Math.min(...service.packages.map((k) => k.deliveryDays)) : 0;
-  const pick = service.packages.find((k) => k.popular) ?? service.packages[0];
 
   const fast = !monthly && fastest > 0 && (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
@@ -95,9 +94,9 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
             <span className="display num text-[26px] font-semibold">{m(minPrice(service))}</span>
             {monthly && <span className="text-[13px] text-graphite"> / {t("services.monthly")}</span>}
           </p>
-          {pick && (
+          {service.packages.length > 0 && (
             <OrderButton
-              href={`/checkout?service=${service.slug}&package=${pick.id}`}
+              href={`/checkout?service=${service.slug}`}
               label={t("svc.order")}
               done={t("svc.added")}
               className="relative z-10 h-12 shrink-0 px-5 text-[14.5px]"
