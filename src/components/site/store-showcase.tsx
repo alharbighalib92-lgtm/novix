@@ -103,7 +103,7 @@ export function StoreShowcase() {
     >
       {/* background: the active store */}
       <div className="absolute inset-0 -z-10">
-        <Image key={current.id} src={PRODUCT_ART[current.key]} alt="" fill sizes="100vw" className="object-cover object-[50%_35%]" priority={false} />
+        <Image key={current.id} src={PRODUCT_ART[current.key].wide} alt="" fill sizes="100vw" className="object-cover object-[100%_50%] md:object-[0%_50%] md:rtl:object-[100%_50%]" priority={false} />
       </div>
 
       {/* the card that opens into the next background */}
@@ -118,14 +118,17 @@ export function StoreShowcase() {
             setFly(null);
           }}
         >
-          <Image src={PRODUCT_ART[byId(fly.id).key]} alt="" fill sizes="100vw" className="object-cover object-[50%_35%]" />
+          <Image src={PRODUCT_ART[byId(fly.id).key].wide} alt="" fill sizes="100vw" className="object-cover object-[100%_50%] md:object-[0%_50%] md:rtl:object-[100%_50%]" />
+          <motion.span className="absolute inset-0" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+            <Image src={PRODUCT_ART[byId(fly.id).key].card} alt="" fill sizes="200px" className="object-cover object-[16%_50%]" />
+          </motion.span>
         </motion.div>
       )}
 
       {/* shade sits above the growing card too, so brightness never jumps */}
       <div className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-b from-black/30 via-transparent to-black/75 md:from-black/10" />
       <div className="pointer-events-none absolute inset-0 z-[1] bg-black/35 md:hidden" />
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-r from-black/85 via-black/45 to-transparent rtl:bg-linear-to-l" />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-r from-black/80 from-10% via-black/35 via-40% to-transparent to-60% rtl:bg-linear-to-l" />
 
       {/* autoplay progress */}
       <div className="absolute inset-x-0 top-0 z-10 h-[3px] bg-paper/10" aria-hidden="true">
@@ -203,7 +206,7 @@ export function StoreShowcase() {
                   aria-label={t("prod.show").replace("{x}", p(it.svc.name))}
                   className="group relative block h-[190px] w-[132px] overflow-hidden rounded-[18px] text-start shadow-[0_30px_50px_-20px_rgba(0,0,0,.7)] ring-1 ring-paper/15 transition-transform duration-500 hover:-translate-y-2 md:h-[300px] md:w-[200px]"
                 >
-                  <Image src={PRODUCT_ART[it.key]} alt="" fill sizes="200px" className="object-cover object-[50%_35%] transition-transform duration-700 group-hover:scale-105" />
+                  <Image src={PRODUCT_ART[it.key].card} alt="" fill sizes="(min-width: 768px) 400px, 260px" className="object-cover object-[16%_50%] transition-transform duration-700 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute inset-x-3.5 bottom-3.5 md:inset-x-4 md:bottom-4">
                     <span className="mb-2 block h-0.5 w-5" style={{ background: ACCENT[it.key] }} />

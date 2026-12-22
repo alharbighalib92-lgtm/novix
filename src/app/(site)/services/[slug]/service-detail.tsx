@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
-import { Sequence, objectFor } from "@/components/site/object";
+import { Sequence, productFor } from "@/components/site/object";
 import { ServiceCard } from "@/components/site/service-card";
 import { ServiceIcon } from "@/components/ui/icon";
-import Image from "next/image";
-import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
+import { PlatformLogo } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { useStore } from "@/lib/store";
@@ -49,11 +48,9 @@ export function ServiceDetail({ slug }: { slug: string }) {
             <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
           </div>
-          {/* the service itself, to pick up and turn */}
-          <div data-turn className="relative isolate flex items-center justify-center overflow-hidden rounded-[36px] bg-black lg:col-span-5">
-            <span aria-hidden="true" className="absolute -end-24 -top-24 -z-10 h-80 w-80 rounded-full bg-violet opacity-70 blur-[90px]" />
-            <span aria-hidden="true" className="absolute -bottom-28 -start-20 -z-10 h-80 w-80 rounded-full bg-violet-deep opacity-60 blur-[100px]" />
-            <Sequence key={svc.id} name={objectFor(svc)} size={[720, 720]} className="h-auto w-full max-w-[520px]" />
+          {/* the service itself; the mouse or the scroll moves it */}
+          <div data-turn className="self-start overflow-hidden rounded-[28px] bg-mist lg:col-span-5">
+            <Sequence key={svc.id} name={productFor(svc)} frames={16} size={[960, 768]} mode="follow" span={[0.1, 0.9]} className="h-auto w-full" />
           </div>
           <div className="lg:col-span-12">
             <div className="rounded-[var(--radius-card)] bg-lav p-8">
@@ -69,11 +66,6 @@ export function ServiceDetail({ slug }: { slug: string }) {
             </div>
           </div>
         </div>
-        {svc.platform && (
-          <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-[var(--radius-card)] bg-ink md:aspect-[21/9]">
-            <Image src={PRODUCT_ART[svc.platform]} alt="" fill sizes="(min-width: 1280px) 1200px, 100vw" className="object-cover object-[50%_32%]" />
-          </div>
-        )}
       </section>
 
       <section className="wrap pb-24" aria-labelledby="pk-h">

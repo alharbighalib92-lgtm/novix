@@ -1,0 +1,417 @@
+"""The eleven NOVIX product shots. Each function dresses the set and returns anim(u), u 0..1."""
+from studio import *
+
+
+# ---------------------------------------------------------------- things
+def phone(img, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), e=1.0):
+    """Screen up (+Z), top towards +Y. 7.2 x 15.4 cm."""
+    p = group(loc, rot, parent)
+    w, h = 0.72, 1.54
+    slab(w, h, 0.105, 0.08, mat("phonebody", "#3a3940", 0.3, 1.0), bevel=0.018, parent=p)
+    slab(w - 0.03, h - 0.03, 0.095, 0.004, gloss(), (0, 0, 0.0395), parent=p)
+    # screen with rounded corners
+    W, H, r = w - 0.056, h - 0.056, 0.082
+    pts = []
+    for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        pts += [(sx * (W / 2 - r) + r * cos(rad(a0 + 9 * i)), sy * (H / 2 - r) + r * sin(rad(a0 + 9 * i)), 0.0421) for i in range(11)]
+    me = bpy.data.meshes.new("scr"); me.from_pydata(pts, [], [tuple(range(len(pts)))])
+    uv = me.uv_layers.new()
+    for l in me.loops:
+        x, y, _ = pts[l.vertex_index]; uv.data[l.index].uv = (x / W + 0.5, y / H + 0.5)
+    add("scr", me, mat("scr" + img, img=img, rough=0.09, emit=e), parent=p)
+    slab(0.19, 0.052, 0.025, 0.002, gloss(), (0, h / 2 - 0.095, 0.0432), parent=p)
+    return p
+
+
+def standing_phone(img, loc, turn=0, lean=14, e=1.0):
+    """On its bottom edge, leaning back on a small block."""
+    g = group(loc, (0, 0, turn))
+    p = phone(img, g, (0, 0, 0), (90 - lean, 0, 0), e)
+    p.location = (0, 0.77 * sin(rad(lean)), 0.77 * cos(rad(lean)) + 0.04 * sin(rad(lean)))
+    box((0.5, 0.26, 0.5), mat("plinth", "#1a181f", 0.6), (0, 0.42, 0.25), parent=g)
+    return g
+
+
+def laptop(img, loc=(0, 0, 0), turn=0):
+    p = group(loc, (0, 0, turn))
+    al, key = alu(), mat("key", "#141317", 0.55)
+    slab(3.04, 2.14, 0.12, 0.10, al, (0, -1.07, 0.065), bevel=0.022, parent=p)
+    slab(2.72, 1.02, 0.05, 0.004, mat("well", "#0a0a0c", 0.7), (0, -0.66, 0.1145), parent=p)
+    me = None
+    for r in range(6):
+        for c in range(14):
+            if r == 5 and 3 < c < 9:
+                if c == 4: slab(0.93, 0.15, 0.02, 0.022, key, (-1.23 + 6.0 * 0.1893, -1.095, 0.122), bevel=0.004, parent=p)
+                continue
+            o = slab(0.163, 0.15, 0.02, 0.022, key, bevel=0.004, parent=p) if me is None else add("k", me, parent=p)
+            me = o.data
+            o.location = (-1.23 + c * 0.1893, -0.22 - r * 0.175, 0.122)
+    slab(1.16, 0.72, 0.03, 0.003, mat("pad", "#b4b4bb", 0.3, 1.0), (0, -1.68, 0.1155), parent=p)
+    lid = group((0, 0.02, 0.10), parent=p)
+    slab(3.04, 2.05, 0.12, 0.045, al, (0, 1.03, 0), bevel=0.018, parent=lid)
+    slab(2.98, 1.99, 0.10, 0.003, gloss(), (0, 1.03, 0.0225), parent=lid)
+    face(2.86, 1.7875, mat("lap" + img, img=img, rough=0.12, emit=1.0), (0, 1.065, 0.0246), parent=lid)
+    # lid lies open flat behind the hinge at 0; angle tips it up towards the viewer
+    def open_(deg): lid.rotation_euler = (rad(180 - deg), 0, 0)
+    return p, open_
+
+
+def oud(loc, turn=0):
+    """50 ml bottle: heavy glass, amber oil, black cap."""
+    g = group(loc, (0, 0, turn))
+    box((0.66, 0.34, 0.96), glass("flask", "#fdfaf6"), (0, 0, 0.48), bevel=0.05, parent=g, seg=6)
+    box((0.60, 0.28, 0.70), glass("oil", "#a85410", 1.36), (0, 0, 0.43), bevel=0.05, parent=g, seg=5)
+    lathe(rounded([(0, 0.96), (0.125, 0.96), (0.125, 1.03), (0, 1.03)], 0.01), mat("brass", "#c9a566", 0.22, 1.0), parent=g)
+    box((0.30, 0.25, 0.34), black(), (0, 0, 1.20), bevel=0.012, parent=g)
+    box((0.36, 0.006, 0.36), mat("oudl", img=None, color="#f4f1ec", rough=0.8), (0, -0.1735, 0.45), bevel=0, parent=g)
+    face(0.36, 0.36, mat("oudt", img="oud.png", rough=0.8, grain=0.05), (0, -0.1768, 0.45), (90, 0, 0), g)
+    return g
+
+
+def oud_dark(loc, turn=0):
+    """On a dark set the oil needs a reflector card behind it, or it goes black."""
+    g = oud(loc, turn)
+    face(0.56, 0.66, mat("card2", "#ffffff", 0.9, Emission_Color=(1, 1, 1, 1), Emission_Strength=0.55), (0, 0.19, 0.44), (90, 0, 0), g)
+    return g
+
+
+def coffee(loc, turn=0):
+    """250 g flat-bottom bag, folded and closed with a tin tie."""
+    g = group(loc, (0, 0, turn))
+    W, D, H = 0.86, 0.52, 1.62
+    rng = np.random.default_rng(5)
+    ks = [(rng.uniform(2, 9), rng.uniform(1.5, 7), rng.uniform(0, 6.3), rng.uniform(0.3, 1)) for _ in range(16)]
+    crease = lambda a, z: sum(k * sin(p * a + q * z * 1.4 + r) for p, q, r, k in ks) / 16
+    def body(u, v, out=0.0):
+        z = v * H
+        t = ease(z, 0.75, H * 0.94)
+        d = D * (1 - t) + 0.035 * t
+        w = W * (1 + 0.05 * t)
+        a = u * 2 * pi - pi / 2
+        n = 7
+        ca, sa = cos(a), sin(a)
+        x = w / 2 * math.copysign(abs(ca) ** (2 / n), ca)
+        y = d / 2 * math.copysign(abs(sa) ** (2 / n), sa)
+        side = max(0, abs(x) / (w / 2) - 0.93) / 0.07
+        x -= math.copysign(1, x) * side * t * (1 - t) * 4 * 0.10 * max(0, 1 - abs(y) / (d / 2))   # gusset
+        bulge = 0.03 * sin(pi * min(1, z / 1.0)) * (1 - side)
+        cr = 0.022 * crease(a, z) * (0.35 + t)
+        y += math.copysign(1, y) * (bulge + cr + out)
+        return (x, y, z)
+    kraft = mat("bag", "#17151b", 0.62, grain=0.25, scale=26, vary=0.08)
+    grid(body, 240, 120, kraft, parent=g)
+    # label follows the front of the bag
+    lw, z0, z1 = 0.60, 0.22, 0.94
+    def label(u, v):
+        x, z = (u - 0.5) * lw, z0 + v * (z1 - z0)
+        lo, hi = -0.25, 0.25
+        for _ in range(22):
+            mid = (lo + hi) / 2
+            if body(mid % 1, z / H)[0] < x: lo = mid
+            else: hi = mid
+        b = body(mid % 1, z / H, 0.004)
+        return b
+    grid(label, 40, 40, mat("coffeel", img="coffee.png", rough=0.8, grain=0.06), parent=g)
+    # folded top
+    f = group((0, -0.03, H - 0.03), (8, 0, 0), g)
+    box((W * 1.05, 0.075, 0.2), kraft, (0, 0, 0), bevel=0.02, parent=f)
+    box((W * 1.16, 0.09, 0.055), mat("tie", "#d9d3c6", 0.6), (0, 0, 0.0), bevel=0.01, parent=f)
+    return g
+
+
+def candle(loc, turn=0):
+    g = group(loc, (0, 0, turn))
+    lathe(rounded([(0, 0), (0.41, 0), (0.42, 0.92), (0.385, 0.92), (0.38, 0.72), (0, 0.72)], 0.018), mat("clay", "#1b1a1f", 0.55, grain=0.35, scale=40, vary=0.12), parent=g)
+    lathe([(0, 0.735), (0.05, 0.733), (0.2, 0.745), (0.34, 0.748), (0.3795, 0.76)], mat("wax", "#f8e4c6", 0.42, Subsurface_Weight=0.6, Subsurface_Scale=0.12), parent=g)
+    lathe([(0.0, 0.73), (0.013, 0.73), (0.012, 0.86), (0, 0.865)], mat("wick", "#15110e", 0.9), parent=g)
+    fl = lathe([(0, 0)] + [(0.032 * sin(pi * k / 14) ** 0.8 * (1 - k / 22), 0.19 * k / 14) for k in range(1, 14)] + [(0, 0.19)], mat("flame", "#ffb45a", Emission_Color=(1, 0.48, 0.14, 1), Emission_Strength=9.0), (0, 0, 0.835), parent=g)
+    fl.visible_shadow = False
+    l = bpy.data.lights.new("fl", "POINT"); l.energy = 2.2; l.color = (1, 0.55, 0.22); l.shadow_soft_size = 0.05; add("fl", l, None, (0.012, 0, 0.98), parent=g)
+    # paper label wrapped round the jar
+    A = rad(82)
+    grid(lambda u, v: (0.4215 * sin((u - 0.5) * A), -0.4215 * cos((u - 0.5) * A), 0.28 + 0.283 * v), 48, 2, mat("candlel", img="candle.png", rough=0.85, grain=0.05), parent=g)
+    return g
+
+
+# ---------------------------------------------------------------- shots
+def web(q):
+    """A site we built, on a real desk."""
+    studio(*q, sweep="#dcd9e3", sun=2.6, fill=0.5, az=-58, el=40)
+    p, open_ = laptop(os.path.join(PUBLIC, "work/waqqad/desktop.jpg"), (0, 0.55, 0), 16)
+    phone(os.path.join(PUBLIC, "work/waqqad/mobile.jpg"), None, (2.2, -1.25, 0.04), (0, 0, -14), 0.95)
+    c = Camera((0.36, -0.1, 0.74), 12.9, 2, 23, 85, 5.6, (0, 0.2, 0.8))
+    def anim(u):
+        open_(74 + 36 * ease(u, 0, 0.55)); c.turn(-7 + 14 * u)
+    return anim
+
+
+def shop(q, sweep="#6b3ae2", cam=None):
+    """The order, packed, and the store it came from."""
+    studio(*q, sweep=sweep, sun=3.2, fill=0.5, az=-50, el=44)
+    k = mat("kraft", "#b08d66", 0.86, grain=0.30, scale=26, stretch=(1, 1, 7), vary=0.05)
+    b = group((-0.52, 0.30, 0), (0, 0, -20))
+    W, D, H = 2.1, 1.5, 1.12
+    box((W, D, H), k, (0, 0, H / 2), bevel=0.016, parent=b)
+    box((W + 0.004, 0.006, 0.02), mat("gap", "#4a3320", 0.9), (0, 0, H - 0.001), bevel=0, parent=b)
+    t = mat("tape", img="tape.png", rough=0.22, grain=0.05, scale=12)
+    face(W, 0.21, t, (0, 0, H + 0.004), parent=b)
+    face(0.34, 0.21, mat("tape2", "#5a1fe0", 0.22), (-W / 2 - 0.004, 0, H - 0.17), (90, 0, -90), b).rotation_euler = (rad(90), rad(90), rad(-90))
+    face(0.9, 0.617, mat("label", img="label.png", rough=0.55, grain=0.04), (-0.40, -D / 2 - 0.004, 0.55), (90, 0, 0), b)
+    face(0.34, 0.21, mat("tape2"), (W / 2 + 0.004, 0, H - 0.17), (0, 0, 0), b).rotation_euler = (rad(90), rad(90), rad(90))
+    # the store beside it
+    standing_phone("store.png", (1.42, -0.15, 0), -12, 14)
+    c = cam() if cam else Camera((0.16, -0.05, 0.60), 10.6, 2, 21, 85, 8, (0.2, -0.5, 0.6))
+    return lambda u: c.turn(-9 + 18 * u)
+
+
+def bell(q):
+    """Ring once, someone answers."""
+    studio(*q, sweep="#1b1822", sun=2.6, fill=0.10, az=-60, el=38)
+    area((-3.2, -1.5, 4.2), (0, 0, 0.5), 2.2, 2.6, 130, (1, 0.98, 0.95)); area((4.6, 0.6, 2.0), (0, 0, 0.6), 0.7, 3.4, 60, (0.72, 0.6, 1))
+    g = group((-0.55, -0.1, 0))
+    lathe(rounded([(0, 0), (0.86, 0), (0.88, 0.05), (0.84, 0.13), (0.30, 0.15), (0, 0.15)], 0.025), mat("lacquer", "#0a090c", 0.16, vary=0.05, scale=6), parent=g)
+    dome = [(0.79 * sin(rad(a)), 0.21 + 0.60 * cos(rad(a))) for a in range(0, 86, 3)]
+    lathe([(0, dome[0][1])] + dome[1:] + [(0.80, 0.215), (0.808, 0.195), (0.795, 0.18), (0.77, 0.19)], steel(), parent=g)
+    knob = group((0, 0, 0), parent=g)
+    lathe(rounded([(0.045, 0.80), (0.045, 0.92), (0.12, 0.935), (0.125, 0.97), (0.09, 1.0), (0, 1.005)], 0.012), steel(), parent=knob)
+    lathe(rounded([(0.10, 0.79), (0.10, 0.83), (0.05, 0.84)], 0.01), steel(), parent=g)
+    # tent card
+    t = group((1.05, 0.55, 0), (0, 0, -20))
+    m = mat("tent", img="tent.png", rough=0.85, grain=0.06)
+    grid(lambda u, v: ((u - 0.5) * 1.42, v * 0.26, v * 0.86), 1, 1, m, 0.014, (0, -0.26, 0), parent=t)
+    grid(lambda u, v: ((u - 0.5) * 1.42, 0.52 - v * 0.26, v * 0.86), 1, 1, paper("card", "#f6f4f0"), 0.014, (0, -0.26, 0), parent=t)
+    c = Camera((0.12, 0.1, 0.48), 9.0, 0, 17, 85, 5.6, (-0.4, -0.4, 0.5))
+    def anim(u):
+        k = ease(u, 0.38, 0.5) - ease(u, 0.52, 0.66)
+        knob.location.z = -0.055 * k
+        c.turn(-10 + 20 * u)
+    return anim
+
+
+def dominoes(q):
+    """One push, and the rest happens by itself."""
+    studio(*q, sweep="#e3e0e8", sun=3.2, fill=0.5, az=-64, el=36)
+    N, h, w, d, s = 22, 0.96, 0.48, 0.15, 0.40
+    ivory, pip = mat("ivory", "#f7f5f1", 0.24, vary=0.05, scale=5), mat("pip", "#17151b", 0.35)
+    vio = mat("domv", "#5a1fe0", 0.24, vary=0.05, scale=5)
+    # a gentle S across the table
+    path, hd = [], []
+    x, y = -3.1, 1.75
+    for i in range(N):
+        a = rad(-14 - 30 * sin(pi * i / (N - 1) * 1.55 + 0.35))
+        path.append((x, y)); hd.append(a); x += s * cos(a); y += s * sin(a)
+    faces = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
+    rng, tiles, dot = random.Random(4), [], None
+    for i in range(N):
+        g = group((*path[i], 0), (0, 0, math.degrees(hd[i])))
+        t = group((0, 0, 0), parent=g)                       # turns about its front bottom edge
+        body = vio if i == 13 else ivory
+        box((d, w, h), body, (-d / 2, 0, h / 2), bevel=0.028, parent=t, seg=4)
+        pm = ivory if i == 13 else pip
+        for side in (0, 1):
+            fx = 0.0008 if side == 0 else -d - 0.0008
+            box((0.002, w * 0.78, 0.012), pm, (fx, 0, h / 2), bevel=0, parent=t)
+            for half in (0, 1):
+                for px, pz in faces[rng.randint(1, 6)]:
+                    if dot is None: dot = lathe([(0, 0.002), (0.036, 0.002), (0.040, 0)], pip, parent=t, n=28); o = dot
+                    else: o = add("pip", dot.data.copy() if pm is not pip else dot.data, None, parent=t)
+                    if pm is not pip: o.data.materials[0] = pm
+                    o.location = (fx, px * 0.125, h * (0.26 + 0.48 * half) + pz * 0.125); o.rotation_euler = (0, rad(90 if side == 0 else -90), 0)
+        tiles.append(t)
+    hit = math.asin((s - d) / h)
+    c = Camera((-0.15, 0.25, 0.36), 10.6, 26, 24, 85, 5.6, (0.5, 0.1, 0.5))
+    def anim(u):
+        wave = 4.0 + 12.5 * u
+        head = int(wave)
+        ang = [0.0] * N
+        ang[head] = hit * (wave - head) ** 1.6
+        for i in range(head - 1, -1, -1):                    # each one rests on the back of the next
+            b = ang[i + 1]
+            ang[i] = min(rad(86), b + math.asin(max(-1, min(1, (s * cos(b) - d) / h))))
+        for t, a in zip(tiles, ang): t.rotation_euler = (0, a, 0)
+        c.turn(-4 + 8 * u)
+    return anim
+
+
+def wire(q):
+    """Screens on paper first."""
+    studio(*q, sweep="#cfc6ee", sun=3.0, fill=0.55, az=-48, el=40)
+    face(4.6, 3.45, mat("matt", img="mat.png", rough=0.6, grain=0.12, scale=120), (0.1, 0.25, 0.022), (0, 0, 9))
+    slab(4.7, 3.55, 0.08, 0.02, mat("matedge", "#1c1436", 0.6), (0.1, 0.25, 0.010), (0, 0, 9))
+    sheets = []
+    for i, (x, y, a, n) in enumerate(((-1.22, 0.42, 13, "wf2"), (0.06, 0.12, 1, "wf1"), (1.32, 0.40, -9, "wf3"))):
+        g = group((x, y, 0.03 + i * 0.03), (0, 0, a))
+        curl = lambda u, v, i=i: ((u - 0.5) * 1.12, (v - 0.5) * 2.16, 0.004 + 0.16 * max(0, u * 0.55 + v * 0.75 - 0.86) ** 2 * (1 + 0.4 * i) + 0.05 * max(0, 0.22 - v) ** 2 * 8)
+        grid(curl, 24, 40, mat(n, img=n + ".png", rough=0.9, grain=0.10, scale=70), 0.004, parent=g)
+        sheets.append((g, x))
+    # pencil: hexagonal, sharpened, with a dark tip
+    p = group((0.98, -0.95, 0.085), (0, 0, 28))
+    def hexa(r0, x0, r1, x1, m):
+        vs = [(x, r * cos(pi / 3 * i), r * sin(pi / 3 * i)) for x, r in ((x0, r0), (x1, r1)) for i in range(6)]
+        me = bpy.data.meshes.new("hex"); me.from_pydata(vs, [], [(i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6)] + [tuple(range(6)), tuple(range(6, 12))])
+        o = add("hex", soft(me, 20), m, parent=p); b = o.modifiers.new("b", "BEVEL"); b.width = 0.006; b.segments = 3; return o
+    hexa(0.045, -0.62, 0.045, 1.0, mat("lacq", "#141218", 0.25))
+    lathe([(0.043, 0), (0.012, 0.19)], mat("cedar", "#d8ae7c", 0.75, grain=0.2, scale=30), (-0.62, 0, 0), (0, -90, 0), p)
+    lathe([(0.0125, 0.188), (0.002, 0.245), (0, 0.246)], mat("lead", "#26242b", 0.35), (-0.62, 0, 0), (0, -90, 0), p)
+    lathe(rounded([(0.0, 0), (0.046, 0), (0.046, 0.05), (0, 0.05)], 0.008), mat("dip", "#5a1fe0", 0.25), (0.99, 0, 0), (0, 90, 0), p)
+    p.location.z = 0.10 + 0.045
+    c = Camera((0.08, 0.02, 0.05), 11.6, 4, 52, 85, 8)
+    def anim(u):
+        k = 1 - ease(u, 0, 0.6)
+        for g, x in sheets: g.location.x = x * (1 - 0.35 * k)
+        c.turn(-7 + 14 * u)
+    return anim
+
+
+def cards(q):
+    """Thick stock, painted edges."""
+    studio(*q, sweep="#6b3ae2", sun=3.0, fill=0.5, az=-54, el=36)
+    w, h, t = 1.50, 0.90, 0.034
+    edge = mat("edge", "#8d5bff", 0.6); wh = paper("whc", "#f5f3f0")
+    dark = mat("cardw", img="cardw.png", rough=0.62, grain=0.10, scale=110); lite = mat("cardb", img="cardb.png", rough=0.85, grain=0.10, scale=110)
+    def one(img, loc, rot, em):
+        g = group(loc, rot)
+        box((w, h, t), em, bevel=0.002, parent=g, seg=1)
+        face(w - 0.002, h - 0.002, img, (0, 0, t / 2 + 0.0006), parent=g)
+        return g
+    rng = random.Random(3)
+    n = 15
+    for i in range(n):
+        one(dark, (-0.62 + rng.uniform(-0.012, 0.012), 0.45 + rng.uniform(-0.012, 0.012), t * (i + 0.5)), (0, 0, 20 + rng.uniform(-1.6, 1.6)), edge)
+    # one leaning on the stack, one flat in front
+    a = one(lite, (0.86, -0.34, 0), (0, 0, 0), mat("edge2", "#6b2cf5", 0.6))
+    a.rotation_euler = (rad(0), rad(0), rad(-13)); a.location = (0.78, -0.62, t / 2)
+    b = one(dark, (0, 0, 0), (0, 0, 0), edge)
+    B = Matrix.Translation((0.93, 0.62, 0)) @ Matrix.Rotation(rad(-12), 4, "Z") @ Matrix.Rotation(rad(66), 4, "X") @ Matrix.Translation((0, h / 2, t / 2))
+    b.matrix_world = B
+    s = group((0.93, 0.62, 0), (0, 0, -12)); box((0.7, 0.22, 0.34), mat("prop", "#4a17c4", 0.8), (0, 0.42, 0.17), parent=s)
+    c = Camera((0.16, 0.05, 0.28), 8.8, 0, 27, 85, 5.6, (0.1, 0.0, 0.3))
+    return lambda u: c.turn(-10 + 20 * u)
+
+
+def sheet(q):
+    """One page, top to bottom."""
+    studio(*q, sweep="#dad6e4", sun=3.0, fill=0.55, az=-50, el=42, wall=8.0)
+    W, L = 1.42, 5.2
+    # hangs from a clip, sweeps onto the table and rolls up at the end
+    P, x, y, a = [], 0.0, 0.0, 0.0
+    n = 260
+    for i in range(n + 1):
+        s = i / n * L
+        P.append((y, x))
+        if s < 1.75: a = rad(3)
+        elif s < 2.95: a = rad(3) + rad(87) * ease(s, 1.75, 2.95)
+        elif s < 4.35: a = rad(90)
+        else: a = rad(90) + rad(330) * ((s - 4.35) / (L - 4.35)) ** 1.15
+        y -= sin(a) * L / n; x -= cos(a) * L / n
+    top = -min(p[1] for p in P if p[0] > -2.6) + 0.012
+    g = group((0, 1.05, top), (0, 0, 0))
+    def f(u, v):
+        y, z = P[min(n, round((1 - v) * n))]
+        return ((u - 0.5) * W, y, z + 0.018 * sin(u * pi) * ease(1 - v, 0, 0.1) * (1 if z > -1.6 else 0))
+    grid(f, 12, n, mat("page", img="page.png", rough=0.78, grain=0.05, scale=70), 0.006, parent=g)
+    blk = mat("clipm", "#121015", 0.35, vary=0.06, scale=6)
+    for sx in (-0.42, 0.42):
+        k = group((sx, 0.0, -0.03), parent=g)
+        me = bpy.data.meshes.new("clip"); me.from_pydata([(x, y, z) for x in (-0.15, 0.15) for y, z in ((-0.016, -0.14), (-0.075, 0.09), (0.075, 0.09), (0.016, -0.14))], [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6)])
+        o = add("clip", me, blk, parent=k); so = o.modifiers.new("s", "SOLIDIFY"); so.thickness = 0.014; be = o.modifiers.new("b", "BEVEL"); be.width = 0.004; be.segments = 2
+        for sy in (-1, 1):
+            cu = bpy.data.curves.new("wire", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 0.009; cu.bevel_resolution = 6
+            sp = cu.splines.new("BEZIER"); pts = [(-0.06, sy * 0.075, 0.08), (-0.055, sy * 0.06, 0.24), (0, sy * 0.05, 0.31), (0.055, sy * 0.06, 0.24), (0.06, sy * 0.075, 0.08)]
+            sp.bezier_points.add(4)
+            for bp, co in zip(sp.bezier_points, pts): bp.co = co; bp.handle_left_type = bp.handle_right_type = "AUTO"
+            add("wire", cu, steel(), parent=k)
+    # the rail it hangs from
+    z = top + 0.21
+    lathe([(0, -2.6), (0.026, -2.6), (0.026, 2.6), (0, 2.6)], blk, (0, 1.05, z + 0.02), (0, 90, 0))
+    c = Camera((0.06, 0.0, 1.16), 12.0, 24, 14, 85, 11, (0, 0.8, 1.6))
+    return lambda u: c.turn(-9 + 18 * u, 0)
+
+
+def screw(q):
+    """Maintenance, down to the last screw. Its cross is our X."""
+    s = studio(*q, sweep="#6b3ae2", sun=2.8, fill=0.4, az=-58, el=40)
+    area((-3.5, 1.5, 4.5), (0, 0, 0), 3, 3, 170); area((4.5, -1.0, 2.2), (0, 0, 0.2), 0.8, 4, 70, (0.85, 0.8, 1))
+    pl = mat("anod", "#6b3ae2", 0.42, 0.0, grain=0.16, scale=70)
+    # plate with countersunk holes; everything is 10x life size, like a macro shot
+    plate = box((9, 7, 0.5), pl, (0.6, 0.6, 0.25), bevel=0.06)
+    spots = [(-0.25, -0.1), (2.75, 1.55), (-3.1, 1.75)]
+    def cut(o, tool):
+        m = o.modifiers.new("c", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = tool; m.solver = "EXACT"; tool.hide_render = True; tool.hide_viewport = False; tool.display_type = "WIRE"
+    for x, y in spots:
+        cut(plate, lathe([(0, -0.3), (0.42, -0.3), (0.42, 0.18), (0.90, 0.47), (0.90, 0.7), (0, 0.7)], None, (x, y, 0), n=96))
+    st = mat("screwm", "#cbcad0", 0.27, 1.0, vary=0.03, scale=3)
+    def one(x, y, a):
+        g = group((x, y, 0), (0, 0, a))
+        hd = lathe(rounded([(0, 0.16), (0.38, 0.16), (0.86, 0.455), (0.86, 0.485), (0.70, 0.55), (0.35, 0.592), (0, 0.60)], 0.02), st, parent=g, n=160, angle=40)
+        for k in (0, 90):                                   # tapered cross recess
+            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+            for v in bm.verts:
+                up = v.co.z > 0
+                v.co = Vector((v.co.x * (1.12 if up else 0.66), v.co.y * (0.235 if up else 0.15), 0.72 if up else 0.27))
+            bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs((e.verts[0].co - e.verts[1].co).z) > 0.1], offset=0.03, segments=3, affect="EDGES")
+            me = bpy.data.meshes.new("cr"); bm.to_mesh(me); bm.free()
+            t = add("cr", me, None, (0, 0, 0), (0, 0, k), g); cut(hd, t)
+        b = hd.modifiers.new("b", "BEVEL"); b.width = 0.012; b.segments = 3; b.limit_method = "ANGLE"; b.angle_limit = rad(50)
+        # thread, seen when it backs out
+        lathe([(0.36, z / 40 + (0.02 if z % 2 else 0)) if z % 2 else (0.29, z / 40) for z in range(-30, 7)], st, parent=g)
+        return g
+    main = one(*spots[0], 45); one(*spots[1], 12); one(*spots[2], 70)
+    # driver
+    d = group((*spots[0], 0), (0, 0, 45))
+    tip = group(parent=d)
+    for k in (0, 90):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts:
+            up = v.co.z > 0
+            v.co = Vector((v.co.x * (1.0 if up else 0.42), v.co.y * (0.20 if up else 0.12), 1.35 if up else 0.32))
+        me = bpy.data.meshes.new("t"); bm.to_mesh(me); bm.free()
+        o = add("t", me, brushed(), (0, 0, 0), (0, 0, k), tip); b = o.modifiers.new("b", "BEVEL"); b.width = 0.02; b.segments = 3
+    lathe(rounded([(0.0, 0.98), (0.30, 1.0), (0.44, 1.42), (0.44, 6.5)], 0.05), brushed(), parent=tip)
+    lathe(rounded([(0.44, 3.7), (0.62, 3.72), (0.80, 4.0), (0.80, 9.0)], 0.06), mat("grip", "#100e14", 0.5, grain=0.2, scale=60), parent=tip)
+    c = Camera((0.45, 0.35, 0.8), 12.5, 0, 42, 85, 1.0, (spots[0][0], spots[0][1] - 0.3, 0.6))
+    def anim(u):
+        a = 90 * ease(u, 0.0, 0.34)                          # last quarter turn, then the driver lifts off
+        tip.location.z = 1.5 * ease(u, 0.36, 0.62); tip.location.x = 0.5 * ease(u, 0.36, 0.62)
+        d.rotation_euler = (0, 0, rad(-45 + a)); main.rotation_euler = (0, 0, rad(-45 + a))
+        main.location.z = d.location.z = 0.07 * (1 - ease(u, 0, 0.34))
+        c.turn(-5 + 10 * u)
+    return anim
+
+
+def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, cam=None, **k):
+    """The product, and its page in the store."""
+    def shot(q):
+        studio(*q, sweep=sweep, **{"sun": 3.1, "fill": 0.5, "az": -54, "el": 38, **k})
+        item((x, -0.05, 0), 12).scale = (scale,) * 3
+        standing_phone(img, (0.58, 0.05, 0), -13, e=1.0)
+        c = cam() if cam else Camera((0.0, 0.05, 0.76), 7.7, 0, tilt, 85, 11)
+        return lambda u: c.turn(-11 + 22 * u)
+    return shot
+
+
+def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
+    """The picture used on the store page itself."""
+    def shot(q):
+        studio(*q, sweep=sweep, sun=3.0, fill=0.55, az=-50, el=40)
+        item((0, 0, 0), 14).scale = (scale,) * 3
+        c = Camera((0.05, 0, z), dist, 0, 10, 85)
+        return lambda u: c.turn(0)
+    return shot
+
+
+def far(x=0.0, el=12, dist=25.0):
+    """Wide, with the set small and high in the frame: the store section on the home page writes over the rest."""
+    return lambda: Camera((x, 0, -0.02 * dist), dist, 0, el, 85, 11, (x, 0, 0.7))
+
+
+WIDE = {
+    "wide-salla": pair(oud_dark, "salla.png", "#12565c", scale=1.15, cam=far()), "wide-zid": pair(coffee, "zid.png", "#4a2391", x=-0.66, cam=far()),
+    "wide-shopify": pair(candle, "shopify.png", "#2c4a2f", x=-0.64, scale=1.12, cam=far(0, 17, 23.0)), "wide-custom": lambda q: shop(q, "#2a2338", far(0.15, 18, 27.0)),
+}
+PRODUCTS = {
+    "website-development": web, "ecommerce-development": shop, "ai-solutions": bell, "ai-automation": dominoes,
+    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw,
+    "salla": pair(oud, "salla.png", "#d9d2c6", scale=1.15), "zid": pair(coffee, "zid.png", "#c7b6f5", x=-0.66), "shopify": pair(candle, "shopify.png", "#dfe0d8", x=-0.64, scale=1.12, tilt=19),
+}
+PARTS = {"p_oud": alone(oud), "p_coffee": alone(coffee, "#e6e0f0", 0.8, 5.6), "p_candle": alone(candle, "#e9e6df", 0.5, 4.2)}

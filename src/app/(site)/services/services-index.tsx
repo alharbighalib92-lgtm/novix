@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { PageHead } from "@/components/site/page-head";
-import { Art } from "@/components/three";
 import { ServiceCard } from "@/components/site/service-card";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
@@ -26,7 +25,7 @@ export function ServicesIndex() {
 
   return (
     <>
-      <PageHead title={t("services.title")} lead={t("services.lead")} art={<Art kind="shapes" className="h-full" />}>
+      <PageHead title={t("services.title")} lead={t("services.lead")}>
         <div className="mt-10 flex flex-wrap gap-2" role="group" aria-label="Filter services">
           {FILTERS.map((k) => (
             <button

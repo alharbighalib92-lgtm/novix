@@ -2,25 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import type { Service } from "@/lib/types";
+import Image from "next/image";
+import type { IconName, Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 
 /*
- * NOVIX rendered objects. Each one is a real 3D model (scripts/objects) rendered as a short sweep,
- * so a page can carry a dozen of them without a single WebGL context.
+ * NOVIX rendered pieces, each a short sweep of pictures, so a page can carry a dozen of them without a WebGL context.
+ * - products: photographs of a set built for each service (scripts/products), 5:4, opaque
+ * - objects: single cut-out objects for the rest of the site (scripts/objects), square, transparent
  */
 
 const BASE = "/3d/v1";
+const PRODUCTS = "/3d/v2";
 const COLS = 5;
 const ROWS = 4;
 const FRAMES = COLS * ROWS;
 
-export type ObjectName =
+export type ObjectName = "clear" | "craft" | "aim" | "twin" | "lock" | "parcel" | "lost";
+export type ProductName =
   | "website-development" | "ecommerce-development" | "ai-solutions" | "ai-automation" | "ui-ux-design" | "brand-identity"
-  | "landing-pages" | "website-maintenance" | "salla" | "zid" | "shopify"
-  | "clear" | "craft" | "aim" | "twin" | "lock" | "parcel" | "lost";
+  | "landing-pages" | "website-maintenance" | "salla" | "zid" | "shopify";
 
-const BY_ICON: Record<string, ObjectName> = {
+const BY_ICON: Record<IconName, ProductName> = {
   globe: "website-development",
   cart: "ecommerce-development",
   sparkles: "ai-solutions",
@@ -31,9 +34,11 @@ const BY_ICON: Record<string, ObjectName> = {
   wrench: "website-maintenance",
 };
 
-/** Services added later from the dashboard get the object that matches their icon. */
-export function objectFor(s: Pick<Service, "platform" | "icon">): ObjectName {
-  return s.platform ?? BY_ICON[s.icon] ?? "parcel";
+const SHOTS = Object.fromEntries([...Object.values(BY_ICON), "salla", "zid", "shopify"].map((n) => [n, true]));
+
+/** Services added later from the dashboard get the picture that matches their icon. */
+export function productFor(s: Pick<Service, "platform" | "icon">): ProductName {
+  return s.platform ?? BY_ICON[s.icon] ?? "ecommerce-development";
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
@@ -187,7 +192,7 @@ export function Object3D({ name, mode = "follow", className }: { name: ObjectNam
   useEffect(() => {
     if (!near) return;
     let live = true;
-    const img = new Image();
+    const img = new window.Image();
     img.fetchPriority = "high";
     img.src = src;
     img.decode().then(() => live && setReady(true), () => {});
@@ -211,8 +216,41 @@ export function Object3D({ name, mode = "follow", className }: { name: ObjectNam
   );
 }
 
+const GRID = 4;
+
+/** A product photograph. The still shows at once; the sweep takes over when it has loaded. Fills its parent. */
+export function ProductShot({ name, sizes = "640px", still = false }: { name: ProductName; sizes?: string; /** no sweep, for small sizes */ still?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const near = useNear(ref, "300px");
+  const [ready, setReady] = useState(false);
+  const src = `${PRODUCTS}/${name}/sheet.webp`;
+
+  useEffect(() => {
+    if (!near || still) return;
+    let live = true;
+    const img = new window.Image();
+    img.src = src;
+    img.decode().then(() => live && setReady(true), () => {});
+    return () => {
+      live = false;
+    };
+  }, [near, src, still]);
+
+  useTurn(ref, "follow", (u) => {
+    const f = Math.round(u * (GRID * GRID - 1));
+    if (ref.current) ref.current.style.backgroundPosition = `${((f % GRID) / (GRID - 1)) * 100}% ${(Math.floor(f / GRID) / (GRID - 1)) * 100}%`;
+  }, ready, 0.12, 0.88);
+
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 block aspect-[5/4] -translate-y-1/2">
+      <Image src={`${PRODUCTS}/${name}/08.webp`} alt="" fill sizes={sizes} className="object-cover" />
+      <span ref={ref} className={cx("absolute inset-0 bg-no-repeat transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")} style={{ backgroundImage: ready ? `url(${src})` : undefined, backgroundSize: `${GRID * 100}% ${GRID * 100}%` }} />
+    </span>
+  );
+}
+
 /** Large piece, one picture per frame, painted on a canvas. */
-export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0, 1], className }: { name: ObjectName | "build" | "word"; frames?: number; size: [number, number]; mode?: Mode; /** the stretch of its trip up the screen that plays the frames */ span?: [number, number]; className?: string }) {
+export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0, 1], className }: { name: ObjectName | ProductName | "build" | "word"; frames?: number; size: [number, number]; mode?: Mode; /** the stretch of its trip up the screen that plays the frames */ span?: [number, number]; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const near = useNear(ref, "600px");
   const pics = useRef<(HTMLImageElement | undefined)[]>([]);
@@ -248,9 +286,9 @@ export function Sequence({ name, frames = FRAMES, size, mode = "sway", span = [0
     const order = [...list.filter((_, i) => i % 5 === 0), ...list.filter((_, i) => i % 5 !== 0)];
     const next = async () => {
       for (let i = order.shift(); live && i !== undefined; i = order.shift()) {
-        const img = new Image();
+        const img = new window.Image();
         img.fetchPriority = "low";
-        img.src = `${BASE}/${name}/${String(i).padStart(2, "0")}.webp`;
+        img.src = `${name in SHOTS ? PRODUCTS : BASE}/${name}/${String(i).padStart(2, "0")}.webp`;
         try {
           await img.decode();
         } catch {
