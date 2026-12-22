@@ -4,8 +4,8 @@ import { dayKey, type Bubble, type DayKind } from "./tiles";
 
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-/** Whole days from today to `iso`: 0 is today, negative is late. */
-export const daysTo = (iso: string, now: Date) => Math.round((midnight(new Date(iso)) - midnight(now)) / 86_400_000);
+/** Whole days from `now` to `to`: 0 is today, negative is late. */
+export const daysTo = (to: string | Date, now: Date) => Math.round((midnight(new Date(to)) - midnight(now)) / 86_400_000);
 
 export function days(n: number): L {
   return {

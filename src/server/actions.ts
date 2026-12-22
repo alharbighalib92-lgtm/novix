@@ -3,6 +3,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { dropPhoneKey, hasPhoneKey, newPhoneKey } from "./phone";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import {
   currentUser,
@@ -609,6 +610,25 @@ export async function setWalletDemo(on: boolean): Promise<Snapshot> {
   await ensureSchema();
   await db().query("insert into meta(key, value) values ('wallet-demo', $1) on conflict (key) do update set value = excluded.value", [on ? "1" : "0"]);
   return getSnapshot();
+}
+
+/* ---------------- iPhone widgets ---------------- */
+
+/** Dashboard: a new private key for the owner's iPhone widgets. It only reads their numbers, and replaces the previous one. */
+export async function connectPhone(): Promise<string> {
+  const me = await requireAdmin();
+  return newPhoneKey(me.id);
+}
+
+/** Dashboard: the widgets on the iPhone stop getting data. */
+export async function disconnectPhone(): Promise<void> {
+  const me = await requireAdmin();
+  await dropPhoneKey(me.id);
+}
+
+export async function phoneConnected(): Promise<boolean> {
+  const me = await requireAdmin();
+  return hasPhoneKey(me.id);
 }
 
 /* ---------------- shorts ---------------- */
