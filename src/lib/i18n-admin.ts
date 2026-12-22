@@ -3,6 +3,8 @@ import type { Locale } from "./types";
 const en = {
   title: "Admin",
   overview: "Overview",
+  widgets: "Widgets",
+  widgetsLead: "Your store at a glance. Everything updates by itself; tap a widget to open it.",
   orders: "Orders",
   services: "Services & packages",
   customers: "Customers",
@@ -290,6 +292,8 @@ export type AdminKey = keyof typeof en;
 const ar: Record<AdminKey, string> = {
   title: "الإدارة",
   overview: "نظرة عامة",
+  widgets: "الودجات",
+  widgetsLead: "متجرك بنظرة واحدة. كل شيء يتحدّث تلقائياً، واضغط على أي ودجت لفتحه.",
   orders: "الطلبات",
   services: "الخدمات والباقات",
   customers: "العملاء",

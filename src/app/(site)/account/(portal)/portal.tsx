@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Bell, LayoutGrid, Package, UserRound, LogOut, WalletCards } from "lucide-react";
+import { Bell, Blocks, LayoutGrid, Package, UserRound, LogOut, WalletCards } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useLiveRefresh } from "@/lib/use-live";
 import { useHydrated, useT } from "@/lib/use-t";
@@ -28,6 +28,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
   const unread = notices.filter((n) => (n.userId === user.id || n.userId === null) && !n.readBy.includes(user.id)).length;
   const items = [
     { href: "/account", label: t("acc.overview"), icon: LayoutGrid, exact: true },
+    { href: "/account/widgets", label: t("acc.widgets"), icon: Blocks },
     { href: "/account/orders", label: t("acc.orders"), icon: Package },
     { href: "/account/wallet", label: t("acc.wallet"), icon: WalletCards },
     { href: "/account/notifications", label: t("acc.notifications"), icon: Bell, count: unread },
@@ -36,7 +37,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="wrap grid gap-10 pt-10 pb-24 md:pt-14 lg:grid-cols-12">
-      <aside className="lg:col-span-3">
+      <aside className="min-w-0 lg:col-span-3">
         <div className="lg:sticky lg:top-24">
           <p className="text-sm text-graphite">{t("acc.hello")},</p>
           <p className="mt-1 text-[20px] font-semibold">{user.name.split(" ")[0]}</p>
