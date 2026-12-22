@@ -242,9 +242,9 @@ export function ProductShot({ name, sizes = "640px", still = false }: { name: Pr
   }, ready, 0.12, 0.88);
 
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 block aspect-[5/4] -translate-y-1/2">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[30%] block aspect-[5/4] -translate-y-[30%]">
       <Image src={`${PRODUCTS}/${name}/08.webp`} alt="" fill sizes={sizes} className="object-cover" />
-      <span ref={ref} className={cx("absolute inset-0 bg-no-repeat transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")} style={{ backgroundImage: ready ? `url(${src})` : undefined, backgroundSize: `${GRID * 100}% ${GRID * 100}%` }} />
+      <span ref={ref} className={cx("absolute inset-0 bg-no-repeat", ready ? "opacity-100" : "opacity-0")} style={{ backgroundImage: ready ? `url(${src})` : undefined, backgroundSize: `${GRID * 100}% ${GRID * 100}%` }} />
     </span>
   );
 }

@@ -49,7 +49,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
       className="svc group relative flex flex-col rounded-[30px] border border-line bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]"
     >
       {/* visual */}
-      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[264px]" : "h-[240px]")}>
+      <div className={cx("relative overflow-hidden rounded-[24px] bg-mist", large ? "h-[264px]" : "h-[240px]")}>
         <div aria-hidden="true" className="absolute inset-0">
           <ProductShot name={productFor(service)} sizes="(min-width: 1024px) 460px, (min-width: 640px) 50vw, 100vw" />
           <span className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.16), transparent 60%)" }} />

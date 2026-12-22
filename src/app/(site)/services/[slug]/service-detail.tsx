@@ -50,7 +50,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
           </div>
           {/* the service itself, to pick up and turn */}
-          <div data-turn className="relative isolate flex items-center justify-center overflow-hidden rounded-[36px] bg-black lg:col-span-5">
+          <div data-turn className="relative isolate flex items-center justify-center overflow-hidden rounded-[36px] bg-mist lg:col-span-5">
             <Sequence key={svc.id} name={productFor(svc)} frames={16} size={[960, 768]} mode="follow" span={[0.1, 0.9]} className="h-full w-full object-cover" />
           </div>
           <div className="lg:col-span-12">
