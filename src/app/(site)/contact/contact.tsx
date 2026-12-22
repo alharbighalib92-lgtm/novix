@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle2, Mail, MapPin, Clock, Phone } from "lucide-react";
+import { CheckCircle2, FileCheck2, Mail, MapPin, Clock, Phone } from "lucide-react";
+import { FREELANCE_DOC } from "@/lib/business";
 import { PageHead } from "@/components/site/page-head";
 import { Art } from "@/components/three";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -121,6 +122,7 @@ export function Contact() {
               <li className="flex gap-3"><Phone size={19} className="mt-0.5 text-violet" /><a href="tel:+966535119090" className="num hover:underline" dir="ltr">053 511 9090</a></li>
               <li className="flex gap-3"><Clock size={19} className="mt-0.5 text-violet" />{t("contact.hours")}</li>
               <li className="flex gap-3"><MapPin size={19} className="mt-0.5 text-violet" />{t("contact.location")}</li>
+              <li className="flex gap-3"><FileCheck2 size={19} className="mt-0.5 shrink-0 text-violet" /><span>{t("footer.freelance")}: <span className="num" dir="ltr">{FREELANCE_DOC}</span></span></li>
             </ul>
           </div>
         </aside>

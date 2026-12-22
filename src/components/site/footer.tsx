@@ -5,6 +5,7 @@ import { Logo } from "./logo";
 import { Sequence } from "./object";
 import { useT } from "@/lib/use-t";
 import { useStore } from "@/lib/store";
+import { FREELANCE_DOC } from "@/lib/business";
 
 export function Footer() {
   const { t, p } = useT();
@@ -41,7 +42,10 @@ export function Footer() {
           <Sequence name="word" frames={24} size={[1600, 420]} mode="follow" span={[0, 0.66]} className="h-auto w-full" />
         </div>
         <div className="mt-10 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
+          <div className="flex flex-col gap-1.5">
+            <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
+            <p>{t("footer.freelance")}: <span className="num text-paper/75" dir="ltr">{FREELANCE_DOC}</span></p>
+          </div>
           <div className="flex gap-6">
             <Link href="/terms" className="hover:text-paper">{t("footer.terms")}</Link>
             <Link href="/refund" className="hover:text-paper">{t("footer.refund")}</Link>

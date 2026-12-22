@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { STAGES, type Stage } from "@/lib/types";
+import { FREELANCE_DOC } from "@/lib/business";
 
 /**
  * Emails, sent from a Gmail account over SMTP.
@@ -196,6 +197,7 @@ ${help}
 <div style="margin-top:8px"><a href="${base}" style="color:${VIOLET};text-decoration:none;font-weight:600">novix-sa.vercel.app</a>
 &nbsp;·&nbsp;<span style="direction:ltr;unicode-bidi:embed">053 511 9090</span>
 &nbsp;·&nbsp;<a href="mailto:novix.ksa@gmail.com" style="color:#8d8b99;text-decoration:none">novix.ksa@gmail.com</a></div>
+<div style="margin-top:4px">وثيقة العمل الحر · Freelance document: <span style="direction:ltr;unicode-bidi:embed">${FREELANCE_DOC}</span></div>
 </td></tr>
 </table></td></tr></table>
 </body></html>`;
@@ -214,6 +216,7 @@ ${help}
     e.en.lead,
     "",
     "NOVIX · 053 511 9090 · novix.ksa@gmail.com",
+    `وثيقة العمل الحر / Freelance document: ${FREELANCE_DOC}`,
   ]
     .filter((x) => x !== "")
     .join("\n");
