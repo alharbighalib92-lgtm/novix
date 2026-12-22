@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import { Clock3, Layers } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
+import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
 import { OrderButton } from "./order-button";
 
@@ -13,29 +16,70 @@ export function minPrice(s: Service) {
 
 export function ServiceCard({ service, large = false, as: H = "h3" }: { service: Service; large?: boolean; as?: "h2" | "h3" }) {
   const { t, p, m } = useT();
+  const box = useRef<HTMLElement>(null);
   const monthly = service.slug === "website-maintenance";
   const fastest = service.packages.length ? Math.min(...service.packages.map((k) => k.deliveryDays)) : 0;
   const pick = service.packages.find((k) => k.popular) ?? service.packages[0];
 
+  // A gentle 3D tilt and a light that follows the pointer.
+  const move = (e: React.PointerEvent) => {
+    const el = box.current;
+    if (!el || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--rx", `${(0.5 - y) * 7}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 9}deg`);
+    el.style.setProperty("--mx", `${x * 100}%`);
+    el.style.setProperty("--my", `${y * 100}%`);
+  };
+  const leave = () => {
+    const el = box.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+  };
+
   return (
-    <article data-turn className="group relative flex flex-col overflow-hidden rounded-[26px] border border-line bg-paper transition-colors duration-300 hover:border-ink/40">
-      <div className={cx("relative overflow-hidden bg-mist", large ? "aspect-[4/3]" : "aspect-[3/2]")}>
-        <ProductShot name={productFor(service)} sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw" />
+    <article
+      ref={box}
+      data-turn
+      onPointerMove={move}
+      onPointerLeave={leave}
+      className="svc group relative flex flex-col rounded-[30px] border border-line bg-paper p-2 [transform:perspective(1100px)_rotateX(var(--rx,0))_rotateY(var(--ry,0))] transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-violet/40 hover:shadow-[0_40px_80px_-40px_rgba(76,20,208,.55)]"
+    >
+      {/* visual */}
+      <div className={cx("relative overflow-hidden rounded-[24px] bg-black", large ? "h-[264px]" : "h-[240px]")}>
+        <div aria-hidden="true" className="absolute inset-0">
+          <ProductShot name={productFor(service)} sizes="(min-width: 1024px) 460px, (min-width: 640px) 50vw, 100vw" />
+          <span className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.16), transparent 60%)" }} />
+        </div>
+
+        {/* chips */}
+        <div className="absolute start-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pe-14">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md">
+            <Layers size={13} /> {t("svc.pkgs").replace("{x}", String(service.packages.length))}
+          </span>
+          {!monthly && fastest > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
+              <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest))}
+            </span>
+          )}
+        </div>
+        <span className="absolute end-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-[background-color,color,transform] duration-300 group-hover:rotate-45 group-hover:bg-white group-hover:text-ink rtl:group-hover:-rotate-45">
+          <ArrowIcon up size={16} />
+        </span>
       </div>
 
       {/* body */}
-      <div className="flex flex-1 flex-col p-5 md:p-6">
+      <div className="flex flex-1 flex-col px-4 pb-3 pt-5">
         <H className={cx("font-semibold tracking-tight", large ? "text-[24px]" : "text-[20px]")}>
           {/* the whole card opens the service; the order button sits above this link */}
-          <Link href={`/services/${service.slug}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+          <Link href={`/services/${service.slug}`} className="after:absolute after:inset-0 after:rounded-[30px] after:content-[''] focus-visible:outline-none">
             {p(service.name)}
           </Link>
         </H>
         <p className="mt-1.5 text-[15px] leading-relaxed text-graphite">{p(service.tagline)}</p>
-        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-graphite">
-          <span>{t("svc.pkgs").replace("{x}", String(service.packages.length))}</span>
-          {!monthly && fastest > 0 && <span>{t("svc.fast").replace("{x}", String(fastest))}</span>}
-        </p>
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
           <p className="leading-tight">

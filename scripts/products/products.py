@@ -68,13 +68,6 @@ def oud(loc, turn=0):
     return g
 
 
-def oud_dark(loc, turn=0):
-    """On a dark set the oil needs a reflector card behind it, or it goes black."""
-    g = oud(loc, turn)
-    face(0.56, 0.66, mat("card2", "#ffffff", 0.9, Emission_Color=(1, 1, 1, 1), Emission_Strength=0.55), (0, 0.19, 0.44), (90, 0, 0), g)
-    return g
-
-
 def coffee(loc, turn=0):
     """250 g flat-bottom bag, folded and closed with a tin tie."""
     g = group(loc, (0, 0, turn))
@@ -145,9 +138,9 @@ def web(q):
     return anim
 
 
-def shop(q, sweep="#6b3ae2", cam=None):
+def shop(q):
     """The order, packed, and the store it came from."""
-    studio(*q, sweep=sweep, sun=3.2, fill=0.5, az=-50, el=44)
+    studio(*q, sweep="#6b3ae2", sun=3.2, fill=0.5, az=-50, el=44)
     k = mat("kraft", "#b08d66", 0.86, grain=0.30, scale=26, stretch=(1, 1, 7), vary=0.05)
     b = group((-0.52, 0.30, 0), (0, 0, -20))
     W, D, H = 2.1, 1.5, 1.12
@@ -160,7 +153,7 @@ def shop(q, sweep="#6b3ae2", cam=None):
     face(0.34, 0.21, mat("tape2"), (W / 2 + 0.004, 0, H - 0.17), (0, 0, 0), b).rotation_euler = (rad(90), rad(90), rad(90))
     # the store beside it
     standing_phone("store.png", (1.42, -0.15, 0), -12, 14)
-    c = cam() if cam else Camera((0.16, -0.05, 0.60), 10.6, 2, 21, 85, 8, (0.2, -0.5, 0.6))
+    c = Camera((0.16, -0.05, 0.60), 10.6, 2, 21, 85, 8, (0.2, -0.5, 0.6))
     return lambda u: c.turn(-9 + 18 * u)
 
 
@@ -379,13 +372,13 @@ def screw(q):
     return anim
 
 
-def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, cam=None, **k):
+def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, **k):
     """The product, and its page in the store."""
     def shot(q):
         studio(*q, sweep=sweep, **{"sun": 3.1, "fill": 0.5, "az": -54, "el": 38, **k})
         item((x, -0.05, 0), 12).scale = (scale,) * 3
         standing_phone(img, (0.58, 0.05, 0), -13, e=1.0)
-        c = cam() if cam else Camera((0.0, 0.05, 0.76), 7.7, 0, tilt, 85, 11)
+        c = Camera((0.0, 0.05, 0.76), 7.7, 0, tilt, 85, 11)
         return lambda u: c.turn(-11 + 22 * u)
     return shot
 
@@ -400,15 +393,6 @@ def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
     return shot
 
 
-def far(x=0.0, el=12, dist=25.0):
-    """Wide, with the set small and high in the frame: the store section on the home page writes over the rest."""
-    return lambda: Camera((x, 0, -0.02 * dist), dist, 0, el, 85, 11, (x, 0, 0.7))
-
-
-WIDE = {
-    "wide-salla": pair(oud_dark, "salla.png", "#12565c", scale=1.15, cam=far()), "wide-zid": pair(coffee, "zid.png", "#4a2391", x=-0.66, cam=far()),
-    "wide-shopify": pair(candle, "shopify.png", "#2c4a2f", x=-0.64, scale=1.12, cam=far(0, 17, 23.0)), "wide-custom": lambda q: shop(q, "#2a2338", far(0.15, 18, 27.0)),
-}
 PRODUCTS = {
     "website-development": web, "ecommerce-development": shop, "ai-solutions": bell, "ai-automation": dominoes,
     "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw,

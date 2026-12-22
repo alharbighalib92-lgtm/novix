@@ -24,10 +24,9 @@ export function PlatformLogo({ platform, className, decorative = false }: { plat
   );
 }
 
-/** Store pictures: `wide` fills the section, `card` shows the product up close. */
-export const PRODUCT_ART: Record<Platform | "custom", { wide: string; card: string }> = {
-  salla: { wide: "/3d/v2/salla-wide.jpg", card: "/3d/v2/salla/08.webp" },
-  zid: { wide: "/3d/v2/zid-wide.jpg", card: "/3d/v2/zid/08.webp" },
-  shopify: { wide: "/3d/v2/shopify-wide.jpg", card: "/3d/v2/shopify/08.webp" },
-  custom: { wide: "/3d/v2/custom-wide.jpg", card: "/3d/v2/ecommerce-development/08.webp" },
+export const PRODUCT_ART: Record<Platform | "custom", string> = {
+  salla: "/products/salla.jpg",
+  zid: "/products/zid.jpg",
+  shopify: "/products/shopify.jpg",
+  custom: "/products/custom.jpg",
 };

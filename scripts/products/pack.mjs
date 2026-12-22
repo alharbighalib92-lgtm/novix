@@ -1,5 +1,5 @@
 // node scripts/products/pack.mjs RENDERS [name...] : turns rendered frames into the pictures the site loads.
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import sharp from "sharp";
 
 const [src, ...only] = process.argv.slice(2);
@@ -17,4 +17,3 @@ for (const name of only.length ? only : readdirSync(src).filter((n) => !n.includ
     .toFile(`${out}${name}/sheet.webp`);
   console.log(name, files.length);
 }
-for (const k of ["salla", "zid", "shopify", "custom"]) if (existsSync(`${src}/wide-${k}.png`)) await sharp(`${src}/wide-${k}.png`).removeAlpha().jpeg({ quality: 86, mozjpeg: true }).toFile(`${out}${k === "custom" ? "custom" : k}-wide.jpg`);
