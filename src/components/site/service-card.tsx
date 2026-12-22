@@ -9,6 +9,7 @@ import { cx } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
 import { OrderButton } from "./order-button";
+import { StoreArt } from "./store-art";
 
 export function minPrice(s: Service) {
   return s.packages.length ? Math.min(...s.packages.map((p) => p.price)) : 0;
@@ -20,6 +21,12 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
   const monthly = service.slug === "website-maintenance";
   const fastest = service.packages.length ? Math.min(...service.packages.map((k) => k.deliveryDays)) : 0;
   const pick = service.packages.find((k) => k.popular) ?? service.packages[0];
+
+  const fast = !monthly && fastest > 0 && (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
+      <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest))}
+    </span>
+  );
 
   // A gentle 3D tilt and a light that follows the pointer.
   const move = (e: React.PointerEvent) => {
@@ -51,22 +58,23 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
       {/* visual */}
       <div className={cx("relative overflow-hidden rounded-[24px] bg-mist", large ? "h-[264px]" : "h-[240px]")}>
         <div aria-hidden="true" className="absolute inset-0">
-          <ProductShot name={productFor(service)} sizes="(min-width: 1024px) 460px, (min-width: 640px) 50vw, 100vw" />
+          {service.platform ? (
+            <StoreArt platform={service.platform} />
+          ) : (
+            <ProductShot name={productFor(service)} sizes="(min-width: 1024px) 460px, (min-width: 640px) 50vw, 100vw" />
+          )}
           <span className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.16), transparent 60%)" }} />
         </div>
 
-        {/* chips */}
+        {/* chips; on the store design the delivery time sits at the bottom */}
         <div className="absolute start-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pe-14">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md">
+          <span className={cx("inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md", service.platform ? "bg-white/10" : "bg-black/45")}>
             <Layers size={13} /> {t("svc.pkgs").replace("{x}", String(service.packages.length))}
           </span>
-          {!monthly && fastest > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
-              <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest))}
-            </span>
-          )}
+          {!service.platform && fast}
         </div>
-        <span className="absolute end-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-[background-color,color,transform] duration-300 group-hover:rotate-45 group-hover:bg-white group-hover:text-ink rtl:group-hover:-rotate-45">
+        {service.platform && <div className="absolute bottom-3.5 start-3.5 flex">{fast}</div>}
+        <span className={cx("absolute end-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full text-white backdrop-blur-md transition-[background-color,color,transform] duration-300 group-hover:rotate-45 group-hover:bg-white group-hover:text-ink rtl:group-hover:-rotate-45", service.platform ? "bg-white/10" : "bg-black/45")}>
           <ArrowIcon up size={16} />
         </span>
       </div>

@@ -21,7 +21,7 @@ const FRAMES = COLS * ROWS;
 export type ObjectName = "clear" | "craft" | "aim" | "twin" | "lock" | "parcel" | "lost";
 export type ProductName =
   | "website-development" | "ecommerce-development" | "ai-solutions" | "ai-automation" | "ui-ux-design" | "brand-identity"
-  | "landing-pages" | "website-maintenance" | "salla" | "zid" | "shopify";
+  | "landing-pages" | "website-maintenance";
 
 const BY_ICON: Record<IconName, ProductName> = {
   globe: "website-development",
@@ -34,11 +34,11 @@ const BY_ICON: Record<IconName, ProductName> = {
   wrench: "website-maintenance",
 };
 
-const SHOTS = Object.fromEntries([...Object.values(BY_ICON), "salla", "zid", "shopify"].map((n) => [n, true]));
+const SHOTS = Object.fromEntries(Object.values(BY_ICON).map((n) => [n, true]));
 
-/** Services added later from the dashboard get the picture that matches their icon. */
-export function productFor(s: Pick<Service, "platform" | "icon">): ProductName {
-  return s.platform ?? BY_ICON[s.icon] ?? "ecommerce-development";
+/** Services added later from the dashboard get the picture that matches their icon. Salla, Zid and Shopify use StoreArt. */
+export function productFor(s: Pick<Service, "icon">): ProductName {
+  return BY_ICON[s.icon] ?? "ecommerce-development";
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));

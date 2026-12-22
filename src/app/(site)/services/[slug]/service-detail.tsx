@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
 import { Sequence, productFor } from "@/components/site/object";
+import { StoreArt } from "@/components/site/store-art";
 import { ServiceCard } from "@/components/site/service-card";
 import { ServiceIcon } from "@/components/ui/icon";
 import Image from "next/image";
@@ -50,8 +51,8 @@ export function ServiceDetail({ slug }: { slug: string }) {
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
           </div>
           {/* the service itself, to pick up and turn */}
-          <div data-turn className="relative isolate flex items-center justify-center overflow-hidden rounded-[36px] bg-mist lg:col-span-5">
-            <Sequence key={svc.id} name={productFor(svc)} frames={16} size={[960, 768]} mode="follow" span={[0.1, 0.9]} className="h-full w-full object-cover" />
+          <div data-turn className="group relative isolate flex min-h-[280px] items-center justify-center overflow-hidden rounded-[36px] bg-mist lg:col-span-5">
+            {svc.platform ? <StoreArt platform={svc.platform} large /> : <Sequence key={svc.id} name={productFor(svc)} frames={16} size={[960, 768]} mode="follow" span={[0.1, 0.9]} className="h-full w-full object-cover" />}
           </div>
           <div className="lg:col-span-12">
             <div className="rounded-[var(--radius-card)] bg-lav p-8">

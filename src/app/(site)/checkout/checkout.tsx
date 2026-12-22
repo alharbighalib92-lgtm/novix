@@ -14,6 +14,7 @@ import { ServiceIcon } from "@/components/ui/icon";
 import { AuthForm } from "@/components/account/auth-form";
 import { ArrowIcon } from "@/components/site/arrow";
 import { Workstation } from "@/components/three";
+import { PlatformLogo } from "@/components/site/platform-logo";
 import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay } from "@/components/site/pay-stage";
 import { cx } from "@/lib/format";
@@ -428,7 +429,11 @@ export function Checkout() {
           <div className="rounded-[var(--radius-card)] bg-ink p-7 text-paper lg:sticky lg:top-24">
             <h2 className="text-sm text-paper/50">{t("co.summary")}</h2>
             <div className="mt-5 flex items-center gap-3">
-              <span className="relative block h-[72px] w-[90px] shrink-0 overflow-hidden rounded-xl"><ProductShot key={svc.id} name={productFor(svc)} still sizes="90px" /></span>
+              {svc.platform ? (
+                <PlatformLogo platform={svc.platform} decorative className="h-[72px] w-[72px] rounded-[22px]" />
+              ) : (
+                  <span className="relative block h-[72px] w-[90px] shrink-0 overflow-hidden rounded-xl"><ProductShot key={svc.id} name={productFor(svc)} still sizes="90px" /></span>
+              )}
               <div>
                 <p className="font-medium leading-snug">{p(svc.name)}</p>
                 <p className="mt-0.5 text-sm text-paper/60">{p(pkg.name)}</p>
