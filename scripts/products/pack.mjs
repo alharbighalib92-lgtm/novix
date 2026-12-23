@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import sharp from "sharp";
 
 const [src, ...only] = process.argv.slice(2);
-const out = new URL("../../public/3d/v2/", import.meta.url).pathname;
+const out = new URL("../../public/3d/v3/", import.meta.url).pathname;
 const [W, H, N] = [640, 512, 4];
 
 for (const name of only.length ? only : readdirSync(src).filter((n) => !n.includes("."))) {

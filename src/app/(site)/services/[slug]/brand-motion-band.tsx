@@ -8,15 +8,15 @@ import { MOTION_BADGE } from "@/lib/brand";
 import { useT } from "@/lib/use-t";
 
 const Motion = dynamic(() => import("@/components/three/brand-motion"), { ssr: false, loading: () => null });
-const LOOK = { mark: 3, a: "#6b2cf5", b: "#c9b5ff", c: "#f1ecff", ink: "#ffffff" };
+const LOOK = { mark: 4, name: "NOVIX", a: "#121017", b: "#6b2cf5", c: "#f1ecff", ink: "#ffffff" };
 
-/** The clip that comes with ULTIMATE, playing live on a made-up brand. */
+/** The clip that comes with ULTIMATE, playing live on our own identity. */
 export function BrandMotionBand({ slug }: { slug: string }) {
   const { t, locale } = useT();
   return (
     <section className="wrap pb-24" aria-labelledby="bm-h">
       <div className="grid overflow-hidden rounded-[36px] bg-ink text-paper lg:grid-cols-[1.55fr_1fr]">
-        <Motion look={{ ...LOOK, name: locale === "ar" ? "مدار" : "Madar", line: locale === "ar" ? "علامة تتحرك" : "A brand in motion" }} className="aspect-square sm:aspect-[16/10] lg:aspect-auto lg:min-h-[520px]" />
+        <Motion look={{ ...LOOK, line: locale === "ar" ? "نصمّم. نطوّر. نؤتمت." : "Design. Develop. Automate." }} className="aspect-square sm:aspect-[16/10] lg:aspect-auto lg:min-h-[520px]" />
         <div className="flex flex-col justify-center p-7 md:p-11">
           <ProductBadge badge={{ ...MOTION_BADGE, look: "light" }} className="self-start !shadow-none" />
           <h2 id="bm-h" className="display mt-6 text-[clamp(28px,3vw,42px)] font-semibold">{t("motion.title")}</h2>

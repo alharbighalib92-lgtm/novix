@@ -18,7 +18,7 @@ const DURATION = 11;
 /** The closing lockup: what a visitor who asked for less motion sees. */
 const REST = 10;
 
-/* ---------- the four marks, as solid pieces on a 100 by 100 sheet ---------- */
+/* ---------- the marks a customer can pick, and the NOVIX X, as solid pieces on a 100 by 100 sheet ---------- */
 
 const pill = (x: number, y: number, w: number, h: number) => {
   const r = w / 2;
@@ -29,14 +29,17 @@ const MARKS: { d: string; main: boolean; turn?: number }[][] = [
   [{ d: "M50 6c22 24 32 38 32 54a32 32 0 0 1-64 0C18 44 28 30 50 6Z", main: true }, { d: "M35 62a15 15 0 0 1 30 0a15 15 0 0 1-30 0Z", main: false }],
   [{ d: pill(10, 38, 18, 24), main: false }, { d: pill(32, 18, 18, 64), main: true }, { d: pill(54, 30, 18, 40), main: false }, { d: pill(76, 42, 14, 16), main: true }],
   [0, 90, 180, 270].map((turn) => ({ d: "M50 50C50 26 60 10 78 10c0 22-6 36-28 40Z", main: turn % 180 === 0, turn })),
+  // The X of the NOVIX logo: two crossed strokes, one ink, one violet.
+  [{ d: "M12.5 0L100 87.5L87.5 100L0 12.5Z", main: true }, { d: "M87.5 0L100 12.5L12.5 100L0 87.5Z", main: false }],
 ];
+export const NOVIX_MARK = MARKS.length - 1;
 
 /** One solid per piece, two units tall in all, centred on the mark. */
 function solids(mark: number) {
   return MARKS[mark].map((piece, i) => {
     const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${piece.d}"/></svg>`);
-    const g = new THREE.ExtrudeGeometry(paths.flatMap((p) => SVGLoader.createShapes(p)), { depth: 11, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 5, curveSegments: 28 });
-    g.translate(-50, -50, mark === 1 && i === 1 ? 0 : -5.5);
+    const g = new THREE.ExtrudeGeometry(paths.flatMap((p) => SVGLoader.createShapes(p)), { depth: mark === NOVIX_MARK && i ? 13 : 11, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 5, curveSegments: 28 });
+    g.translate(-50, -50, mark === 1 && i === 1 ? 0 : mark === NOVIX_MARK && i ? -6.5 : -5.5);
     g.rotateZ(((piece.turn ?? 0) * Math.PI) / 180);
     // The sheet's y points down. Turning over the x axis keeps every face the right way out.
     g.rotateX(Math.PI);
@@ -48,13 +51,14 @@ function solids(mark: number) {
 
 /* ---------- pictures drawn for the lettering and the printed things ---------- */
 
-function picture(w: number, h: number, draw: (x: CanvasRenderingContext2D, font: string) => void) {
+function picture(w: number, h: number, draw: (x: CanvasRenderingContext2D, font: string, logo: string) => void) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const x = c.getContext("2d");
   const css = getComputedStyle(document.documentElement);
-  if (x) draw(x, `${css.getPropertyValue("--font-readex").trim() || "sans-serif"}, sans-serif`);
+  const font = (v: string) => `${css.getPropertyValue(v).trim() || "sans-serif"}, sans-serif`;
+  if (x) draw(x, font("--font-readex"), font("--font-unbounded"));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -78,6 +82,7 @@ function write(x: CanvasRenderingContext2D, text: string, font: string, weight: 
   x.font = `${weight} ${size}px ${font}`;
   const w = x.measureText(text).width;
   if (w > max) x.font = `${weight} ${(size * max) / w}px ${font}`;
+  x.direction = /[\u0600-\u06ff]/.test(text) ? "rtl" : "ltr"; // keeps the full stop at the end of the line
   x.textAlign = "center";
   x.textBaseline = "middle";
   x.fillStyle = color;
@@ -92,13 +97,14 @@ function usePictures({ name, line, mark, a, b, c, ink }: BrandLook) {
     return () => { live = false; };
   }, []);
   const set = useMemo(() => {
+    const own = mark === NOVIX_MARK; // our own name is set in the logo's typeface
     void ready; // drawn again once the lettering has loaded
     return {
-      name: picture(1536, 384, (x, f) => write(x, name, f, 600, 230, 768, 192, 1440, "#fff")),
+      name: picture(1536, 384, (x, f, u) => write(x, name, own ? u : f, 600, 230, 768, 192, 1440, "#fff")),
       line: picture(1024, 128, (x, f) => write(x, line, f, 500, 74, 512, 64, 980, "#fff")),
-      front: picture(1024, 600, (x, f) => { stamp(x, mark, a, b, 512, 205, 210); write(x, name, f, 600, 104, 512, 400, 800, a); write(x, line, f, 400, 46, 512, 494, 800, a); }),
+      front: picture(1024, 600, (x, f, u) => { stamp(x, mark, a, b, 512, 205, 210); write(x, name, own ? u : f, 600, 104, 512, 400, 800, a); write(x, line, f, 400, 46, 512, 494, 800, a); }),
       back: picture(1024, 600, (x) => { x.globalAlpha = 0.2; for (let i = 0; i < 24; i++) stamp(x, mark, a, a, 100 + (i % 6) * 165, 75 + Math.floor(i / 6) * 150, 92); x.globalAlpha = 1; stamp(x, mark, a, c, 512, 300, 250); }),
-      bag: picture(768, 960, (x, f) => { stamp(x, mark, a, b, 384, 400, 330); write(x, name, f, 600, 120, 384, 690, 620, a); }),
+      bag: picture(768, 960, (x, f, u) => { stamp(x, mark, a, b, 384, 400, 330); write(x, name, own ? u : f, 600, 120, 384, 690, 620, a); }),
       app: picture(512, 512, (x) => stamp(x, mark, a, c, 256, 256, 300)),
       tileA: picture(256, 256, (x) => stamp(x, mark, ink, b, 128, 128, 160)),
       tileB: picture(256, 256, (x) => stamp(x, mark, a, c, 128, 128, 160)),

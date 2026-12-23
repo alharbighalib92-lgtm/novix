@@ -21,7 +21,7 @@ export const BRANDS: Record<"coffee" | "scent" | "tech", { name: L; line: L; mar
   tech: { name: { ar: "نبض", en: "Nabd" }, line: { ar: "أجهزة ذكية", en: "Smart devices" }, mark: 2, pal: 2 },
 };
 
-/** Four flat marks built from simple shapes, drawn in the two brand colours. */
+/** Four flat marks built from simple shapes and the NOVIX X, drawn in the two brand colours. */
 export function Mark({ kind, a, b, className }: { kind: number; a: string; b: string; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
@@ -29,6 +29,7 @@ export function Mark({ kind, a, b, className }: { kind: number; a: string; b: st
       {kind === 1 && <><path d="M50 6c22 24 32 38 32 54a32 32 0 0 1-64 0C18 44 28 30 50 6Z" fill={a} /><circle cx="50" cy="62" r="15" fill={b} /></>}
       {kind === 2 && <><rect x="10" y="38" width="18" height="24" rx="9" fill={b} /><rect x="32" y="18" width="18" height="64" rx="9" fill={a} /><rect x="54" y="30" width="18" height="40" rx="9" fill={b} /><rect x="76" y="42" width="14" height="16" rx="7" fill={a} /></>}
       {kind === 3 && <>{[0, 90, 180, 270].map((d) => <path key={d} d="M50 50C50 26 60 10 78 10c0 22-6 36-28 40Z" fill={d % 180 ? b : a} transform={`rotate(${d} 50 50)`} />)}</>}
+      {kind === 4 && <><path d="M12.5 0L100 87.5L87.5 100L0 12.5Z" fill={a} /><path d="M87.5 0L100 12.5L12.5 100L0 87.5Z" fill={b} /></>}
     </svg>
   );
 }

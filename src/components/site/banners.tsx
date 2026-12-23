@@ -38,7 +38,7 @@ function useFrames(mask: number) {
       const next = async () => {
         for (let i = order.shift(); i !== undefined; i = order.shift()) {
           const img = new window.Image();
-          img.src = `/3d/banners/${s.id}/${String(i).padStart(2, "0")}.webp`;
+          img.src = `/3d/banners2/${s.id}/${String(i).padStart(2, "0")}.webp`;
           try {
             await img.decode();
           } catch {

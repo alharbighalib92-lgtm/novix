@@ -126,12 +126,49 @@ def candle(loc, turn=0):
     return g
 
 
+def bank_card(loc, rot, s=1.0):
+    """The NOVIX wallet card, 8.6 x 5.4 cm, standing on its long edge. The picture is the card of the site itself."""
+    g = group(loc, rot); g.scale = (s,) * 3
+    w, h, r = 0.86, 0.542, 0.052
+    slab(w, h, r, 0.012, mat("cardside", "#7c45ff", 0.25, 0.6), bevel=0.003, parent=g)
+    pts = [(sx * (w / 2 - r - 0.002) + r * cos(rad(a0 + 9 * i)), sy * (h / 2 - r - 0.002) + r * sin(rad(a0 + 9 * i)), 0.0066) for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for i in range(11)]
+    me = bpy.data.meshes.new("cardf"); me.from_pydata(pts, [], [tuple(range(len(pts)))])
+    uv = me.uv_layers.new()
+    for l in me.loops:
+        x, y, _ = pts[l.vertex_index]; uv.data[l.index].uv = (x / w + 0.5, y / h + 0.5)
+    add("cardf", me, mat("cardfront", img="wallet-card.png", rough=0.22, emit=0.75), parent=g)
+    return g
+
+
+def logo_x(size, depth, ink, violet, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """The X of the logo as a solid: two crossed bars, one ink, one violet, lying in XY."""
+    g = group(loc, rot, parent)
+    L, w = size * 1.236, size * 0.175
+    box((L, w, depth), ink, (0, 0, depth / 2), (0, 0, -45), bevel=0.012, parent=g)
+    box((L, w, depth * 1.02), violet, (0, 0, depth * 0.51), (0, 0, 45), bevel=0.012, parent=g)
+    return g
+
+
+def logo_word(h, depth, ink, violet, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """NOVIX as a solid, letters h tall, centred, lying in XY."""
+    g = group(loc, rot, parent)
+    c = bpy.data.curves.new("novi", "FONT"); c.body = "NOVI"; c.font = bpy.data.fonts.load(os.path.join(HERE, "unbounded-600.ttf"), check_existing=True)
+    c.size, c.space_character, c.extrude, c.bevel_depth, c.bevel_resolution = 1, 0.96, depth / 2 / h * 0.72, 0.008, 3
+    o = add("novi", c, ink, parent=g); bpy.context.view_layer.update()
+    k = h / o.dimensions.y; o.scale = (k,) * 3
+    c.extrude = depth / 2 / k - 0.008; bpy.context.view_layer.update()
+    W = o.dimensions.x; gap = 0.12 * h; T = W + gap + h
+    o.location = (-T / 2, 0, depth / 2)
+    logo_x(h, depth, ink, violet, g, (T / 2 - h / 2, h / 2, 0))
+    return g
+
+
 # ---------------------------------------------------------------- shots
 def web(q):
-    """A site we built, on a real desk."""
+    """Our own site, on a real desk."""
     studio(*q, sweep="#dcd9e3", sun=2.6, fill=0.5, az=-58, el=40)
-    p, open_ = laptop(os.path.join(PUBLIC, "work/waqqad/desktop.jpg"), (0, 0.55, 0), 16)
-    phone(os.path.join(PUBLIC, "work/waqqad/mobile.jpg"), None, (2.2, -1.25, 0.04), (0, 0, -14), 0.95)
+    p, open_ = laptop("site-desktop.png", (0, 0.55, 0), 16)
+    phone("site-home.png", None, (2.2, -1.25, 0.04), (0, 0, -14), 0.95)
     c = Camera((0.36, -0.1, 0.74), 12.9, 2, 23, 85, 5.6, (0, 0.2, 0.8))
     def anim(u):
         open_(74 + 36 * ease(u, 0, 0.55)); c.turn(-7 + 14 * u)
@@ -152,7 +189,9 @@ def shop(q):
     face(0.9, 0.617, mat("label", img="label.png", rough=0.55, grain=0.04), (-0.40, -D / 2 - 0.004, 0.55), (90, 0, 0), b)
     face(0.34, 0.21, mat("tape2"), (W / 2 + 0.004, 0, H - 0.17), (0, 0, 0), b).rotation_euler = (rad(90), rad(90), rad(90))
     # the store beside it
-    standing_phone("store.png", (1.42, -0.15, 0), -12, 14)
+    standing_phone("wallet.png", (1.42, -0.15, 0), -12, 14)
+    # and the wallet card that pays for it, leaning on the parcel
+    bank_card((0.02, -1.02, 0.27 * 1.25), (74, 0, 12), 1.25)
     c = Camera((0.16, -0.05, 0.60), 10.6, 2, 21, 85, 8, (0.2, -0.5, 0.6))
     return lambda u: c.turn(-9 + 18 * u)
 
@@ -211,7 +250,7 @@ def night(q):
 
 
 def dominoes(q):
-    """One push, and the rest happens by itself."""
+    """One push, and the rest happens by itself. Every tile carries the X of the logo."""
     studio(*q, sweep="#e3e0e8", sun=3.2, fill=0.5, az=-64, el=36)
     N, h, w, d, s = 22, 0.96, 0.48, 0.15, 0.40
     ivory, pip = mat("ivory", "#f7f5f1", 0.24, vary=0.05, scale=5), mat("pip", "#17151b", 0.35)
@@ -222,23 +261,16 @@ def dominoes(q):
     for i in range(N):
         a = rad(-14 - 30 * sin(pi * i / (N - 1) * 1.55 + 0.35))
         path.append((x, y)); hd.append(a); x += s * cos(a); y += s * sin(a)
-    faces = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (0, 0), (-1, -1), (1, -1)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
-    rng, tiles, dot = random.Random(4), [], None
+    tiles, lil = [], mat("domx", "#cdb9ff", 0.3)
     for i in range(N):
         g = group((*path[i], 0), (0, 0, math.degrees(hd[i])))
         t = group((0, 0, 0), parent=g)                       # turns about its front bottom edge
         body = vio if i == 13 else ivory
         box((d, w, h), body, (-d / 2, 0, h / 2), bevel=0.028, parent=t, seg=4)
-        pm = ivory if i == 13 else pip
         for side in (0, 1):
-            fx = 0.0008 if side == 0 else -d - 0.0008
-            box((0.002, w * 0.78, 0.012), pm, (fx, 0, h / 2), bevel=0, parent=t)
-            for half in (0, 1):
-                for px, pz in faces[rng.randint(1, 6)]:
-                    if dot is None: dot = lathe([(0, 0.002), (0.036, 0.002), (0.040, 0)], pip, parent=t, n=28); o = dot
-                    else: o = add("pip", dot.data.copy() if pm is not pip else dot.data, None, parent=t)
-                    if pm is not pip: o.data.materials[0] = pm
-                    o.location = (fx, px * 0.125, h * (0.26 + 0.48 * half) + pz * 0.125); o.rotation_euler = (0, rad(90 if side == 0 else -90), 0)
+            f = group((0.0 if side == 0 else -d, 0, h / 2), parent=t)
+            f.rotation_euler = (rad(90), 0, rad(90 if side == 0 else -90))
+            logo_x(w * 0.62, 0.012, ivory if i == 13 else pip, lil if i == 13 else vio, f)
         tiles.append(t)
     hit = math.asin((s - d) / h)
     c = Camera((-0.15, 0.25, 0.36), 10.6, 26, 24, 85, 5.6, (0.5, 0.1, 0.5))
@@ -256,12 +288,12 @@ def dominoes(q):
 
 
 def wire(q):
-    """Screens on paper first."""
+    """The screens of our own site, printed and marked up."""
     studio(*q, sweep="#cfc6ee", sun=3.0, fill=0.55, az=-48, el=40)
     face(4.6, 3.45, mat("matt", img="mat.png", rough=0.6, grain=0.12, scale=120), (0.1, 0.25, 0.022), (0, 0, 9))
     slab(4.7, 3.55, 0.08, 0.02, mat("matedge", "#1c1436", 0.6), (0.1, 0.25, 0.010), (0, 0, 9))
     sheets = []
-    for i, (x, y, a, n) in enumerate(((-1.22, 0.42, 13, "wf2"), (0.06, 0.12, 1, "wf1"), (1.32, 0.40, -9, "wf3"))):
+    for i, (x, y, a, n) in enumerate(((-1.22, 0.42, 13, "sh2"), (0.06, 0.12, 1, "sh1"), (1.32, 0.40, -9, "sh3"))):
         g = group((x, y, 0.03 + i * 0.03), (0, 0, a))
         curl = lambda u, v, i=i: ((u - 0.5) * 1.12, (v - 0.5) * 2.16, 0.004 + 0.16 * max(0, u * 0.55 + v * 0.75 - 0.86) ** 2 * (1 + 0.4 * i) + 0.05 * max(0, 0.22 - v) ** 2 * 8)
         grid(curl, 24, 40, mat(n, img=n + ".png", rough=0.9, grain=0.10, scale=70), 0.004, parent=g)
@@ -307,7 +339,9 @@ def cards(q):
     B = Matrix.Translation((0.93, 0.62, 0)) @ Matrix.Rotation(rad(-12), 4, "Z") @ Matrix.Rotation(rad(66), 4, "X") @ Matrix.Translation((0, h / 2, t / 2))
     b.matrix_world = B
     s = group((0.93, 0.62, 0), (0, 0, -12)); box((0.7, 0.22, 0.34), mat("prop", "#4a17c4", 0.8), (0, 0.42, 0.17), parent=s)
-    c = Camera((0.16, 0.05, 0.28), 8.8, 0, 27, 85, 5.6, (0.1, 0.0, 0.3))
+    # the logo itself, standing behind them
+    logo_word(0.66, 0.2, mat("logow", "#f7f5fb", 0.35), mat("logol", "#17131f", 0.3), None, (0.10, 3.1, 0.0), (90, 0, -3))
+    c = Camera((0.12, 0.72, 0.42), 11.6, 0, 26, 85, 9, (0.1, 0.4, 0.3))
     return lambda u: c.turn(-10 + 20 * u)
 
 
@@ -379,6 +413,8 @@ def screw(q):
         lathe([(0.36, z / 40 + (0.02 if z % 2 else 0)) if z % 2 else (0.29, z / 40) for z in range(-30, 7)], st, parent=g)
         return g
     main = one(*spots[0], 45); one(*spots[1], 12); one(*spots[2], 70)
+    # our name, raised on the plate
+    logo_word(0.36, 0.07, mat("logow", "#f7f5fb", 0.35), mat("logol", "#17131f", 0.3), None, (1.72, -0.72, 0.5), (0, 0, 0))
     # driver
     d = group((*spots[0], 0), (0, 0, 45))
     tip = group(parent=d)
@@ -391,7 +427,7 @@ def screw(q):
         o = add("t", me, brushed(), (0, 0, 0), (0, 0, k), tip); b = o.modifiers.new("b", "BEVEL"); b.width = 0.02; b.segments = 3
     lathe(rounded([(0.0, 0.98), (0.30, 1.0), (0.44, 1.42), (0.44, 6.5)], 0.05), brushed(), parent=tip)
     lathe(rounded([(0.44, 3.7), (0.62, 3.72), (0.80, 4.0), (0.80, 9.0)], 0.06), mat("grip", "#100e14", 0.5, grain=0.2, scale=60), parent=tip)
-    c = Camera((0.45, 0.35, 0.8), 12.5, 0, 42, 85, 1.0, (spots[0][0], spots[0][1] - 0.3, 0.6))
+    c = Camera((0.62, 0.25, 0.8), 13.2, 0, 42, 85, 1.6, (spots[0][0], spots[0][1] - 0.3, 0.6))
     def anim(u):
         a = 90 * ease(u, 0.0, 0.34)                          # last quarter turn, then the driver lifts off
         tip.location.z = 1.5 * ease(u, 0.36, 0.62); tip.location.x = 0.5 * ease(u, 0.36, 0.62)

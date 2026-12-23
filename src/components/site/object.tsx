@@ -13,7 +13,7 @@ import { cx } from "@/lib/format";
  */
 
 const BASE = "/3d/v1";
-const PRODUCTS = "/3d/v2";
+const PRODUCTS = "/3d/v3";
 const COLS = 5;
 const ROWS = 4;
 const FRAMES = COLS * ROWS;
