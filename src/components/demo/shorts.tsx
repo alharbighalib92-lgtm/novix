@@ -3,33 +3,14 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronUp, Eye, EyeOff, Link2, Pause, Pencil, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Link2, LoaderCircle, Pause, Pencil, Play, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { SHORTS } from "@/lib/shorts";
 import type { L } from "@/lib/types";
+import type { VideoLookup } from "@/server/video-link";
 import { cx } from "@/lib/format";
 import { input, Page, PRODUCTS, useToast, useTr } from "./kit";
 
 interface Clip { id: string; title: L; hidden?: boolean; src?: string; poster?: string; embed?: string; from?: "TikTok" | "YouTube" }
-
-/** The player address for a TikTok or YouTube link, or null when it isn't one we can play. */
-export function parseVideoLink(raw: string): { embed: string; from: "TikTok" | "YouTube"; id: string } | null {
-  let u: URL;
-  try {
-    u = new URL(/^https?:/i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`);
-  } catch {
-    return null;
-  }
-  const host = u.hostname.replace(/^(www|m)\./, "");
-  if (host === "youtube.com" || host === "youtu.be") {
-    const id = host === "youtu.be" ? u.pathname.slice(1).split("/")[0] : (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)?.[1] ?? u.searchParams.get("v") ?? "");
-    return /^[\w-]{11}$/.test(id) ? { id, from: "YouTube", embed: `https://www.youtube.com/embed/${id}?playsinline=1&rel=0&autoplay=1` } : null;
-  }
-  if (host === "tiktok.com") {
-    const id = u.pathname.match(/\/video\/(\d{15,22})/)?.[1];
-    return id ? { id, from: "TikTok", embed: `https://www.tiktok.com/player/v1/${id}?autoplay=1` } : null;
-  }
-  return null;
-}
 
 const START: Clip[] = ["store-ad", "v4-promovideos", "chatstory", "v2-whynovix", "launch"].flatMap((id) => {
   const s = SHORTS.find((x) => x.id === id);
@@ -44,6 +25,8 @@ export default function ShortsDemo() {
   const [at, setAt] = useState<number | null>(null);
   const [toast, toastNode] = useToast();
   const live = clips.filter((c) => !c.hidden);
+  /** Puts a linked video first in the row, or brings back the one that is there already. */
+  const add = (clip: Clip) => setClips((c) => [{ ...(c.find((x) => x.id === clip.id) ?? clip), hidden: false }, ...c.filter((x) => x.id !== clip.id)]);
 
   return (
     <Page className="bg-white" overlay={<>{<AnimatePresence>{at !== null && live[at] && <Player key="player" clips={live} at={at} setAt={setAt} />}</AnimatePresence>}{toastNode}</>}>
@@ -57,10 +40,12 @@ export default function ShortsDemo() {
         </div>
       </div>
       {tab === "store" ? (
-        <Shop clips={live} open={setAt} />
+        <Shop clips={live} open={setAt}>
+          <LinkForm label={tr("اربط مقطعك برابط", "Link your own video")} button={tr("اربطه", "Link it")} onAdd={(c) => { add(c); setAt(0); }} />
+        </Shop>
       ) : (
         <div className="grid @4xl:grid-cols-[1.15fr_1fr]">
-          <Admin clips={clips} setClips={setClips} toast={toast} />
+          <Admin clips={clips} setClips={setClips} onAdd={(c) => { add(c); toast(tr("انضاف المقطع وظهر في المتجر", "Added, and showing in the shop")); }} />
           <div className="hidden border-s border-black/10 @4xl:block"><p className="px-6 pt-6 text-[13.5px] text-black/65">{tr("كذا يشوفها العميل الحين", "What shoppers see right now")}</p><Shop clips={live} open={setAt} small /></div>
         </div>
       )}
@@ -68,17 +53,69 @@ export default function ShortsDemo() {
   );
 }
 
-function Shop({ clips, open, small }: { clips: Clip[]; open: (i: number) => void; small?: boolean }) {
+/** Paste a link from TikTok or YouTube, share links included, and the video joins the shop. */
+function LinkForm({ label, button, onAdd, titled }: { label: string; button: string; onAdd: (c: Clip) => void; titled?: boolean }) {
+  const { tr } = useTr();
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!url.trim()) return setErr(tr("الصق رابط المقطع أول", "Paste the video link first"));
+    setErr("");
+    setBusy(true);
+    const r = await fetch(`/api/demo/video?url=${encodeURIComponent(url.trim().slice(0, 600))}`).then((x) => x.json() as Promise<VideoLookup>).catch(() => ({ error: "offline" as const }));
+    setBusy(false);
+    if ("error" in r) {
+      return setErr({
+        link: tr("هذا مو رابط مقطع. افتح المقطع في TikTok أو YouTube، اضغط مشاركة ثم نسخ الرابط.", "That isn't a video link. Open the video in TikTok or YouTube, tap Share, then Copy link."),
+        missing: tr("ما قدرنا نفتح هذا المقطع. تأكد إنه عام ومسموح بتضمينه.", "We couldn't open that video. Check that it's public and allows embedding."),
+        offline: tr("ما وصلنا للمقطع. جرّب مرة ثانية.", "We couldn't reach the video. Try again."),
+      }[r.error]);
+    }
+    const title = name.trim() || r.title || tr("مقطعك", "Your video");
+    onAdd({ id: `${r.video.from}-${r.video.id}`, title: { ar: title, en: title }, embed: r.video.embed, from: r.video.from, poster: r.poster });
+    setUrl(""); setName(""); setErr("");
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="rounded-[22px] bg-black/4 p-4">
+      <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Link2 size={18} /> {label}</p>
+      <div className="mt-3 flex flex-col gap-2">
+        {titled && <input className={input} aria-label={tr("العنوان", "Title")} placeholder={tr("عنوان المقطع (اختياري)", "Video title (optional)")} value={name} onChange={(e) => setName(e.target.value)} />}
+        <div className="flex gap-2">
+          <input className={input} dir={url ? "ltr" : undefined} inputMode="url" readOnly={busy} autoCapitalize="none" autoCorrect="off" aria-label={tr("رابط المقطع", "Video link")} aria-invalid={!!err} placeholder={tr("رابط TikTok أو YouTube", "TikTok or YouTube link")} value={url} onChange={(e) => { setUrl(e.target.value); setErr(""); }} />
+          <button aria-busy={busy} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-black px-4 text-[14px] font-medium text-white">{busy ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />} {button}</button>
+        </div>
+      </div>
+      {err && <p role="alert" className="mt-2 text-[13px] text-bad">{err}</p>}
+    </form>
+  );
+}
+
+/** A clip's cover. Covers of linked videos come straight from TikTok or YouTube. */
+function Cover({ clip, sizes, className }: { clip: Clip; sizes: string; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (clip.poster && !broken) return <Image src={clip.poster} alt="" fill sizes={sizes} unoptimized={!!clip.embed} referrerPolicy="no-referrer" onError={() => setBroken(true)} className={cx("object-cover", className)} />;
+  return null;
+}
+
+function Shop({ clips, open, small, children }: { clips: Clip[]; open: (i: number) => void; small?: boolean; children?: React.ReactNode }) {
   const { tr, p, m } = useTr();
   return (
     <div className="p-5 pb-12 @3xl:p-9">
       <h2 className={cx("display font-semibold", small ? "text-[22px]" : "text-[28px] @3xl:text-[40px]")}>{tr("شاهد وتسوّق", "Watch and shop")}</h2>
+      {children && <div className="mt-4 max-w-[620px]">{children}</div>}
       {clips.length ? (
         <div className="-mx-5 mt-5 flex gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] @3xl:-mx-9 @3xl:px-9">
           <AnimatePresence initial={false} mode="popLayout">
             {clips.map((c, i) => (
               <motion.button layout key={c.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} onClick={() => open(i)} className={cx("group relative shrink-0 overflow-hidden rounded-[22px] bg-black text-start text-white", small ? "h-[230px] w-[130px]" : "h-[300px] w-[169px] @3xl:h-[372px] @3xl:w-[209px]")}>
-                {c.poster ? <Image src={c.poster} alt="" fill sizes="210px" className="object-cover transition-transform duration-500 group-hover:scale-105" /> : <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#25304a] to-black text-[15px] font-semibold">{c.from}</span>}
+                {c.embed && <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#25304a] to-black text-[15px] font-semibold">{c.from}</span>}
+                <Cover clip={c} sizes="210px" className="transition-transform duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent to-50%" />
                 <span className="absolute start-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black"><Play size={15} fill="currentColor" /></span>
                 <span className="absolute inset-x-3 bottom-3 text-[13.5px] font-medium leading-snug">{p(c.title)}</span>
@@ -87,7 +124,7 @@ function Shop({ clips, open, small }: { clips: Clip[]; open: (i: number) => void
           </AnimatePresence>
         </div>
       ) : (
-        <p className="mt-5 text-[15px] text-black/65">{tr("ما فيه مقاطع ظاهرة. أضف واحداً من لوحة التحكم.", "No videos are showing. Add one from the dashboard.")}</p>
+        <p className="mt-5 text-[15px] text-black/65">{tr("ما فيه مقاطع ظاهرة. أضف واحداً برابط.", "No videos are showing. Add one by link.")}</p>
       )}
       {!small && (
         <>
@@ -163,46 +200,22 @@ function Player({ clips, at, setAt }: { clips: Clip[]; at: number; setAt: (n: nu
   );
 }
 
-function Admin({ clips, setClips, toast }: { clips: Clip[]; setClips: React.Dispatch<React.SetStateAction<Clip[]>>; toast: (s: string) => void }) {
+function Admin({ clips, setClips, onAdd }: { clips: Clip[]; setClips: React.Dispatch<React.SetStateAction<Clip[]>>; onAdd: (c: Clip) => void }) {
   const { tr, p } = useTr();
-  const [url, setUrl] = useState("");
-  const [name, setName] = useState("");
-  const [err, setErr] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
 
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    const v = parseVideoLink(url);
-    if (!v) return setErr(tr("الصق رابط المقطع الكامل من TikTok أو YouTube Shorts", "Paste the full link of a TikTok or YouTube Shorts video"));
-    const id = `${v.from}-${v.id}`;
-    if (clips.some((c) => c.id === id)) return setErr(tr("هذا المقطع مضاف من قبل", "That video is already in the list"));
-    const title = name.trim() || tr("مقطع جديد", "New video");
-    setClips((c) => [{ id, title: { ar: title, en: title }, embed: v.embed, from: v.from }, ...c]);
-    setUrl(""); setName(""); setErr("");
-    toast(tr("انضاف المقطع وظهر في المتجر", "Added, and showing in the shop"));
-  };
   const move = (i: number, d: number) => setClips((c) => { const n = [...c]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; });
   const set = (id: string, patch: Partial<Clip>) => setClips((c) => c.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const ib = "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl hover:bg-black/6 disabled:opacity-25";
 
   return (
     <div className="p-5 pb-16 @3xl:p-8">
-      <form onSubmit={add} noValidate className="rounded-[22px] bg-black/4 p-4">
-        <p className="flex items-center gap-2 text-[15.5px] font-semibold"><Link2 size={18} /> {tr("أضف مقطعاً برابط", "Add a video by link")}</p>
-        <div className="mt-3 flex flex-col gap-2">
-          <input className={input} dir="ltr" inputMode="url" aria-label={tr("رابط المقطع", "Video link")} aria-invalid={!!err} placeholder="https://www.youtube.com/shorts/…" value={url} onChange={(e) => { setUrl(e.target.value); setErr(""); }} />
-          <div className="flex gap-2">
-            <input className={input} aria-label={tr("العنوان", "Title")} placeholder={tr("عنوان المقطع", "Video title")} value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-black px-4 text-[14px] font-medium text-white"><Plus size={16} /> {tr("أضف", "Add")}</button>
-          </div>
-        </div>
-        {err && <p role="alert" className="mt-2 text-[13px] text-bad">{err}</p>}
-      </form>
+      <LinkForm titled label={tr("أضف مقطعاً برابط", "Add a video by link")} button={tr("أضف", "Add")} onAdd={onAdd} />
       <ul className="mt-5 flex flex-col gap-2">
         <AnimatePresence initial={false}>
           {clips.map((c, i) => (
             <motion.li layout key={c.id} exit={{ opacity: 0, x: 40 }} className={cx("flex flex-wrap items-center gap-2 rounded-2xl border border-black/12 bg-white p-2 @lg:flex-nowrap", c.hidden && "opacity-60")}>
-              <span className="relative h-14 w-9 shrink-0 overflow-hidden rounded-lg bg-black">{c.poster ? <Image src={c.poster} alt="" fill sizes="40px" className="object-cover" /> : <Play size={14} fill="currentColor" className="absolute inset-0 m-auto text-white" />}</span>
+              <span className="relative h-14 w-9 shrink-0 overflow-hidden rounded-lg bg-black"><Play size={14} fill="currentColor" className="absolute inset-0 m-auto text-white" /><Cover clip={c} sizes="40px" /></span>
               <span className="min-w-0 flex-1 px-1">
                 {edit === c.id ? (
                   <input autoFocus className={cx(input, "h-9")} aria-label={tr("العنوان", "Title")} defaultValue={p(c.title)} onBlur={(e) => { const v = e.target.value.trim(); if (v) set(c.id, { title: { ar: v, en: v } }); setEdit(null); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />

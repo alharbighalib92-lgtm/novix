@@ -12,7 +12,7 @@ export interface Demo {
 export const DEMOS: Demo[] = [
   { id: "company", name: { ar: "موقع شركة", en: "Company site" }, text: { ar: "تنقّل بين الصفحات، أرسل رسالة، وجرّب صفحة 404.", en: "Move between pages, send a message and find the 404 page." } },
   { id: "clinic", name: { ar: "موقع حجوزات", en: "Booking site" }, text: { ar: "اختر الطبيب والوقت، وأكّد الموعد أو ألغه.", en: "Pick a doctor and a time, then confirm the visit or cancel it." } },
-  { id: "shorts", name: { ar: "Dynamic Shorts", en: "Dynamic Shorts" }, text: { ar: "شغّل المقاطع وتنقّل بينها، وأدرها من لوحة التحكم.", en: "Play and swipe through videos, then manage them from a dashboard." } },
+  { id: "shorts", name: { ar: "Dynamic Shorts", en: "Dynamic Shorts" }, text: { ar: "اربط مقطعك من TikTok أو YouTube برابط، وأدر المقاطع من لوحة التحكم.", en: "Link your own TikTok or YouTube video, then manage them all from a dashboard." } },
   { id: "assistant", name: { ar: "مساعد يرد على الزوار", en: "Visitor assistant" }, text: { ar: "اسأله عن خدماتنا وأسعارنا ومدة التسليم.", en: "Ask it about our services, prices and delivery times." }, phone: true },
   { id: "store", name: { ar: "متجر إلكتروني", en: "Online store" }, text: { ar: "تصفّح، أضف للسلة، جرّب كود خصم، وأكمل الطلب.", en: "Browse, fill a cart, try a discount code and finish an order." } },
   { id: "wallet", name: { ar: "المحفظة والبطاقة الرقمية", en: "Wallet and digital card" }, text: { ar: "اكتب اسمك على البطاقة، اشحن الرصيد، واشترِ منه.", en: "Put your name on the card, top it up and spend from it." } },
