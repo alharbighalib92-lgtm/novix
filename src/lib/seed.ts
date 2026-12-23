@@ -1,5 +1,6 @@
 import { AI_COPY } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
+import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
 
 const pkg = (
@@ -218,28 +219,10 @@ export const seedServices: Service[] = [
     sort: 5,
     active: true,
     name: { en: "UI/UX Design", ar: "تصميم واجهات وتجربة المستخدم" },
-    tagline: {
-      en: "Interfaces people understand at first glance.",
-      ar: "واجهات يفهمها المستخدم من النظرة الأولى.",
-    },
-    description: {
-      en: "Research, user flows, wireframes and polished interfaces for web and mobile apps, delivered as a clickable prototype and a design system your developers can build from.",
-      ar: "بحث، مسارات استخدام، مخططات أولية وواجهات مصقولة لتطبيقات الويب والجوال، تُسلَّم كنموذج تفاعلي ونظام تصميم يبني عليه المطورون.",
-    },
-    highlights: {
-      en: ["User research", "Clickable prototypes", "Design system", "Developer handoff"],
-      ar: ["بحث المستخدمين", "نماذج تفاعلية", "نظام تصميم", "تسليم جاهز للمطورين"],
-    },
+    ...UX_COPY,
     packages: [
-      pkg("ux-s", "Starter", "الأساسية", 3500, 7, 2,
-        ["Up to 6 screens", "Wireframes", "Visual design", "Figma files"],
-        ["حتى 6 شاشات", "مخططات أولية", "تصميم بصري", "ملفات Figma"]),
-      pkg("ux-g", "Growth", "النمو", 7500, 15, 3,
-        ["Up to 20 screens", "User flows", "Clickable prototype", "Component library"],
-        ["حتى 20 شاشة", "مسارات الاستخدام", "نموذج تفاعلي", "مكتبة مكونات"], true),
-      pkg("ux-x", "Scale", "التوسع", 15500, 30, 5,
-        ["Full product design", "User testing", "Complete design system", "Handoff support"],
-        ["تصميم منتج كامل", "اختبار مع المستخدمين", "نظام تصميم متكامل", "دعم أثناء التطوير"]),
+      { id: "ux-s", deliveryDays: 7, ...UX_PACKAGES["ux-s"] },
+      { id: "ux-g", deliveryDays: 15, popular: true, ...UX_PACKAGES["ux-g"] },
     ],
   },
   {

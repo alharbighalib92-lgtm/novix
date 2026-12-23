@@ -12,10 +12,12 @@ import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { AiCost, AiFeatures } from "./ai-extras";
+import { UxServices, UxWhy } from "./ux-extras";
 import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
+import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 
 export function ServiceDetail({ slug }: { slug: string }) {
@@ -82,10 +84,11 @@ export function ServiceDetail({ slug }: { slug: string }) {
       </section>
 
       {svc.slug === "ai-solutions" && <AiFeatures service={svc} />}
+      {svc.slug === "ui-ux-design" && <UxServices service={svc} />}
 
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
+        <div className={cx("mt-10 grid gap-4", svc.packages.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
           {svc.packages.map((k) => (
             <PackageCard key={k.id} service={svc} pkg={k} />
           ))}
@@ -95,6 +98,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
 
       {svc.slug === "website-development" && <WebsiteExtras service={svc} />}
       {svc.slug === "ai-solutions" && <AiCost service={svc} />}
+      {svc.slug === "ui-ux-design" && <UxWhy />}
 
       <section className="wrap pb-28" aria-labelledby="rel-h">
         <h2 id="rel-h" className="text-[22px] font-semibold">{t("services.related")}</h2>

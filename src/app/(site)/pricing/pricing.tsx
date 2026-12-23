@@ -68,7 +68,7 @@ export function Pricing() {
               className="mt-10"
             >
               <p className="max-w-2xl text-lg text-graphite">{p(svc.tagline)}</p>
-              <div className="mt-8 grid gap-4 lg:grid-cols-3">
+              <div className={cx("mt-8 grid gap-4", svc.packages.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
                 {svc.packages.map((k) => (
                   <PackageCard key={k.id} service={svc} pkg={k} as="h2" />
                 ))}

@@ -262,7 +262,7 @@ function CheckoutSteps() {
                   </fieldset>
                   <fieldset ref={packagesRef} className="scroll-mt-24" aria-describedby={needPkg ? "need-pkg" : undefined}>
                     <legend className="text-[20px] font-semibold">{t("co.pickPackage")}</legend>
-                    <div className="mt-5 grid gap-3 md:grid-cols-3">
+                    <div className={cx("mt-5 grid gap-3", svc.packages.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
                       {svc.packages.map((k) => (
                         <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg?.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
                           <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setNeedPkg(false); }} />

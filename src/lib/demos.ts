@@ -41,7 +41,7 @@ const BY_SERVICE: Record<string, string[]> = {
   "shopify-store": ["store"],
   "ai-solutions": ["assistant", "chatbot", "extract", "docs", "agent"],
   "ai-automation": ["flow-order", "flow-lead", "flow-bill"],
-  "ui-ux-design": ["app", "system"],
+  "ui-ux-design": ["app", "wallet", "store", "company", "chatbot", "system"],
   "brand-identity": ["brand-coffee", "brand-scent", "brand-tech"],
   "landing-pages": ["landing-a", "landing-b"],
   "website-maintenance": ["care"],

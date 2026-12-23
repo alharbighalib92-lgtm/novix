@@ -3,6 +3,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY } from "@/lib/ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
+import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
 
 let pool: Pool | null = null;
@@ -67,6 +68,7 @@ export function ensureSchema(): Promise<void> {
     await packageCopy(c, !!first.rowCount);
     await aiCopy(c, !!first.rowCount);
     await aiPrice(c, !!first.rowCount);
+    await uxCopy(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -110,6 +112,16 @@ async function aiPrice(c: PoolClient, fresh: boolean) {
   if (!claim.rowCount || fresh) return;
   const ai = await getDoc<Service>(c, "service", "svc-ai", true);
   if (ai) await putDoc(c, "service", ai.id, null, { ...ai, packages: ai.packages.map((k, i) => (i ? k : { ...k, price: 499 })) });
+}
+
+/** Gives UI/UX Design its new wording and the two packages the owner asked for, once. */
+async function uxCopy(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:ux-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const ux = await getDoc<Service>(c, "service", "svc-uiux", true);
+  if (!ux) return;
+  const packages = ux.packages.filter((k) => k.id !== "ux-x").map((k) => ({ ...k, ...UX_PACKAGES[k.id] }));
+  await putDoc(c, "service", ux.id, null, { ...ux, ...UX_COPY, packages });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
