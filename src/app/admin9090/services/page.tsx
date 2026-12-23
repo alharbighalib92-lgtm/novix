@@ -203,6 +203,8 @@ function PackageEditor({ pkg, onChange, onDelete, onPopular }: { pkg: Package; o
           <Field label={a("days")}>{(id) => <Input id={id} className="h-10 num" type="number" min={1} value={pkg.deliveryDays} onChange={(e) => onChange({ deliveryDays: +e.target.value })} />}</Field>
           <Field label={a("revisions")}>{(id) => <Input id={id} className="h-10 num" type="number" min={0} value={pkg.revisions} onChange={(e) => onChange({ revisions: +e.target.value })} />}</Field>
         </div>
+        <Field label={a("aboutEn")}>{(id) => <Textarea id={id} rows={3} className="min-h-20" value={pkg.about?.en ?? ""} onChange={(e) => onChange({ about: { en: e.target.value, ar: pkg.about?.ar ?? "" } })} />}</Field>
+        <Field label={a("aboutAr")}>{(id) => <Textarea id={id} rows={3} className="min-h-20" dir="rtl" value={pkg.about?.ar ?? ""} onChange={(e) => onChange({ about: { en: pkg.about?.en ?? "", ar: e.target.value } })} />}</Field>
         <Field label={a("featuresEn")}>{(id) => <Textarea id={id} rows={4} className="min-h-24" value={fe.en} onChange={(e) => { setFe({ ...fe, en: e.target.value }); onChange({ features: { en: lines(e.target.value), ar: lines(fe.ar) } }); }} />}</Field>
         <Field label={a("featuresAr")}>{(id) => <Textarea id={id} rows={4} className="min-h-24" dir="rtl" value={fe.ar} onChange={(e) => { setFe({ ...fe, ar: e.target.value }); onChange({ features: { en: lines(fe.en), ar: lines(e.target.value) } }); }} />}</Field>
       </div>

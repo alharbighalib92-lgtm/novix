@@ -1,6 +1,8 @@
 import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
+import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
+import type { Service } from "@/lib/types";
 
 let pool: Pool | null = null;
 
@@ -61,11 +63,34 @@ export function ensureSchema(): Promise<void> {
       for (const a of seedAddons) await putDoc(c, "addon", a.id, null, a);
       for (const k of seedCoupons) await putDoc(c, "coupon", k.id, null, { ...k, uses: 0 });
     }
+    await packageCopy(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
   });
   return ready;
+}
+
+/**
+ * Puts the new package wording and add-ons into a catalogue that already exists, once. Prices, delivery
+ * days, revisions and everything else the owner set in the dashboard stay as they are.
+ */
+async function packageCopy(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:packages-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const web = await getDoc<Service>(c, "service", "svc-web", true);
+  if (web) {
+    const packages = web.packages.map((k) => ({ ...k, ...WEB_PACKAGES[k.id as keyof typeof WEB_PACKAGES] }));
+    await putDoc(c, "service", web.id, null, { ...web, packages });
+  }
+  const shop = await getDoc<Service>(c, "service", "svc-shop", true);
+  if (shop?.packages.length) {
+    const top = shop.packages.find((k) => k.id === "shop-x") ?? shop.packages.reduce((a, b) => (b.price > a.price ? b : a));
+    const add = (l: "en" | "ar") => [...top.features[l], ...STORE_WALLET[l]];
+    const packages = shop.packages.map((k) => (k === top ? { ...k, features: { en: add("en"), ar: add("ar") } } : k));
+    await putDoc(c, "service", shop.id, null, { ...shop, packages });
+  }
+  for (const a of NEW_ADDONS) if (!(await getDoc(c, "addon", a.id))) await putDoc(c, "addon", a.id, null, a);
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {

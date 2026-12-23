@@ -22,6 +22,8 @@ export interface Package {
   deliveryDays: number;
   revisions: number;
   features: LL;
+  /** One or two sentences on who the package suits. */
+  about?: L;
   popular?: boolean;
 }
 

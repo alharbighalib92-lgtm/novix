@@ -1,6 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
@@ -10,6 +11,10 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
   const { t, p, m, locale } = useT();
   const monthly = service.slug === "website-maintenance";
   const hi = !!pkg.popular;
+  const [all, setAll] = useState(false);
+  const features = pkg.features[locale].length ? pkg.features[locale] : pkg.features.en;
+  // A long list starts folded; hiding one or two rows wouldn't be worth a button.
+  const folded = features.length > 11 && !all;
   return (
     <div
       className={cx(
@@ -37,13 +42,21 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
           <dd className="num mt-1 font-medium">{pkg.revisions || "—"}</dd>
         </div>
       </dl>
+      {pkg.about && p(pkg.about) && <p className={cx("mt-6 text-[15px] leading-relaxed", hi ? "text-paper/85" : "text-ink/80")}>{p(pkg.about)}</p>}
       <ul className="mt-6 flex flex-1 flex-col gap-3">
-        {(pkg.features[locale].length ? pkg.features[locale] : pkg.features.en).map((f) => (
+        {(folded ? features.slice(0, 11) : features).map((f) => (
           <li key={f} className="flex gap-3 text-[15px] leading-snug">
             <Check size={18} className={cx("mt-px shrink-0", hi ? "text-violet" : "text-violet")} strokeWidth={2} />
             <span className={hi ? "text-paper/85" : "text-ink/80"}>{f}</span>
           </li>
         ))}
+        {folded && (
+          <li>
+            <button onClick={() => setAll(true)} className={cx("inline-flex h-11 items-center gap-2 text-[15px] font-medium underline-offset-4 hover:underline", hi ? "text-paper" : "text-violet")}>
+              {t("services.allFeatures").replace("{n}", String(features.length))} <ChevronDown size={17} />
+            </button>
+          </li>
+        )}
       </ul>
       <OrderButton
         href={`/checkout?service=${service.slug}&package=${pkg.id}`}

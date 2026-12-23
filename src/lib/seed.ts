@@ -1,3 +1,4 @@
+import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import type { Addon, Coupon, Project, Service } from "./types";
 
 const pkg = (
@@ -118,15 +119,9 @@ export const seedServices: Service[] = [
       ar: ["متجاوب مع جميع الشاشات", "هيكل جاهز لمحركات البحث", "محتوى قابل للتعديل (CMS)", "ربط أدوات التحليل"],
     },
     packages: [
-      pkg("web-s", "Starter", "الأساسية", 3900, 10, 2,
-        ["Up to 5 pages", "Responsive design", "Contact form", "Basic SEO"],
-        ["حتى 5 صفحات", "تصميم متجاوب", "نموذج تواصل", "تهيئة أساسية لمحركات البحث"]),
-      pkg("web-g", "Growth", "النمو", 7900, 18, 3,
-        ["Up to 12 pages", "Custom UI design", "CMS for your team", "Arabic & English", "Analytics dashboard"],
-        ["حتى 12 صفحة", "تصميم واجهات مخصص", "لوحة محتوى لفريقك", "عربي وإنجليزي", "لوحة تحليلات"], true),
-      pkg("web-x", "Scale", "التوسع", 14900, 30, 5,
-        ["Unlimited pages", "Advanced animations", "Integrations & APIs", "Performance tuning", "3 months support"],
-        ["صفحات غير محدودة", "حركات تفاعلية متقدمة", "ربط الأنظمة والـ APIs", "تحسين الأداء", "دعم لمدة 3 أشهر"]),
+      { ...pkg("web-s", WEB_PACKAGES["web-s"].name.en, WEB_PACKAGES["web-s"].name.ar, 3900, 10, 2, [], []), ...WEB_PACKAGES["web-s"] },
+      { ...pkg("web-g", WEB_PACKAGES["web-g"].name.en, WEB_PACKAGES["web-g"].name.ar, 7900, 18, 3, [], [], true), ...WEB_PACKAGES["web-g"] },
+      { ...pkg("web-x", WEB_PACKAGES["web-x"].name.en, WEB_PACKAGES["web-x"].name.ar, 14900, 30, 5, [], []), ...WEB_PACKAGES["web-x"] },
     ],
   },
   {
@@ -157,8 +152,8 @@ export const seedServices: Service[] = [
         ["Up to 500 products", "Shipping integration", "Coupons & offers", "Customer accounts", "Arabic & English"],
         ["حتى 500 منتج", "ربط الشحن", "كوبونات وعروض", "حسابات العملاء", "عربي وإنجليزي"], true),
       pkg("shop-x", "Scale", "التوسع", 24900, 40, 5,
-        ["Unlimited products", "ERP / POS integration", "Multi-currency", "Custom checkout", "6 months support"],
-        ["منتجات غير محدودة", "ربط أنظمة ERP / POS", "تعدد العملات", "صفحة دفع مخصصة", "دعم لمدة 6 أشهر"]),
+        ["Unlimited products", "ERP / POS integration", "Multi-currency", "Custom checkout", "6 months support", ...STORE_WALLET.en],
+        ["منتجات غير محدودة", "ربط أنظمة ERP / POS", "تعدد العملات", "صفحة دفع مخصصة", "دعم لمدة 6 أشهر", ...STORE_WALLET.ar]),
     ],
   },
   {
@@ -362,6 +357,7 @@ export const seedAddons: Addon[] = [
   { id: "add-seo", name: { en: "Advanced SEO setup", ar: "تهيئة متقدمة لمحركات البحث" }, price: 1200, days: 2 },
   { id: "add-host", name: { en: "Hosting & domain setup (1 year)", ar: "استضافة ونطاق (سنة)" }, price: 750, days: 1 },
   { id: "add-train", name: { en: "Team training session", ar: "جلسة تدريب للفريق" }, price: 600, days: 1 },
+  ...NEW_ADDONS,
 ];
 
 export const seedCoupons: Coupon[] = [

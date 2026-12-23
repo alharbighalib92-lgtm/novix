@@ -1,0 +1,47 @@
+import type { L } from "./types";
+
+export interface Demo {
+  id: string;
+  name: L;
+  text: L;
+  /** Opens on the phone screen even on a computer. */
+  phone?: boolean;
+}
+
+/** Every interactive model, without its code: the pages that only list them stay light. */
+export const DEMOS: Demo[] = [
+  { id: "company", name: { ar: "موقع شركة", en: "Company site" }, text: { ar: "تنقّل بين الصفحات، أرسل رسالة، وجرّب صفحة 404.", en: "Move between pages, send a message and find the 404 page." } },
+  { id: "clinic", name: { ar: "موقع حجوزات", en: "Booking site" }, text: { ar: "اختر الطبيب والوقت، وأكّد الموعد أو ألغه.", en: "Pick a doctor and a time, then confirm the visit or cancel it." } },
+  { id: "shorts", name: { ar: "Dynamic Shorts", en: "Dynamic Shorts" }, text: { ar: "شغّل المقاطع وتنقّل بينها، وأدرها من لوحة التحكم.", en: "Play and swipe through videos, then manage them from a dashboard." } },
+  { id: "assistant", name: { ar: "مساعد يرد على الزوار", en: "Visitor assistant" }, text: { ar: "اسأله عن خدماتنا وأسعارنا ومدة التسليم.", en: "Ask it about our services, prices and delivery times." }, phone: true },
+  { id: "store", name: { ar: "متجر إلكتروني", en: "Online store" }, text: { ar: "تصفّح، أضف للسلة، جرّب كود خصم، وأكمل الطلب.", en: "Browse, fill a cart, try a discount code and finish an order." } },
+  { id: "wallet", name: { ar: "المحفظة والبطاقة الرقمية", en: "Wallet and digital card" }, text: { ar: "اكتب اسمك على البطاقة، اشحن الرصيد، واشترِ منه.", en: "Put your name on the card, top it up and spend from it." } },
+  { id: "docs", name: { ar: "اسأل مستنداتك", en: "Ask your documents" }, text: { ar: "اكتب سؤالك ويطلع الجواب مع مصدره.", en: "Type a question and get the answer with its source." } },
+  { id: "flow-order", name: { ar: "طلب جديد من المتجر", en: "A new store order" }, text: { ar: "من وصول الطلب إلى الفاتورة ورسالة العميل.", en: "From the order to its invoice and a message to the customer." } },
+  { id: "flow-lead", name: { ar: "عميل مهتم من الموقع", en: "A new enquiry" }, text: { ar: "اكتب رسالة العميل، وشوف كيف تتصنّف ويوصله الرد.", en: "Write the customer's message and watch it get sorted and answered." } },
+  { id: "flow-bill", name: { ar: "فاتورة مورد", en: "A supplier bill" }, text: { ar: "مسار يتوقف وينتظر موافقتك.", en: "A flow that stops and waits for your approval." } },
+  { id: "app", name: { ar: "نموذج تطبيق", en: "App prototype" }, text: { ar: "تطبيق مصاريف كامل، تضغط على كل شي فيه.", en: "A whole spending app where everything can be pressed." }, phone: true },
+  { id: "system", name: { ar: "نظام تصميم", en: "Design system" }, text: { ar: "غيّر اللون والحواف والخط، وتتغير كل العناصر معاً.", en: "Change the colour, corners and text, and everything follows." } },
+  { id: "brand-coffee", name: { ar: "هوية مقهى", en: "Coffee shop identity" }, text: { ar: "اكتب اسم مشروعك وشوفه على اللوحة والكيس والبطاقات.", en: "Type your own name and see it on the sign, bag and cards." } },
+  { id: "brand-scent", name: { ar: "هوية عطور", en: "Perfume identity" }, text: { ar: "بدّل الرمز والألوان على كل التطبيقات.", en: "Swap the mark and colours on every item." } },
+  { id: "brand-tech", name: { ar: "هوية تقنية", en: "Tech identity" }, text: { ar: "شكل جريء لأجهزة وتطبيقات.", en: "A bold look for devices and apps." } },
+  { id: "landing-a", name: { ar: "صفحة إطلاق بعرض محدود", en: "Launch page with a timed offer" }, text: { ar: "عدّاد ونموذج حجز وتتبع يسجّل كل ضغطة.", en: "A countdown, a form and tracking that records each press." } },
+  { id: "landing-b", name: { ar: "صفحة بنموذج مباشر", en: "Page that opens with the form" }, text: { ar: "نفس المنتج بترتيب ثانٍ، عشان تختبر أيهم يبيع أكثر.", en: "The same product in another order, to test which one sells more." } },
+  { id: "care", name: { ar: "لوحة العناية بالموقع", en: "Site care dashboard" }, text: { ar: "افحص، حدّث، سرّع، وعطّل الموقع ثم استعده.", en: "Scan it, update it, speed it up, then break it and restore it." } },
+];
+
+const BY_SERVICE: Record<string, string[]> = {
+  "website-development": ["company", "clinic", "shorts", "assistant"],
+  "ecommerce-development": ["store", "wallet", "shorts"],
+  "salla-store": ["store"],
+  "zid-store": ["store"],
+  "shopify-store": ["store"],
+  "ai-solutions": ["assistant", "docs"],
+  "ai-automation": ["flow-order", "flow-lead", "flow-bill"],
+  "ui-ux-design": ["app", "system"],
+  "brand-identity": ["brand-coffee", "brand-scent", "brand-tech"],
+  "landing-pages": ["landing-a", "landing-b"],
+  "website-maintenance": ["care"],
+};
+
+export const demosFor = (slug: string) => (BY_SERVICE[slug] ?? []).map((id) => DEMOS.find((d) => d.id === id)!);

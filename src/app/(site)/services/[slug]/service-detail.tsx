@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
 import { Sequence, productFor } from "@/components/site/object";
 import { StoreArt } from "@/components/site/store-art";
@@ -11,6 +11,8 @@ import Image from "next/image";
 import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
+import { WebsiteExtras } from "./website-extras";
+import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
@@ -49,6 +51,9 @@ export function ServiceDetail({ slug }: { slug: string }) {
             <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(svc.name)}</h1>
             <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
+            {demosFor(svc.slug).length > 0 && (
+              <ButtonLink href={`/demo/${svc.slug}`} variant="accent" size="lg" className="mt-8"><Play size={17} fill="currentColor" /> {t("demo.open")}</ButtonLink>
+            )}
           </div>
           {/* the service itself, to pick up and turn */}
           <div data-turn className="group relative isolate flex min-h-[280px] items-center justify-center overflow-hidden rounded-[36px] bg-mist lg:col-span-5">
@@ -84,6 +89,8 @@ export function ServiceDetail({ slug }: { slug: string }) {
         </div>
         <p className="mt-5 text-sm text-graphite">{t("pricing.vat")}</p>
       </section>
+
+      {svc.slug === "website-development" && <WebsiteExtras service={svc} />}
 
       <section className="wrap pb-28" aria-labelledby="rel-h">
         <h2 id="rel-h" className="text-[22px] font-semibold">{t("services.related")}</h2>

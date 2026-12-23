@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { Play } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { PageHead } from "@/components/site/page-head";
@@ -60,6 +62,14 @@ export function ServicesIndex() {
             ))}
           </AnimatePresence>
         </motion.div>
+
+        <Link href="/demo" className="group mt-4 flex items-center justify-between gap-6 rounded-[var(--radius-card)] bg-violet p-8 text-paper transition-colors hover:bg-violet-deep md:p-10">
+          <span>
+            <span className="block text-[24px] font-semibold">{t("demo.title")}</span>
+            <span className="mt-2 block text-paper/90">{t("demo.lead")}</span>
+          </span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-paper text-violet transition-transform group-hover:scale-105"><Play size={20} fill="currentColor" /></span>
+        </Link>
 
         <div className="mt-16 flex flex-col items-start gap-6 rounded-[var(--radius-card)] bg-mist p-8 md:flex-row md:items-center md:justify-between md:p-10">
           <div>
