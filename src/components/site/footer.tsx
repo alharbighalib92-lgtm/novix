@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "./logo";
+import { FreelanceMark } from "./freelance-mark";
 import { Sequence } from "./object";
 import { useT } from "@/lib/use-t";
 import { useStore } from "@/lib/store";
@@ -14,11 +15,18 @@ export function Footer() {
   const year = 2026;
   return (
     <footer className="bg-ink text-paper mt-auto">
-      <div className="wrap pt-20 pb-10">
+      <div className="wrap pt-14 pb-10 md:pt-20">
         <div className="grid gap-12 md:grid-cols-12">
-          <div className="md:col-span-5">
+          <div className="md:col-span-5 md:-mt-3">
             <Logo inverse className="text-[34px]" />
-            <p className="mt-5 max-w-sm text-paper/60 leading-relaxed">{t("hero.lead")}</p>
+            <div className="mt-8 flex items-center gap-4">
+              <FreelanceMark className="h-auto w-[92px] shrink-0" />
+              <p className="border-s border-paper/15 ps-4 text-[13px] leading-snug text-paper/55">
+                {t("footer.freelance")}
+                <span className="num mt-0.5 block text-[16px] font-medium text-paper" dir="ltr">{FREELANCE_DOC}</span>
+              </p>
+            </div>
+            <p className="mt-8 max-w-sm text-paper/60 leading-relaxed">{t("hero.lead")}</p>
             <p className="display mt-10 text-[clamp(28px,4vw,44px)] text-paper/90">{t("footer.tagline")}</p>
           </div>
           <FooterCol title={t("footer.services")} className="md:col-span-3">
@@ -42,10 +50,7 @@ export function Footer() {
           <Sequence name="word" frames={24} size={[1600, 420]} mode="follow" span={[0, 0.66]} className="h-auto w-full" />
         </div>
         <div className="mt-10 flex flex-col gap-4 border-t border-paper/10 pt-8 text-sm text-paper/50 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1.5">
-            <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
-            <p>{t("footer.freelance")}: <span className="num text-paper/75" dir="ltr">{FREELANCE_DOC}</span></p>
-          </div>
+          <p>© {year} NOVIX Digital Solutions. {t("footer.rights")}</p>
           <div className="flex gap-6">
             <Link href="/terms" className="hover:text-paper">{t("footer.terms")}</Link>
             <Link href="/refund" className="hover:text-paper">{t("footer.refund")}</Link>
