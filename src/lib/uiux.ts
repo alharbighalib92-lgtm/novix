@@ -53,8 +53,9 @@ export const UX_PACKAGES: Record<string, Pick<Package, "name" | "price" | "revis
   },
 };
 
-/** What we design, each with the working model that shows it when there is one. */
-export const UX_SERVICES: { name: string; text: L; demo?: string }[] = [
+/** One thing we design, with the working model that shows it when there is one. */
+export interface DesignRow { name: string; text: L; demo?: string }
+export const UX_SERVICES: DesignRow[] = [
   { name: "Mobile App Design", text: l("تصميم واجهات تطبيقات الجوال.", "Screens for mobile apps."), demo: "app" },
   { name: "Website UI/UX", text: l("تصميم واجهات المواقع.", "Screens for websites."), demo: "company" },
   { name: "E-commerce Design", text: l("تصميم واجهات المتاجر الإلكترونية.", "Screens for online stores."), demo: "store" },

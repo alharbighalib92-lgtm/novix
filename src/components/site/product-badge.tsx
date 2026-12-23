@@ -26,7 +26,7 @@ export function ProductBadge({ badge, className, still }: { badge: Badge; classN
           <Icon size={13} strokeWidth={2.4} fill={badge.icon === "star" || badge.icon === "crown" || badge.icon === "bolt" ? "currentColor" : "none"} />
         </span>
       )}
-      <span className="truncate">{text}</span>
+      <span className="truncate py-2">{text}</span>
     </span>
   );
 }

@@ -46,6 +46,7 @@ export function Stage3D({
   label,
   target = [0, 0, 0],
   parallax = 0.25,
+  scaled,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -53,6 +54,8 @@ export function Stage3D({
   label?: string;
   target?: [number, number, number];
   parallax?: number;
+  /** Set when a parent is scaled with CSS, so the canvas takes its laid-out size. */
+  scaled?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -80,6 +83,7 @@ export function Stage3D({
           <Canvas
             className="!absolute inset-0"
             frameloop={visible && !reduce ? "always" : "demand"}
+            resize={scaled ? { offsetSize: true } : undefined}
             dpr={[1, 1.75]}
             camera={{ fov: 30, near: 0.1, far: 60, ...camera }}
             gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}

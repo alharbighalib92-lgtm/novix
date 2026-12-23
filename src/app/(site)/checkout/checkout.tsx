@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Landmark, Lock, Loader2, MessagesSquare, Plus } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
+import { ProductBadge } from "@/components/site/product-badge";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError } from "@/lib/pricing";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -282,6 +283,7 @@ function CheckoutSteps() {
                             ))}
                           </ul>
                           {k.popular && <span className="mt-4 self-start rounded-md bg-ink px-2 py-0.5 text-[11.5px] text-paper">{t("services.popular")}</span>}
+                          {k.badge && <ProductBadge badge={k.badge} still className="mt-4 self-start !shadow-none" />}
                         </label>
                       ))}
                     </div>

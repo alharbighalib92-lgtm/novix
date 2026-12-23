@@ -12,12 +12,15 @@ import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { AiCost, AiFeatures } from "./ai-extras";
-import { UxServices, UxWhy } from "./ux-extras";
+import { BrandMotionBand } from "./brand-motion-band";
+import { DesignServices, DesignWhy } from "./design-extras";
 import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
+import { BRAND_SERVICES } from "@/lib/brand";
+import { UX_SERVICES } from "@/lib/uiux";
 import type { DictKey } from "@/lib/i18n";
 
 export function ServiceDetail({ slug }: { slug: string }) {
@@ -84,7 +87,8 @@ export function ServiceDetail({ slug }: { slug: string }) {
       </section>
 
       {svc.slug === "ai-solutions" && <AiFeatures service={svc} />}
-      {svc.slug === "ui-ux-design" && <UxServices service={svc} />}
+      {svc.slug === "ui-ux-design" && <DesignServices slug={svc.slug} title="ux.services" rows={UX_SERVICES} />}
+      {svc.slug === "brand-identity" && <DesignServices slug={svc.slug} title="brand.services" rows={BRAND_SERVICES} />}
 
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
@@ -98,7 +102,13 @@ export function ServiceDetail({ slug }: { slug: string }) {
 
       {svc.slug === "website-development" && <WebsiteExtras service={svc} />}
       {svc.slug === "ai-solutions" && <AiCost service={svc} />}
-      {svc.slug === "ui-ux-design" && <UxWhy />}
+      {svc.slug === "ui-ux-design" && <DesignWhy why="ux.whyD" notes={["ux.noteD"]} />}
+      {svc.slug === "brand-identity" && (
+        <>
+          <BrandMotionBand slug={svc.slug} />
+          <DesignWhy why="brand.whyD" notes={["brand.n1", "brand.n2", "brand.n3"]} />
+        </>
+      )}
 
       <section className="wrap pb-28" aria-labelledby="rel-h">
         <h2 id="rel-h" className="text-[22px] font-semibold">{t("services.related")}</h2>

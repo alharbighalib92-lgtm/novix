@@ -32,6 +32,7 @@ const Flow = dynamic(() => import("@/components/demo/flow"), { ssr: false, loadi
 const App = dynamic(() => import("@/components/demo/app"), { ssr: false, loading: Opening });
 const System = dynamic(() => import("@/components/demo/system"), { ssr: false, loading: Opening });
 const Brand = dynamic(() => import("@/components/demo/brand"), { ssr: false, loading: Opening });
+const BrandMotion = dynamic(() => import("@/components/demo/brand-motion"), { ssr: false, loading: Opening });
 const Landing = dynamic(() => import("@/components/demo/landing"), { ssr: false, loading: Opening });
 const Care = dynamic(() => import("@/components/demo/care"), { ssr: false, loading: Opening });
 
@@ -55,6 +56,7 @@ function Model({ id }: { id: string }) {
     case "brand-coffee": return <Brand brand="coffee" />;
     case "brand-scent": return <Brand brand="scent" />;
     case "brand-tech": return <Brand brand="tech" />;
+    case "brand-motion": return <BrandMotion />;
     case "landing-a": return <Landing variant="a" />;
     case "landing-b": return <Landing variant="b" />;
     case "care": return <Care />;

@@ -3,6 +3,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY } from "@/lib/ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
+import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
 
@@ -69,6 +70,7 @@ export function ensureSchema(): Promise<void> {
     await aiCopy(c, !!first.rowCount);
     await aiPrice(c, !!first.rowCount);
     await uxCopy(c, !!first.rowCount);
+    await brandCopy(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -122,6 +124,16 @@ async function uxCopy(c: PoolClient, fresh: boolean) {
   if (!ux) return;
   const packages = ux.packages.filter((k) => k.id !== "ux-x").map((k) => ({ ...k, ...UX_PACKAGES[k.id] }));
   await putDoc(c, "service", ux.id, null, { ...ux, ...UX_COPY, packages });
+}
+
+/** Gives Brand Identity its new wording, prices and the badge on ULTIMATE, once. */
+async function brandCopy(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:brand-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const brand = await getDoc<Service>(c, "service", "svc-brand", true);
+  if (!brand) return;
+  const packages = brand.packages.map((k) => ({ ...k, ...BRAND_PACKAGES[k.id] }));
+  await putDoc(c, "service", brand.id, null, { ...brand, ...BRAND_COPY, packages });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {

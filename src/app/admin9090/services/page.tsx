@@ -193,6 +193,10 @@ function ServiceEditor({ initial, onClose, onSave }: { initial: Service; onClose
 function PackageEditor({ pkg, onChange, onDelete, onPopular }: { pkg: Package; onChange: (p: Partial<Package>) => void; onDelete: () => void; onPopular: () => void }) {
   const { a } = useT();
   const [fe, setFe] = useState({ en: pkg.features.en.join("\n"), ar: pkg.features.ar.join("\n") });
+  const setBadge = (patch: Partial<PBadge["text"]>) => {
+    const text = { ...(pkg.badge?.text ?? { ar: "", en: "" }), ...patch };
+    onChange({ badge: text.ar || text.en ? { look: pkg.badge?.look ?? "violet", icon: pkg.badge?.icon ?? "crown", text } : undefined });
+  };
   return (
     <div className="rounded-2xl border border-line p-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -207,6 +211,8 @@ function PackageEditor({ pkg, onChange, onDelete, onPopular }: { pkg: Package; o
         <Field label={a("aboutAr")}>{(id) => <Textarea id={id} rows={3} className="min-h-20" dir="rtl" value={pkg.about?.ar ?? ""} onChange={(e) => onChange({ about: { en: pkg.about?.en ?? "", ar: e.target.value } })} />}</Field>
         <Field label={a("featuresEn")}>{(id) => <Textarea id={id} rows={4} className="min-h-24" value={fe.en} onChange={(e) => { setFe({ ...fe, en: e.target.value }); onChange({ features: { en: lines(e.target.value), ar: lines(fe.ar) } }); }} />}</Field>
         <Field label={a("featuresAr")}>{(id) => <Textarea id={id} rows={4} className="min-h-24" dir="rtl" value={fe.ar} onChange={(e) => { setFe({ ...fe, ar: e.target.value }); onChange({ features: { en: lines(fe.en), ar: lines(e.target.value) } }); }} />}</Field>
+        <Field label={a("pkgBadgeEn")}>{(id) => <Input id={id} className="h-10" maxLength={28} value={pkg.badge?.text.en ?? ""} onChange={(e) => setBadge({ en: e.target.value })} />}</Field>
+        <Field label={a("pkgBadgeAr")}>{(id) => <Input id={id} className="h-10" maxLength={28} dir="rtl" value={pkg.badge?.text.ar ?? ""} onChange={(e) => setBadge({ ar: e.target.value })} />}</Field>
       </div>
       <div className="mt-4 flex items-center justify-between">
         <label className="flex cursor-pointer items-center gap-2 text-[14px]">

@@ -25,6 +25,8 @@ export interface Package {
   /** One or two sentences on who the package suits. */
   about?: L;
   popular?: boolean;
+  /** The owner's label on this package, such as what only it includes. */
+  badge?: ProductBadge;
 }
 
 /** A label the owner writes in the dashboard, shown on the product card. */

@@ -28,6 +28,7 @@ export const DEMOS: Demo[] = [
   { id: "brand-coffee", name: { ar: "هوية مقهى", en: "Coffee shop identity" }, text: { ar: "اكتب اسم مشروعك وشوفه على اللوحة والكيس والبطاقات.", en: "Type your own name and see it on the sign, bag and cards." } },
   { id: "brand-scent", name: { ar: "هوية عطور", en: "Perfume identity" }, text: { ar: "بدّل الرمز والألوان على كل التطبيقات.", en: "Swap the mark and colours on every item." } },
   { id: "brand-tech", name: { ar: "هوية تقنية", en: "Tech identity" }, text: { ar: "شكل جريء لأجهزة وتطبيقات.", en: "A bold look for devices and apps." } },
+  { id: "brand-motion", name: { ar: "موشن 3D للهوية", en: "3D identity motion" }, text: { ar: "اكتب اسم مشروعك وشوف هويتك تتحرك بمقطع ثلاثي الأبعاد.", en: "Type your name and watch your identity move in a 3D clip." } },
   { id: "landing-a", name: { ar: "صفحة إطلاق بعرض محدود", en: "Launch page with a timed offer" }, text: { ar: "عدّاد ونموذج حجز وتتبع يسجّل كل ضغطة.", en: "A countdown, a form and tracking that records each press." } },
   { id: "landing-b", name: { ar: "صفحة بنموذج مباشر", en: "Page that opens with the form" }, text: { ar: "نفس المنتج بترتيب ثانٍ، عشان تختبر أيهم يبيع أكثر.", en: "The same product in another order, to test which one sells more." } },
   { id: "care", name: { ar: "لوحة العناية بالموقع", en: "Site care dashboard" }, text: { ar: "افحص، حدّث، سرّع، وعطّل الموقع ثم استعده.", en: "Scan it, update it, speed it up, then break it and restore it." } },
@@ -42,7 +43,7 @@ const BY_SERVICE: Record<string, string[]> = {
   "ai-solutions": ["assistant", "chatbot", "extract", "docs", "agent"],
   "ai-automation": ["flow-order", "flow-lead", "flow-bill"],
   "ui-ux-design": ["app", "wallet", "store", "company", "chatbot", "system"],
-  "brand-identity": ["brand-coffee", "brand-scent", "brand-tech"],
+  "brand-identity": ["brand-coffee", "brand-scent", "brand-tech", "brand-motion"],
   "landing-pages": ["landing-a", "landing-b"],
   "website-maintenance": ["care"],
 };

@@ -1,5 +1,6 @@
 import { AI_COPY } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
+import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
 import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
 
@@ -232,29 +233,11 @@ export const seedServices: Service[] = [
     icon: "pen",
     sort: 6,
     active: true,
-    name: { en: "Brand Identity", ar: "الهوية البصرية" },
-    tagline: {
-      en: "A brand that looks as good as your work.",
-      ar: "هوية بصرية بمستوى جودة عملك.",
-    },
-    description: {
-      en: "Logo, color, typography and the rules that hold them together. We build identities that work in Arabic and English, on a phone screen and on a storefront.",
-      ar: "شعار، ألوان، خطوط، والقواعد التي تجمعها. نبني هويات تعمل بالعربية والإنجليزية، على شاشة الجوال وعلى واجهة المحل.",
-    },
-    highlights: {
-      en: ["Logo design", "Bilingual typography", "Brand guidelines", "Social media kit"],
-      ar: ["تصميم الشعار", "خطوط عربية وإنجليزية", "دليل الهوية", "قوالب التواصل الاجتماعي"],
-    },
+    ...BRAND_COPY,
     packages: [
-      pkg("brand-s", "Logo", "الشعار", 2500, 7, 3,
-        ["3 logo concepts", "Color palette", "Final files (all formats)"],
-        ["3 مقترحات للشعار", "لوحة ألوان", "الملفات النهائية بجميع الصيغ"]),
-      pkg("brand-g", "Identity", "الهوية", 5900, 14, 4,
-        ["Logo system", "Typography", "Brand guidelines", "Stationery", "Social media kit"],
-        ["نظام الشعار", "الخطوط", "دليل الهوية", "المطبوعات", "قوالب التواصل الاجتماعي"], true),
-      pkg("brand-x", "Brand", "العلامة", 11900, 25, 5,
-        ["Brand strategy", "Naming support", "Full identity system", "Motion logo", "Launch assets"],
-        ["استراتيجية العلامة", "المساعدة في التسمية", "نظام هوية متكامل", "شعار متحرك", "مواد الإطلاق"]),
+      { id: "brand-s", deliveryDays: 7, ...BRAND_PACKAGES["brand-s"] },
+      { id: "brand-g", deliveryDays: 14, popular: true, ...BRAND_PACKAGES["brand-g"] },
+      { id: "brand-x", deliveryDays: 25, ...BRAND_PACKAGES["brand-x"] },
     ],
   },
   {

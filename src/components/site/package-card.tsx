@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { ProductBadge } from "./product-badge";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
@@ -22,9 +23,10 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         hi ? "bg-ink text-paper" : "border border-line bg-paper",
       )}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
         <H className="text-[20px] font-semibold">{p(pkg.name)}</H>
         {hi && <span className="rounded-lg bg-violet px-2.5 py-1 text-[12.5px] font-medium">{t("services.popular")}</span>}
+        {pkg.badge && <ProductBadge badge={pkg.badge} className="!shadow-none" />}
       </div>
       <p className="mt-6 flex items-baseline gap-2">
         <span className="display num text-[40px] font-medium">{m(pkg.price)}</span>

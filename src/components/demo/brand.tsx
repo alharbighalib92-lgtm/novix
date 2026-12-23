@@ -8,7 +8,7 @@ import { cx } from "@/lib/format";
 import { input, Page, useTr } from "./kit";
 
 interface Palette { a: string; b: string; c: string; ink: string }
-const PALETTES: Palette[] = [
+export const PALETTES: Palette[] = [
   { a: "#5a1a2b", b: "#f3b9a7", c: "#fff3ee", ink: "#fff" },
   { a: "#0e3b43", b: "#f2c14e", c: "#eef7f6", ink: "#fff" },
   { a: "#1f3bd6", b: "#bdf26d", c: "#eef1ff", ink: "#fff" },
@@ -22,7 +22,7 @@ export const BRANDS: Record<"coffee" | "scent" | "tech", { name: L; line: L; mar
 };
 
 /** Four flat marks built from simple shapes, drawn in the two brand colours. */
-function Mark({ kind, a, b, className }: { kind: number; a: string; b: string; className?: string }) {
+export function Mark({ kind, a, b, className }: { kind: number; a: string; b: string; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       {kind === 0 && <><path d="M10 50a40 40 0 0 1 80 0Z" fill={a} /><path d="M10 56h80a40 40 0 0 1-40 36 40 40 0 0 1-40-36Z" fill={b} /></>}

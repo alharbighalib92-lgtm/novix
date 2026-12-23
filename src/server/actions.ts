@@ -299,18 +299,19 @@ const BADGE_ICONS: BadgeIcon[] = ["flame", "star", "crown", "bolt", "sparkle", "
 
 /* ---------------- catalogue (admin) ---------------- */
 
+/** The label the owner wrote, cut to length, or nothing when both languages are empty. */
+function cleanBadge(b: ProductBadge | undefined): ProductBadge | undefined {
+  const text = { ar: str(b?.text?.ar, 28), en: str(b?.text?.en, 28) };
+  if (!b || !(text.ar || text.en)) return undefined;
+  return { text, look: BADGE_LOOKS.includes(b.look) ? b.look : "violet", icon: BADGE_ICONS.includes(b.icon) ? b.icon : "none" };
+}
+
 export async function saveService(s: Service): Promise<Snapshot> {
   await requireAdmin();
   if (!s || typeof s.id !== "string" || !/^[\w-]{1,60}$/.test(s.id) || !Array.isArray(s.packages)) throw new Error("Invalid service");
   if (!/^[a-z0-9-]{1,80}$/.test(s.slug)) throw new Error("Invalid slug");
   for (const k of s.packages) if (!(k.price >= 0) || !(k.deliveryDays >= 0)) throw new Error("Invalid package");
-  const b = s.badge;
-  const text = { ar: str(b?.text?.ar, 28), en: str(b?.text?.en, 28) };
-  const badge: ProductBadge | undefined =
-    b && (text.ar || text.en)
-      ? { text, look: BADGE_LOOKS.includes(b.look) ? b.look : "violet", icon: BADGE_ICONS.includes(b.icon) ? b.icon : "none" }
-      : undefined;
-  await putDoc(db(), "service", s.id, null, { ...s, badge });
+  await putDoc(db(), "service", s.id, null, { ...s, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
   return getSnapshot();
 }
 
