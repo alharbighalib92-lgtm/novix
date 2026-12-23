@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check, Play } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
+import { OpenPriceSteps } from "@/components/site/open-price";
 import { Sequence, productFor } from "@/components/site/object";
 import { StoreArt } from "@/components/site/store-art";
 import { ServiceCard } from "@/components/site/service-card";
@@ -96,10 +97,11 @@ export function ServiceDetail({ slug }: { slug: string }) {
 
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
-        <div className={cx("mt-10 grid gap-4", svc.packages.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
+        <div className={cx("mt-10 grid gap-4", svc.packages.length === 2 || svc.openPrice ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
           {svc.packages.map((k) => (
             <PackageCard key={k.id} service={svc} pkg={k} />
           ))}
+          {svc.openPrice && <OpenPriceSteps />}
         </div>
         <p className="mt-5 text-sm text-graphite">{t("pricing.vat")}</p>
       </section>

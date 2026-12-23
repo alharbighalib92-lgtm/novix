@@ -12,7 +12,8 @@ import { Panel } from "@/components/admin/shell";
 import { Glass, Stagger } from "@/components/admin/glass";
 import { Odometer } from "@/components/admin/odometer";
 import { RevenueChart } from "@/components/admin/revenue-chart";
-import { OrderStatusBadge } from "@/components/account/status";
+import { OrderStatusBadge, OrderTotal } from "@/components/account/status";
+import { awaitingPrice } from "@/lib/pricing";
 import { RevealWords } from "@/components/motion/reveal";
 import { ServiceIcon } from "@/components/ui/icon";
 import type { ServiceCategory } from "@/lib/types";
@@ -51,7 +52,7 @@ export default function AdminHome() {
 
   /* ---- money ---- */
   const paid = payments.filter((x) => x.status === "paid");
-  const pending = payments.filter((x) => x.status === "pending");
+  const pending = payments.filter((x) => x.status === "pending" && !awaitingPrice(orders.find((o) => o.id === x.orderId)));
   const paidAt = (x: (typeof paid)[number]) => new Date(x.paidAt ?? x.createdAt).getTime();
   const totalPaid = paid.reduce((n, x) => n + x.amount, 0);
   const last30 = paid.filter((x) => nowMs - paidAt(x) <= 30 * DAY).reduce((n, x) => n + x.amount, 0);
@@ -298,7 +299,7 @@ export default function AdminHome() {
                     <td className="px-6 py-3">{userName(o.userId)}</td>
                     <td className="px-6 py-3 text-graphite">{svc ? p(svc.name) : "—"}</td>
                     <td className="px-6 py-3">{t(stageKey(o.stage))}</td>
-                    <td className="num px-6 py-3">{m(o.total)}</td>
+                    <td className="num px-6 py-3"><OrderTotal order={o} /></td>
                     <td className="px-6 py-3"><OrderStatusBadge order={o} /></td>
                   </tr>
                 );

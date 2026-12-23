@@ -5,12 +5,13 @@ import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
-import { OrderStatusBadge, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
+import { OrderStatusBadge, OrderTotal, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
 import { Empty } from "@/components/account/empty";
 import { BankDetails } from "@/components/site/bank-details";
 import { ArrowIcon } from "@/components/site/arrow";
 import { ButtonLink } from "@/components/ui/button";
 import { stageDescKey, stageKey, type DictKey } from "@/lib/i18n";
+import { awaitingPrice } from "@/lib/pricing";
 import { Workstation } from "@/components/three";
 
 export function OrderDetail({ id }: { id: string }) {
@@ -25,6 +26,8 @@ export function OrderDetail({ id }: { id: string }) {
 
   const svc = services.find((s) => s.id === order.serviceId);
   const pkg = svc?.packages.find((k) => k.id === order.packageId);
+
+  const waiting = awaitingPrice(order);
 
   return (
     <div>
@@ -46,7 +49,7 @@ export function OrderDetail({ id }: { id: string }) {
           <div>
             <p className="text-sm text-paper/50">{t("acc.progress")}</p>
             <p className="display mt-2 text-[34px] font-medium">{t(stageKey(order.stage))}</p>
-            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-paper/65">{t(stageDescKey(order.stage))}</p>
+            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-paper/65">{t(waiting && order.stage === "received" ? "open.waitD" : stageDescKey(order.stage))}</p>
           </div>
           <div className="mt-8">
             <div className="flex items-baseline justify-between">
@@ -58,8 +61,8 @@ export function OrderDetail({ id }: { id: string }) {
             </div>
             <dl className="mt-6 grid grid-cols-3 gap-4 text-sm">
               <div><dt className="text-paper/50">{t("acc.placed")}</dt><dd className="num mt-1">{d(order.createdAt)}</dd></div>
-              <div><dt className="text-paper/50">{t("acc.due")}</dt><dd className="num mt-1">{d(order.dueAt)}</dd></div>
-              <div><dt className="text-paper/50">{t("co.total")}</dt><dd className="num mt-1">{m(order.total)}</dd></div>
+              <div><dt className="text-paper/50">{t("acc.due")}</dt><dd className="num mt-1">{waiting ? "—" : d(order.dueAt)}</dd></div>
+              <div><dt className="text-paper/50">{t("co.total")}</dt><dd className="num mt-1"><OrderTotal order={order} /></dd></div>
             </dl>
           </div>
         </div>
@@ -72,7 +75,7 @@ export function OrderDetail({ id }: { id: string }) {
         />
       </div>
 
-      <div className="mt-10 grid gap-10 xl:grid-cols-12">
+      <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-12">
         <section id="chat" className="scroll-mt-24 xl:col-span-7" aria-labelledby="msg-h">
           <h2 id="msg-h" className="text-[20px] font-semibold">{t("acc.messages")}</h2>
           <div className="mt-6">
@@ -100,25 +103,28 @@ export function OrderDetail({ id }: { id: string }) {
         <section className="rounded-[var(--radius-card)] border border-line p-7">
           <div className="flex items-center justify-between">
             <h2 className="text-[18px] font-semibold">{t("acc.receipt")}</h2>
-            {payment && <PaymentBadge status={payment.status} method={payment.method} />}
+            {payment && <PaymentBadge status={payment.status} method={payment.method} order={order} />}
           </div>
           <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px]">
             <R k={t("co.subtotal")} v={m(order.subtotal)} />
             {order.discount > 0 && <R k={`${t("co.discount")} (${order.couponCode})`} v={`−${m(order.discount)}`} />}
             <R k={t("co.vat")} v={m(order.vat)} />
             <div className="my-1 border-t border-line" />
-            <R k={t("co.total")} v={m(order.total)} strong />
-            {payment && (
+            <R k={waiting ? t("open.starts") : t("co.total")} v={m(order.total)} strong />
+            {payment && !(order.quote && payment.status === "pending") && (
               <>
                 <R k={t("acc.method")} v={t(`method.${payment.method}` as DictKey) + (payment.last4 ? ` ···· ${payment.last4}` : "")} />
                 <R k={t("acc.ref")} v={payment.reference} />
               </>
             )}
           </dl>
-          {payment?.status === "pending" && payment.method !== "transfer" && (
+          {order.quote && payment?.status === "pending" && order.status !== "cancelled" && (
+            <p className="mt-5 rounded-2xl bg-lav px-5 py-4 text-[14.5px] leading-relaxed">{t(waiting ? "open.waitD" : "open.setD")}</p>
+          )}
+          {payment?.status === "pending" && !waiting && order.status !== "cancelled" && (payment.method !== "transfer" || order.quote) && (
             <ButtonLink href={`/pay/${encodeURIComponent(order.id)}`} variant="accent" className="mt-5 w-full">{t("pay.payNow")}</ButtonLink>
           )}
-          {payment?.status === "pending" && payment.method === "transfer" && order.status !== "cancelled" && (
+          {payment?.status === "pending" && payment.method === "transfer" && !order.quote && order.status !== "cancelled" && (
             <BankDetails orderId={order.id} amount={order.total} className="mt-5" />
           )}
         </section>

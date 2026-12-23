@@ -1,4 +1,4 @@
-import type { Addon, Coupon } from "./types";
+import type { Addon, Coupon, Order } from "./types";
 
 export const VAT_RATE = 0.15;
 
@@ -23,4 +23,14 @@ export function computeTotals(packagePrice: number, addons: Addon[], coupon: Cou
   const total = r2(subtotal - discount);
   const vat = r2(total - total / (1 + VAT_RATE));
   return { subtotal: r2(subtotal), discount: r2(discount), vat, total };
+}
+
+/** Still waiting for the owner to set the final price; it can't be paid before that. */
+export const awaitingPrice = (o: Pick<Order, "quote"> | undefined) => !!o?.quote && !o.quote.set;
+
+/** The totals of an open-price order at a new project price, keeping its extras and its discount. */
+export function quoteTotals(o: Pick<Order, "quote" | "subtotal" | "discount">, price: number, coupon: Coupon | null) {
+  const base = price + o.subtotal - (o.quote?.price ?? 0);
+  const off = coupon ?? { kind: "fixed", value: o.discount };
+  return computeTotals(base, [], off as Coupon);
 }

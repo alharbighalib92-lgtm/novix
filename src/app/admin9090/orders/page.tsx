@@ -6,7 +6,7 @@ import { Loader2, Search, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
-import { OrderStatusBadge, PaymentBadge, ProgressBar } from "@/components/account/status";
+import { OrderStatusBadge, OrderTotal, PaymentBadge, ProgressBar } from "@/components/account/status";
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { STAGES, type Order } from "@/lib/types";
 import { cx } from "@/lib/format";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { DeleteWarnings } from "@/components/admin/delete-warn";
 
 export default function AdminOrders() {
-  const { a, t, m, d, p } = useT();
+  const { a, t, d, p } = useT();
   const orders = useStore((s) => s.orders);
   const users = useStore((s) => s.users);
   const services = useStore((s) => s.services);
@@ -136,8 +136,8 @@ export default function AdminOrders() {
                         <ProgressBar order={o} className="mt-1.5" />
                       </td>
                       <td className="num px-6 py-3.5 text-graphite">{d(o.createdAt)}</td>
-                      <td className="num px-6 py-3.5">{m(o.total)}</td>
-                      <td className="px-6 py-3.5">{pay && <PaymentBadge status={pay.status} method={pay.method} />}</td>
+                      <td className="num px-6 py-3.5"><OrderTotal order={o} /></td>
+                      <td className="px-6 py-3.5">{pay && <PaymentBadge status={pay.status} method={pay.method} order={o} />}</td>
                       <td className="px-6 py-3.5"><OrderStatusBadge order={o} /></td>
                     </tr>
                   );

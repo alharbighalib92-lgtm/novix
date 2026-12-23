@@ -52,6 +52,8 @@ export interface Service {
   highlights: LL;
   packages: Package[];
   badge?: ProductBadge;
+  /** The package price is where it starts: the owner sets the final price of each order, and only then is it paid. */
+  openPrice?: boolean;
   active: boolean;
   sort: number;
 }
@@ -117,6 +119,8 @@ export interface Payment {
   last4?: string;
   createdAt: string;
   paidAt?: string;
+  /** When the customer was last sent to the gateway's page, for open-price orders. */
+  openedAt?: string;
 }
 
 /** A file shared in an order chat. */
@@ -161,6 +165,8 @@ export interface Order {
   vat: number;
   total: number;
   couponCode?: string;
+  /** An order of an open-price service: the project price now, and when the owner set it. */
+  quote?: { price: number; set?: string };
   paymentId: string;
   stage: Stage;
   history: StageEvent[];

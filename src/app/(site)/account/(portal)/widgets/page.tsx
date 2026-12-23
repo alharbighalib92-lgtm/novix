@@ -7,6 +7,7 @@ import { cx } from "@/lib/format";
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { unreadCount } from "@/lib/chat";
 import { BarsTile, CalendarTile, ChatTile, ClockTile, dayKey, LaunchTile, RoadTile, WalletTile, WidgetWall } from "@/components/widgets/tiles";
+import { awaitingPrice } from "@/lib/pricing";
 import { bubbles, days, daysTo, eta, progressOf, span, stopOf } from "@/components/widgets/project";
 import type { Order } from "@/lib/types";
 
@@ -113,7 +114,7 @@ function Wall({ order: o }: { order?: Order }) {
         month={o && (done || now.getTime() > new Date(end).getTime()) ? new Date(end) : now}
         days={o ? span(o.createdAt, end) : { [today]: "start" }}
         tags={o ? { [dayKey(new Date(o.createdAt))]: t("acc.order"), [dayKey(new Date(end))]: p({ ar: "التسليم", en: "Due" }) } : { [today]: p({ ar: "اليوم", en: "Today" }) }}
-        summary={o ? `${t("acc.placed")} ${d(o.createdAt)}. ${t("acc.due")} ${d(o.dueAt)}. ${m(o.total)}` : d(now.toISOString())}
+        summary={o ? `${t("acc.placed")} ${d(o.createdAt)}. ${t("acc.due")} ${d(o.dueAt)}. ${awaitingPrice(o) ? `${t("open.starts")} ` : ""}${m(o.total)}` : d(now.toISOString())}
       />
     </WidgetWall>
   );

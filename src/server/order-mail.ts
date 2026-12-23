@@ -25,8 +25,11 @@ const adminLink = (origin: string, id: string) => `${origin}/admin9090/orders/${
 export async function mailNewOrder(o: { order: Order; service: Service; pkg: Package; customer: User; method: string; origin: string }) {
   const { order, service, pkg, customer: c, origin } = o;
   const svc = `${service.name.ar} · باقة ${pkg.name.ar}`;
-  const pay =
-    o.method === "transfer"
+  const open = !!order.quote;
+  const total = `${open ? "يبدأ من " : ""}${sar(order.total)}`;
+  const pay = open
+    ? "نراجع فكرتك ومتطلباتها، ونرسل لك السعر النهائي ومدة التنفيذ. ما تدفع شي قبل ما يوصلك السعر وتوافق عليه."
+    : o.method === "transfer"
       ? `حوّل المبلغ على حسابنا (البيانات تحت) واكتب رقم الطلب ${order.id} في مرجع التحويل، وأرسل الإيصال في محادثة الطلب. أول ما يوصل المبلغ نبدأ على طول.`
       : "لو ما اكتمل الدفع، تقدر تكمّله من صفحة طلبك في أي وقت. وأول ما يتأكد، يبدأ فريقنا الشغل.";
 
@@ -42,9 +45,9 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
         stage: "received",
         rows: [
           ["الخدمة", svc],
-          ["الإجمالي", sar(order.total)],
-          ["الدفع", METHOD_AR[o.method] ?? o.method],
-          ["التسليم المتوقع", day(order.dueAt)],
+          ["الإجمالي", total],
+          ["الدفع", open ? "ينتظر تحديدك للسعر النهائي من صفحة الطلب" : METHOD_AR[o.method] ?? o.method],
+          ["التسليم المتوقع", open ? "" : day(order.dueAt)],
           ["العميل", c.name],
           ["الإيميل", c.email],
           ["الجوال", c.phone ?? ""],
@@ -71,17 +74,17 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
       rows: [
         ["الخدمة", svc],
         ["المشروع", order.brief.projectName],
-        ["الإجمالي", sar(order.total)],
-        ["طريقة الدفع", METHOD_AR[o.method] ?? o.method],
-        ...(o.method === "transfer"
+        ["الإجمالي", total],
+        ["طريقة الدفع", open ? "" : METHOD_AR[o.method] ?? o.method],
+        ...(o.method === "transfer" && !open
           ? ([["البنك", BANK.name.ar], ["اسم الحساب", BANK.holder], ["رقم الآيبان", BANK.iban], ["مرجع التحويل", order.id]] as [string, string][])
           : []),
-        ["التسليم المتوقع", day(order.dueAt)],
+        ["التسليم المتوقع", open ? "" : day(order.dueAt)],
       ],
       button: { href: orderLink(origin, order.id), label: "تابع طلبك" },
       en: {
         title: "Thanks, we've got your order",
-        lead: `We've received order ${order.id} for ${service.name.en}. Our team will review it and reach out within 24 hours. You'll get an email each time your project moves forward.`,
+        lead: `We've received order ${order.id} for ${service.name.en}. ${open ? "We'll review your idea and send you the final price; you pay nothing before that." : "Our team will review it and reach out within 24 hours."} You'll get an email each time your project moves forward.`,
       },
     }),
   ]);
@@ -185,6 +188,25 @@ export async function mailCancelled(o: { order: Order; customer: User; origin: s
     // A deleted order has no page left, so send them to their account instead.
     button: o.deleted ? { href: `${origin}/account`, label: "افتح حسابك" } : { href: orderLink(origin, order.id), label: "افتح الطلب" },
     en: { title: "Your order was cancelled", lead: `Order ${order.id} was cancelled. If you paid, we'll be in touch about the refund. Reply to this email if this was a mistake.` },
+  });
+}
+
+/* ---------------- final price ---------------- */
+
+export async function mailPrice(o: { order: Order; customer: User; origin: string }) {
+  const { order, customer: c, origin } = o;
+  await toCustomer(c, `السعر النهائي لمشروعك جاهز · ${order.id}`, {
+    preheader: `السعر النهائي لـ«${order.brief.projectName}» هو ${sar(order.total)}.`,
+    tag: `طلب رقم ${order.id}`,
+    title: "السعر النهائي لمشروعك جاهز",
+    lead: `راجعنا «${order.brief.projectName}» وحددنا السعر النهائي حسب متطلباته. إذا يناسبك، ادفع من صفحة طلبك ونبدأ على طول.`,
+    rows: [
+      ["السعر النهائي", sar(order.total)],
+      ["التسليم المتوقع", day(order.dueAt)],
+    ],
+    next: { title: "عندك سؤال عن السعر؟", text: "اكتب لنا في محادثة الطلب ونوضح لك كل شي قبل ما تدفع." },
+    button: { href: orderLink(origin, order.id), label: "شوف السعر وادفع" },
+    en: { title: "Your final price is ready", lead: `The final price for order ${order.id} is ${sarEn(order.total)}. Pay from your order page and we'll start.` },
   });
 }
 

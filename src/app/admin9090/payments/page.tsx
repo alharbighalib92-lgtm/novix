@@ -6,6 +6,7 @@ import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
 import { PaymentBadge } from "@/components/account/status";
 import { Button } from "@/components/ui/button";
+import { awaitingPrice } from "@/lib/pricing";
 import type { DictKey } from "@/lib/i18n";
 
 export default function Payments() {
@@ -13,7 +14,10 @@ export default function Payments() {
   const payments = useStore((s) => s.payments);
   const users = useStore((s) => s.users);
   const setPay = useStore((s) => s.setPaymentStatus);
-  const sum = (st: string) => payments.filter((p) => p.status === st).reduce((n, p) => n + p.amount, 0);
+  const orders = useStore((s) => s.orders);
+  // An order still waiting for its final price isn't money on the way yet.
+  const waiting = (orderId: string) => awaitingPrice(orders.find((o) => o.id === orderId));
+  const sum = (st: string) => payments.filter((p) => p.status === st && !(st === "pending" && waiting(p.orderId))).reduce((n, p) => n + p.amount, 0);
   return (
     <>
       <AdminHead title={a("payments")} />
@@ -45,9 +49,9 @@ export default function Payments() {
                   <td className="px-6 py-3.5 text-graphite">{t(`method.${p.method}` as DictKey)}{p.last4 ? ` ···· ${p.last4}` : ""}</td>
                   <td className="num px-6 py-3.5 text-graphite">{d(p.createdAt)}</td>
                   <td className="num px-6 py-3.5 font-medium">{m(p.amount)}</td>
-                  <td className="px-6 py-3.5"><PaymentBadge status={p.status} method={p.method} /></td>
+                  <td className="px-6 py-3.5"><PaymentBadge status={p.status} method={p.method} order={orders.find((o) => o.id === p.orderId)} /></td>
                   <td className="px-6 py-3.5 text-end">
-                    {p.status === "pending" && <Button size="sm" variant="accent" onClick={() => setPay(p.id, "paid")}>{a("markPaid")}</Button>}
+                    {p.status === "pending" && !waiting(p.orderId) && <Button size="sm" variant="accent" onClick={() => setPay(p.id, "paid")}>{a("markPaid")}</Button>}
                     {p.status === "paid" && <Button size="sm" variant="ghost" onClick={() => setPay(p.id, "refunded")}>{a("refund")}</Button>}
                   </td>
                 </tr>

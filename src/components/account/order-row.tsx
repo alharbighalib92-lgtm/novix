@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ServiceIcon } from "../ui/icon";
-import { OrderStatusBadge, ProgressBar } from "./status";
+import { OrderStatusBadge, OrderTotal, ProgressBar } from "./status";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { stageKey } from "@/lib/i18n";
@@ -11,7 +11,7 @@ import { unreadCount } from "@/lib/chat";
 import { UnreadBadge } from "./messages";
 
 export function OrderRow({ order }: { order: Order }) {
-  const { t, p, m, d } = useT();
+  const { t, p, d } = useT();
   const svc = useStore((s) => s.services.find((x) => x.id === order.serviceId));
   return (
     <Link href={`/account/orders/${order.id}`} className="group grid gap-4 rounded-[var(--radius-card)] border border-line p-6 transition-colors hover:border-ink sm:grid-cols-12 sm:items-center">
@@ -35,7 +35,7 @@ export function OrderRow({ order }: { order: Order }) {
         <ProgressBar order={order} className="mt-2" />
       </div>
       <div className="flex items-center justify-between gap-3 sm:col-span-3 sm:justify-end">
-        <span className="num text-[15px] font-medium">{m(order.total)}</span>
+        <span className="num text-[15px] font-medium"><OrderTotal order={order} /></span>
         <OrderStatusBadge order={order} />
       </div>
     </Link>

@@ -73,7 +73,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
         {/* chips; on the store design the delivery time sits at the bottom */}
         <div className="absolute start-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pe-14">
           <span className={cx("inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md", service.platform ? "bg-white/10" : "bg-black/45")}>
-            <Layers size={13} /> {t("svc.pkgs").replace("{x}", String(service.packages.length))}
+            <Layers size={13} /> {service.openPrice ? t("open.chip") : service.packages.length === 2 ? t("svc.pkgs2") : t("svc.pkgs").replace("{x}", String(service.packages.length))}
           </span>
           {!service.platform && fast}
         </div>

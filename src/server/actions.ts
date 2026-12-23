@@ -24,10 +24,10 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
 import { deleteBlobs, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
-import { computeTotals, couponError } from "@/lib/pricing";
+import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
 import type {
   ShortItem,
@@ -378,7 +378,7 @@ export interface PlaceOrderInput {
 
 export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order; snapshot: Snapshot }> {
   const me = await requireUser();
-  const method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
+  let method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
   if ((method === "card" || method === "applepay") && !tapConfig().enabled) throw new Error("Online payment is not available");
   const brief: Order["brief"] = {
     projectName: str(input?.brief?.projectName, 140, true),
@@ -393,6 +393,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     if (!svc || !svc.active) throw new Error("Service not available");
     const pk = svc.packages.find((p) => p.id === input.packageId);
     if (!pk) throw new Error("Package not available");
+    // Nothing is paid before the final price is set; how to pay is chosen then.
+    if (svc.openPrice) method = "transfer";
     const allAddons = await listDocs<Addon>(q, "addon");
     const addonIds = Array.isArray(input.addonIds) ? input.addonIds.filter((x) => typeof x === "string") : [];
     const addons = allAddons.filter((a) => addonIds.includes(a.id));
@@ -437,6 +439,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       vat: t.vat,
       total: t.total,
       couponCode: coupon?.code,
+      ...(svc.openPrice ? { quote: { price: pk.price } } : {}),
       paymentId: payment.id,
       stage: "received",
       history: [{ stage: "received", at: createdAt }],
@@ -452,7 +455,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     const n = notice(
       me.id,
       STAGE_TITLES.received,
-      { en: `We've received order ${orderId} for ${svc.name.en}.`, ar: `استلمنا الطلب ${orderId} لخدمة ${svc.name.ar}.` },
+      svc.openPrice
+        ? { en: `We've received order ${orderId} for ${svc.name.en}. We'll review your idea and send you the final price.`, ar: `استلمنا الطلب ${orderId} لخدمة ${svc.name.ar}. نراجع فكرتك ونرسل لك السعر النهائي.` }
+        : { en: `We've received order ${orderId} for ${svc.name.en}.`, ar: `استلمنا الطلب ${orderId} لخدمة ${svc.name.ar}.` },
       orderId,
     );
     await putDoc(q, "notice", n.id, me.id, n);
@@ -477,6 +482,7 @@ export async function paymentInfo(orderId: string) {
     enabled: tapConfig().enabled,
     wallet: wallet?.balance ?? 0,
     cancelled: order.status === "cancelled",
+    waiting: awaitingPrice(order),
   };
 }
 
@@ -485,8 +491,14 @@ export async function startPayment(orderId: string): Promise<{ url: string } | {
   const me = await requireUser();
   await ensureSchema();
   if (!tapConfig().enabled) return { error: "unavailable" };
-  const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
+  let order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) return { error: "gateway" };
+  if (awaitingPrice(order)) return { error: "unavailable" };
+  if (order.quote) {
+    // An open price stays as it is while the customer is on Tap's page, or the amount they pay wouldn't match.
+    await db().query("update docs set data = data || jsonb_build_object('openedAt', $2::text) where kind = 'payment' and id = $1", [order.paymentId, now()]);
+    order = (await getDoc<Order>(db(), "order", order.id)) ?? order;
+  }
   const payment = await getDoc<Payment>(db(), "payment", order.paymentId);
   if (payment?.status === "paid") return { error: "paid" };
   const origin = await siteOrigin();
@@ -511,8 +523,8 @@ export async function payWithWallet(orderId: string): Promise<{ snapshot: Snapsh
   const oid = str(orderId, 40, true);
   const r = await tx(async (q) => {
     await lockWallet(q, me.id);
-    const order = await getDoc<Order>(q, "order", oid);
-    if (!order || order.userId !== me.id || order.status === "cancelled") return { error: "notfound" as const };
+    const order = await getDoc<Order>(q, "order", oid, true);
+    if (!order || order.userId !== me.id || order.status === "cancelled" || awaitingPrice(order)) return { error: "notfound" as const };
     const p = await getDoc<Payment>(q, "payment", order.paymentId, true);
     if (!p) return { error: "notfound" as const };
     if (p.status === "paid") return { error: "paid" as const };
@@ -915,12 +927,51 @@ export async function addMessage(orderId: string, text: string, l?: L, fileIds?:
   return getSnapshot();
 }
 
+/** Dashboard: sets the final price of an open-price order, or changes it while it's unpaid, and tells the customer. */
+export async function setOrderPrice(input: { orderId: string; price: number; days: number }): Promise<{ snapshot: Snapshot } | { error: "paid" | "paying" }> {
+  await requireAdmin();
+  const price = round2(Number(input?.price));
+  const days = Math.round(Number(input?.days));
+  if (!(price > 0) || price > 1_000_000 || !(days >= 1) || days > 730) throw new Error("Invalid price");
+  const r = await tx(async (q) => {
+    const order = await getDoc<Order>(q, "order", str(input.orderId, 40, true), true);
+    if (!order?.quote || order.status === "cancelled") throw new Error("Not found");
+    const p = await getDoc<Payment>(q, "payment", order.paymentId, true);
+    if (!p) throw new Error("Not found");
+    if (p.status !== "pending") return { error: "paid" as const };
+    if (p.openedAt && Date.now() - new Date(p.openedAt).getTime() < 30 * 60000) return { error: "paying" as const };
+    const t = quoteTotals(order, price, order.couponCode ? await findCoupon(q, order.couponCode) : null);
+    const at = now();
+    const next: Order = { ...order, ...t, quote: { price, set: at }, dueAt: new Date(Date.now() + days * 864e5).toISOString() };
+    await putDoc(q, "order", order.id, order.userId, next);
+    await putDoc(q, "payment", p.id, p.userId, { ...p, amount: t.total });
+    const sum = t.total.toLocaleString("en-US");
+    const n = notice(
+      order.userId,
+      { en: "Your final price is ready", ar: "السعر النهائي لمشروعك جاهز" },
+      { en: `The final price for ${order.id} is SAR ${sum}. Pay from the order page and we'll start.`, ar: `السعر النهائي للطلب ${order.id} هو ${sum} ريال. ادفع من صفحة الطلب ونبدأ العمل.` },
+      order.id,
+    );
+    await putDoc(q, "notice", n.id, order.userId, n);
+    return { order: next };
+  });
+  if (!r.order) return { error: r.error };
+  const { order } = r;
+  const origin = await siteOrigin();
+  after(async () => {
+    const customer = await userById(order.userId);
+    if (customer) await mailPrice({ order, customer, origin });
+  });
+  return { snapshot: await getSnapshot() };
+}
+
 export async function setPaymentStatus(paymentId: string, status: PaymentStatus): Promise<Snapshot> {
   await requireAdmin();
   if (!["paid", "pending", "refunded", "failed"].includes(status)) throw new Error("Invalid status");
   const paid = await tx(async (q) => {
     const p = await getDoc<Payment>(q, "payment", str(paymentId, 60, true), true);
     if (!p) throw new Error("Not found");
+    if (status === "paid" && awaitingPrice((await getDoc<Order>(q, "order", p.orderId)) ?? undefined)) throw new Error("Set the price first");
     const at = now();
     const next: Payment = { ...p, status, paidAt: status === "paid" ? p.paidAt ?? at : p.paidAt };
     await putDoc(q, "payment", p.id, p.userId, next);

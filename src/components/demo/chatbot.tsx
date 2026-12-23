@@ -70,6 +70,7 @@ function respond(raw: string, mem: Memory, tone: Tone, turn: number, arabicSoFar
   if (about) {
     next.product = about.id;
     const n = about.price.toLocaleString("en-US"), d = about.days;
+    if (about.openPrice) return out(`${about.name.ar} تبدأ من ${n} ريال، والسعر النهائي نحدده بعد ما نراجع فكرتك. ${about.tagline.ar}`, `${about.name.en} starts at SAR ${n}, and we set the final price after reviewing your idea. ${about.tagline.en}`);
     return about.monthly
       ? out(`${about.name.ar} تبدأ من ${n} ريال شهرياً. ${about.tagline.ar}`, `${about.name.en} starts at SAR ${n} a month. ${about.tagline.en}`)
       : out(`${about.name.ar}: أول باقة بـ ${n} ريال وتجهز خلال ${d} ${d > 2 && d < 11 ? "أيام" : "يوماً"}. ${about.tagline.ar}`, `${about.name.en}: the first package is SAR ${n} and takes ${d} days. ${about.tagline.en}`);

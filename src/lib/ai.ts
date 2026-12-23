@@ -1,4 +1,4 @@
-import type { L, Service } from "./types";
+import type { L, Package, Service } from "./types";
 
 const l = (ar: string, en: string): L => ({ ar, en });
 
@@ -12,6 +12,16 @@ export const AI_COPY: Pick<Service, "tagline" | "description" | "highlights"> = 
   highlights: {
     ar: ["مساعدات ذكية وأنظمة محادثة", "تحليل البيانات والمستندات", "وكلاء ذكيون AI Agents", "ربط API والأنظمة الخارجية"],
     en: ["Smart assistants and chat systems", "Data and document analysis", "AI agents", "API and system integrations"],
+  },
+};
+
+/** The one AI package. Its price is where it starts; each project gets its own. */
+export const AI_PACKAGE: Pick<Package, "name" | "about" | "features"> = {
+  name: l("حل ذكاء اصطناعي مخصص", "Custom AI solution"),
+  about: l("أرسل فكرتك، ونحدد لك السعر النهائي حسب متطلبات مشروعك وتعقيده.", "Send us your idea, and we'll set the final price by what your project needs and how complex it is."),
+  features: {
+    ar: ["مراجعة فكرتك ومتطلباتها التقنية", "الاتفاق على نطاق العمل والوظائف قبل التنفيذ", "حل مصمم حسب هوية مشروعك", "دعم اللغة العربية والإنجليزية", "اختبار وظائف النظام ومعالجة الأخطاء", "التسليم بعد التأكد من عمل الوظائف المتفق عليها"],
+    en: ["A review of your idea and its technical needs", "Scope and functions agreed before work starts", "Designed around your identity", "Arabic and English", "Every function tested and errors handled", "Handed over once everything we agreed on works"],
   },
 };
 

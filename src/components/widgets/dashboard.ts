@@ -2,6 +2,7 @@ import { dict, pick } from "@/lib/i18n";
 import { adminDict } from "@/lib/i18n-admin";
 import { money } from "@/lib/format";
 import { unreadCount } from "@/lib/chat";
+import { awaitingPrice } from "@/lib/pricing";
 import type { L, Locale, Order, Payment, User, Wallet } from "@/lib/types";
 import { bubbles, days, daysTo, progressOf, stopOf } from "./project";
 
@@ -41,7 +42,7 @@ export function dashboardWidgets(
   const average = active.length ? active.reduce((n, o) => n + progressOf(o), 0) / active.length : 0;
 
   /* money */
-  const live = new Set(orders.filter((o) => o.status !== "cancelled").map((o) => o.id));
+  const live = new Set(orders.filter((o) => o.status !== "cancelled" && !awaitingPrice(o)).map((o) => o.id));
   const collected = payments.filter((x) => x.status === "paid" && thisMonth(local(x.paidAt ?? x.createdAt))).reduce((n, x) => n + x.amount, 0);
   const pending = payments.filter((x) => x.status === "pending" && live.has(x.orderId)).reduce((n, x) => n + x.amount, 0);
   const holders = wallets.filter((w) => w.balance > 0).length;

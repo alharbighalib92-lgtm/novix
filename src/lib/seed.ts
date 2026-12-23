@@ -1,4 +1,4 @@
-import { AI_COPY } from "./ai";
+import { AI_COPY, AI_PACKAGE } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
 import { FIX_SERVICE } from "./fixing";
@@ -170,16 +170,9 @@ export const seedServices: Service[] = [
     active: true,
     name: { en: "AI Solutions", ar: "حلول الذكاء الاصطناعي" },
     ...AI_COPY,
+    openPrice: true,
     packages: [
-      pkg("ai-s", "Pilot", "تجريبية", 499, 14, 2,
-        ["Discovery workshop", "One AI use case", "Prototype on your data", "Results report"],
-        ["ورشة اكتشاف", "حالة استخدام واحدة", "نموذج أولي على بياناتك", "تقرير النتائج"]),
-      pkg("ai-g", "Launch", "إطلاق", 18900, 28, 3,
-        ["Production assistant", "Website or WhatsApp channel", "Admin & conversation logs", "Team training"],
-        ["مساعد جاهز للإنتاج", "قناة موقع أو واتساب", "لوحة إدارة وسجل محادثات", "تدريب الفريق"], true),
-      pkg("ai-x", "Enterprise", "مؤسسات", 39900, 45, 5,
-        ["Multiple use cases", "System integrations", "Evaluation & monitoring", "Dedicated engineer", "SLA support"],
-        ["حالات استخدام متعددة", "ربط مع أنظمتك", "تقييم ومراقبة مستمرة", "مهندس مخصص", "دعم باتفاقية مستوى خدمة"]),
+      { ...pkg("ai-s", "", "", 499, 14, 2, [], []), ...AI_PACKAGE },
     ],
   },
   {

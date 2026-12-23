@@ -81,6 +81,8 @@ interface Actions {
   markSeen: (orderId: string) => Promise<void>;
   setPaymentStatus: (paymentId: string, status: PaymentStatus) => Promise<void>;
   /** Pays an order from the wallet; returns why it couldn't, or null when it's paid. */
+  /** Null when the price was saved and sent to the customer. */
+  setOrderPrice: (q: { orderId: string; price: number; days: number }) => Promise<"paid" | "paying" | null>;
   payWithWallet: (orderId: string) => Promise<"paid" | "funds" | "notfound" | null>;
   adjustWallet: (w: { userId: string; amount: number; kind: WalletTxKind; note?: string; orderId?: string }) => Promise<void>;
   saveShort: (s: Parameters<typeof api.saveShort>[0]) => Promise<void>;
@@ -206,6 +208,12 @@ export const useStore = create<State & Actions>()(
           await api.markOrderSeen(orderId);
         },
         setPaymentStatus: run(api.setPaymentStatus),
+        setOrderPrice: async (q) => {
+          const r = await api.setOrderPrice(q);
+          if ("error" in r) return r.error;
+          apply(r.snapshot);
+          return null;
+        },
         payWithWallet: async (orderId) => {
           const r = await api.payWithWallet(orderId);
           if ("error" in r) return r.error;

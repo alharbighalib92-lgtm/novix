@@ -51,7 +51,7 @@ function CheckoutSteps() {
   const [serviceId, setServiceId] = useState(initSvc?.id ?? services[0]?.id);
   const svc = services.find((s) => s.id === serviceId) ?? services[0];
   // No package is chosen for the customer: one picked on the service page comes in the link, otherwise they choose it here.
-  const [packageId, setPackageId] = useState(initSvc?.packages.find((k) => k.id === q.get("package"))?.id);
+  const [packageId, setPackageId] = useState((initSvc?.packages.length === 1 ? initSvc.packages[0] : initSvc?.packages.find((k) => k.id === q.get("package")))?.id);
   const pkg = svc?.packages.find((k) => k.id === packageId);
   const [step, setStep] = useState(initSvc && pkg ? 1 : 0);
   const [needPkg, setNeedPkg] = useState(false);
@@ -82,7 +82,9 @@ function CheckoutSteps() {
   // Bank transfer comes first until Tap has activated the account. Then: online ? "card" : "transfer".
   const sel: PayKey = picked ?? (canWallet ? "wallet" : "transfer");
   // Tabby and Tamara are shown as coming soon until their API keys arrive.
-  const method: PaymentMethod | null = sel === "tabby" || sel === "tamara" ? null : sel;
+  // An open price is paid later, once the owner has set it.
+  const open = !!svc?.openPrice;
+  const method: PaymentMethod | null = open ? "transfer" : sel === "tabby" || sel === "tamara" ? null : sel;
   const ready = method === null ? false : method === "wallet" ? canWallet : method === "transfer" ? true : online;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
   const monthly = svc?.slug === "website-maintenance";
@@ -154,15 +156,15 @@ function CheckoutSteps() {
       <section className="wrap grid gap-12 py-16 md:py-24 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-6">
           <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease }} className="flex h-16 w-16 items-center justify-center rounded-full bg-violet text-paper">
-            <Landmark size={28} />
+            {done.quote ? <Check size={28} /> : <Landmark size={28} />}
           </motion.div>
-          <h1 className="display mt-8 text-[clamp(40px,5vw,64px)] font-semibold">{t("co.done")}</h1>
-          <p className="mt-5 text-lg text-graphite">{t("co.donePending")}</p>
+          <h1 className="display mt-8 text-[clamp(40px,5vw,64px)] font-semibold">{t(done.quote ? "open.done" : "co.done")}</h1>
+          <p className="mt-5 text-lg text-graphite">{t(done.quote ? "open.doneD" : "co.donePending")}</p>
           <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{done.id}</p>
-          <BankDetails orderId={done.id} amount={done.total} className="mt-6" />
+          {!done.quote && <BankDetails orderId={done.id} amount={done.total} className="mt-6" />}
           <h2 className="mt-10 text-[20px] font-semibold">{t("co.next")}</h2>
           <ol className="mt-5 flex flex-col gap-4">
-            {(["co.next1", "co.next2", "co.next3"] as DictKey[]).map((k, i) => (
+            {((done.quote ? ["open.how2d", "open.how3d", "co.next3"] : ["co.next1", "co.next2", "co.next3"]) as DictKey[]).map((k, i) => (
               <li key={k} className="flex gap-4 text-[16px]">
                 <span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lav text-sm font-medium text-violet">{i + 1}</span>
                 <span className="pt-0.5 text-ink/80">{t(k)}</span>
@@ -217,7 +219,7 @@ function CheckoutSteps() {
                 </span>
                 <span className={cx("mt-3 flex items-center gap-1.5 truncate text-[13px] sm:gap-2 sm:text-sm", state === "next" ? "text-graphite" : "text-ink font-medium")}>
                   {state === "done" ? <Check size={15} className="text-violet" /> : <span className="num text-graphite">{i + 1}</span>}
-                  {t(`co.step.${s}` as DictKey)}
+                  {open && s === "payment" ? t("open.step") : t(`co.step.${s}` as DictKey)}
                 </span>
               </button>
             </li>
@@ -250,7 +252,7 @@ function CheckoutSteps() {
                             checked={s.id === svc.id}
                             onChange={() => {
                               setServiceId(s.id);
-                              setPackageId(undefined);
+                              setPackageId(s.packages.length === 1 ? s.packages[0].id : undefined);
                             }}
                           />
                           <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", s.id === svc.id ? "bg-violet text-paper" : "bg-mist text-ink")}>
@@ -273,9 +275,10 @@ function CheckoutSteps() {
                               {k.id === pkg?.id && <Check size={12} strokeWidth={3} />}
                             </span>
                           </span>
-                          <span className="display num mt-4 text-[24px] font-medium">{m(k.price)}</span>
+                          {open && <span className="mt-4 text-[13px] text-graphite">{t("open.starts")}</span>}
+                          <span className={cx("display num text-[24px] font-medium", !open && "mt-4")}>{m(k.price)}</span>
                           <span className="mt-1 text-[13px] text-graphite">
-                            {monthly ? t("services.monthly") : `${k.deliveryDays} ${dayWord(k.deliveryDays, locale)}`}
+                            {monthly ? t("services.monthly") : `${k.deliveryDays} ${dayWord(k.deliveryDays, locale)}`}{open && ` ${t("open.more")}`}
                           </span>
                           <ul className="mt-4 flex flex-col gap-1.5 text-[13.5px] text-ink/75">
                             {k.features[locale].slice(0, 4).map((f) => (
@@ -367,6 +370,12 @@ function CheckoutSteps() {
                     </div>
                   ) : (
                     <>
+                      {open ? (
+                        <div className="rounded-[var(--radius-card)] bg-lav p-7">
+                          <h2 className="text-[20px] font-semibold">{t("open.payT")}</h2>
+                          <p className="mt-2 text-[15.5px] leading-relaxed text-ink/80">{t("open.payD").replace("{x}", m(pkg.price))}</p>
+                        </div>
+                      ) : (
                       <PayCards
                         label={t("co.method")}
                         value={sel}
@@ -406,27 +415,28 @@ function CheckoutSteps() {
                           { key: "transfer", title: t("co.transfer"), ready: true, note: <BankDetails amount={totals.total} note={t("co.bank")} /> },
                         ]}
                       />
+                      )}
 
                       <Receipt
                         title={t("co.confirm")}
                         sub={`${p(svc.name)} · ${p(pkg.name)}`}
-                        totalLabel={t("co.total")}
+                        totalLabel={t(open ? "open.starts" : "co.total")}
                         total={m(totals.total)}
                         rows={[
                           { label: p(pkg.name), value: m(pkg.price) },
                           ...chosenAddons.map((a) => ({ label: p(a.name), value: `+${m(a.price)}`, tone: "muted" as const })),
                           ...(totals.discount > 0 ? [{ label: `${t("co.discount")} (${validCoupon?.code})`, value: `−${m(totals.discount)}`, tone: "accent" as const }] : []),
                           { label: t("co.vat"), value: m(totals.vat), tone: "muted" as const },
-                          ...(!monthly ? [{ label: t("co.delivery"), value: `${Math.max(days, 1)} ${dayWord(Math.max(days, 1), locale)}`, tone: "muted" as const }] : []),
+                          ...(!monthly ? [{ label: t("co.delivery"), value: `${Math.max(days, 1)} ${dayWord(Math.max(days, 1), locale)}${open ? ` ${t("open.more")}` : ""}`, tone: "muted" as const }] : []),
                         ]}
                       />
 
                       <div className="flex flex-col gap-4">
                         <SlideToPay
-                          key={sel}
+                          key={open ? "open" : sel}
                           disabled={!ready}
-                          label={sel === "transfer" ? t("co.slideOrder") : t("co.slidePay").replace("{x}", m(totals.total))}
-                          busyLabel={t("co.processing")}
+                          label={open ? t("open.slide") : sel === "transfer" ? t("co.slideOrder") : t("co.slidePay").replace("{x}", m(totals.total))}
+                          busyLabel={t(open ? "open.sending" : "co.processing")}
                           doneLabel={t("co.paidOk")}
                           onDone={pay}
                         />
@@ -439,7 +449,7 @@ function CheckoutSteps() {
                         <Link href="/refund" target="_blank" className="text-ink underline underline-offset-2 hover:text-violet">{t("co.agree.refund")}</Link>.
                       </p>
                       {payErr && <p role="alert" className="rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("co.err.order")}</p>}
-                      <p className="flex items-center gap-2 text-[13px] text-graphite"><Lock size={13} /> {t("co.secure")}</p>
+                      {!open && <p className="flex items-center gap-2 text-[13px] text-graphite"><Lock size={13} /> {t("co.secure")}</p>}
                     </>
                   )}
                 </div>
@@ -470,12 +480,12 @@ function CheckoutSteps() {
               <Row label={t("co.vat")} value={m(totals.vat)} muted />
             </dl>
             <div className="mt-5 flex items-baseline justify-between border-t border-paper/10 pt-5">
-              <span className="text-paper/70">{t("co.total")}</span>
+              <span className="text-paper/70">{t(open ? "open.starts" : "co.total")}</span>
               <span className="display num text-[28px] font-medium">{m(totals.total)}</span>
             </div>
             {!monthly && pkg && (
               <p className="mt-2 text-[13px] text-paper/50">
-                {t("co.delivery")}: <span className="num">{Math.max(days, 1)}</span> {dayWord(Math.max(days, 1), locale)}
+                {t("co.delivery")}: <span className="num">{Math.max(days, 1)}</span> {dayWord(Math.max(days, 1), locale)}{open && ` ${t("open.more")}`}
               </p>
             )}
 

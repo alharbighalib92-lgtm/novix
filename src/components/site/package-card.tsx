@@ -29,6 +29,7 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         {pkg.badge && <ProductBadge badge={pkg.badge} className="!shadow-none" />}
       </div>
       <p className="mt-6 flex items-baseline gap-2">
+        {service.openPrice && <span className={hi ? "text-paper/60" : "text-graphite"}>{t("open.starts")}</span>}
         <span className="display num text-[40px] font-medium">{m(pkg.price)}</span>
         {monthly && <span className={hi ? "text-paper/60" : "text-graphite"}>/ {t("services.monthly")}</span>}
       </p>
@@ -36,7 +37,7 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         <div>
           <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.delivery")}</dt>
           <dd className="num mt-1 font-medium">
-            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${dayWord(pkg.deliveryDays, locale)}`}
+            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${dayWord(pkg.deliveryDays, locale)}`}{service.openPrice && ` ${t("open.more")}`}
           </dd>
         </div>
         {(monthly || pkg.revisions > 0) && (
@@ -64,7 +65,7 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
       </ul>
       <OrderButton
         href={`/checkout?service=${service.slug}&package=${pkg.id}`}
-        label={t("services.choose")}
+        label={t(service.openPrice ? "open.go" : "services.choose")}
         done={t("svc.added")}
         tone={hi ? "violet" : "ink"}
         className="mt-8 w-full"

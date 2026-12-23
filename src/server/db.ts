@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
-import { AI_COPY } from "@/lib/ai";
+import { AI_COPY, AI_PACKAGE } from "@/lib/ai";
 import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
@@ -76,6 +76,7 @@ export function ensureSchema(): Promise<void> {
     await landingCopy(c, !!first.rowCount);
     await addFixing(c, !!first.rowCount);
     await priceList(c, !!first.rowCount);
+    await aiOpenPrice(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -167,6 +168,18 @@ async function priceList(c: PoolClient, fresh: boolean) {
     const s = await getDoc<Service>(c, "service", id, true);
     if (s) await putDoc(c, "service", id, null, { ...s, packages: s.packages.map((k) => ({ ...k, ...tiers[k.id] })) });
   }
+}
+
+/** AI Solutions becomes one package whose price is a start: the owner prices each project. Once. */
+async function aiOpenPrice(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('ai:open-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const ai = await getDoc<Service>(c, "service", "svc-ai", true);
+  if (!ai) return;
+  const packages = ai.packages
+    .filter((k) => k.id !== "ai-g" && k.id !== "ai-x")
+    .map((k) => (k.id === "ai-s" ? { ...k, ...AI_PACKAGE, price: 499, popular: false } : k));
+  await putDoc(c, "service", ai.id, null, { ...ai, openPrice: true, packages });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {

@@ -88,6 +88,11 @@ export function PayOrder({ id }: { id: string }) {
         <p role="alert" className="mt-6 rounded-xl bg-bad/8 px-4 py-3 text-bad">{t("pay.notFound")}</p>
       ) : !info ? (
         <p className="mt-6 text-graphite">{t("common.loading")}</p>
+      ) : info.waiting ? (
+        <div className="mt-6 rounded-2xl bg-lav p-6">
+          <p className="leading-relaxed">{t("open.waitD")}</p>
+          <ButtonLink href={`/account/orders/${encodeURIComponent(info.orderId)}`} className="mt-5">{t("co.track")}</ButtonLink>
+        </div>
       ) : (
         <>
           <dl className="mt-8 flex flex-col gap-3 rounded-[var(--radius-card)] bg-ink p-7 text-paper">

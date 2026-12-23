@@ -9,13 +9,15 @@ import { useT } from "@/lib/use-t";
 import { Panel } from "@/components/admin/shell";
 import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
-import { OrderStatusBadge, PaymentBadge } from "@/components/account/status";
+import { OrderStatusBadge, OrderTotal, PaymentBadge } from "@/components/account/status";
 import { Button } from "@/components/ui/button";
+import { PriceSetter } from "@/components/admin/price-setter";
 import { DeleteWarnings } from "@/components/admin/delete-warn";
 import { ArrowIcon } from "@/components/site/arrow";
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { STAGES, type Stage } from "@/lib/types";
 import { cx } from "@/lib/format";
+import { awaitingPrice } from "@/lib/pricing";
 
 export function AdminOrder({ id }: { id: string }) {
   const { a, t, p, m, d } = useT();
@@ -60,13 +62,14 @@ export function AdminOrder({ id }: { id: string }) {
         <div>
           <p className="num text-sm text-graphite" dir="ltr">{order.id}</p>
           <h1 className="display mt-1 text-[clamp(26px,3vw,36px)] font-semibold">{order.brief.projectName}</h1>
-          <p className="mt-1 text-graphite">{svc ? p(svc.name) : ""} · {pkg ? p(pkg.name) : ""} · <span className="num">{m(order.total)}</span></p>
+          <p className="mt-1 text-graphite">{svc ? p(svc.name) : ""} · {pkg ? p(pkg.name) : ""} · <span className="num"><OrderTotal order={order} /></span></p>
         </div>
         <OrderStatusBadge order={order} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="flex flex-col gap-4 xl:col-span-7">
+          {order.quote && payment?.status === "pending" && order.status !== "cancelled" && <PriceSetter key={order.quote.set ?? "new"} order={order} />}
           <Panel title={a("updateStage")}>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={a("moveTo")}>
               {STAGES.map((s, i) => (
@@ -106,7 +109,7 @@ export function AdminOrder({ id }: { id: string }) {
               {user?.phone && <li className="flex items-center gap-2"><Phone size={15} className="text-graphite" /><span className="num" dir="ltr">{user.phone}</span></li>}
             </ul>
           </Panel>
-          <Panel title={a("payments")} action={payment && <PaymentBadge status={payment.status} method={payment.method} />}>
+          <Panel title={a("payments")} action={payment && <PaymentBadge status={payment.status} method={payment.method} order={order} />}>
             {payment && (
               <>
                 <dl className="grid grid-cols-2 gap-3 text-[14px]">
@@ -116,7 +119,7 @@ export function AdminOrder({ id }: { id: string }) {
                   <div><dt className="text-graphite">{a("date")}</dt><dd className="num">{d(payment.createdAt)}</dd></div>
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {payment.status !== "paid" && <Button size="sm" variant="accent" onClick={() => setPay(payment.id, "paid")}>{a("markPaid")}</Button>}
+                  {payment.status !== "paid" && !awaitingPrice(order) && <Button size="sm" variant="accent" onClick={() => setPay(payment.id, "paid")}>{a("markPaid")}</Button>}
                   {payment.status === "paid" && <Button size="sm" variant="outline" onClick={() => setPay(payment.id, "refunded")}>{a("refund")}</Button>}
                 </div>
               </>

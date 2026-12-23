@@ -6,7 +6,7 @@ import { ChevronDown, Loader2, Trash2, WalletCards } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
-import { OrderStatusBadge } from "@/components/account/status";
+import { OrderStatusBadge, OrderTotal } from "@/components/account/status";
 import { stageKey } from "@/lib/i18n";
 import { cx } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -166,7 +166,7 @@ export default function Customers() {
                               <Link href={`/admin9090/orders/${o.id}`} className="num font-medium hover:text-violet" dir="ltr">{o.id}</Link>
                               <span className="flex-1">{o.brief.projectName}</span>
                               <span className="text-graphite">{t(stageKey(o.stage))}</span>
-                              <span className="num">{m(o.total)}</span>
+                              <span className="num"><OrderTotal order={o} /></span>
                               <OrderStatusBadge order={o} />
                             </li>
                           ))}
