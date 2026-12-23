@@ -167,7 +167,7 @@ export const seedServices: Service[] = [
     name: { en: "AI Solutions", ar: "حلول الذكاء الاصطناعي" },
     ...AI_COPY,
     packages: [
-      pkg("ai-s", "Pilot", "تجريبية", 8900, 14, 2,
+      pkg("ai-s", "Pilot", "تجريبية", 499, 14, 2,
         ["Discovery workshop", "One AI use case", "Prototype on your data", "Results report"],
         ["ورشة اكتشاف", "حالة استخدام واحدة", "نموذج أولي على بياناتك", "تقرير النتائج"]),
       pkg("ai-g", "Launch", "إطلاق", 18900, 28, 3,

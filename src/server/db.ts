@@ -66,6 +66,7 @@ export function ensureSchema(): Promise<void> {
     }
     await packageCopy(c, !!first.rowCount);
     await aiCopy(c, !!first.rowCount);
+    await aiPrice(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -101,6 +102,14 @@ async function aiCopy(c: PoolClient, fresh: boolean) {
   if (!claim.rowCount || fresh) return;
   const ai = await getDoc<Service>(c, "service", "svc-ai", true);
   if (ai) await putDoc(c, "service", ai.id, null, { ...ai, ...AI_COPY });
+}
+
+/** Sets the first AI Solutions package to the owner's new price, once. Later changes in the dashboard stay. */
+async function aiPrice(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('price:ai-1', '499') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const ai = await getDoc<Service>(c, "service", "svc-ai", true);
+  if (ai) await putDoc(c, "service", ai.id, null, { ...ai, packages: ai.packages.map((k, i) => (i ? k : { ...k, price: 499 })) });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
