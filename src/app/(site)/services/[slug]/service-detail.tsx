@@ -11,6 +11,7 @@ import Image from "next/image";
 import { PlatformLogo, PRODUCT_ART } from "@/components/site/platform-logo";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
+import { AiCost, AiFeatures } from "./ai-extras";
 import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
@@ -50,7 +51,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
             </span>
             <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(svc.name)}</h1>
             <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
-            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
+            <p className="mt-5 max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
             {demosFor(svc.slug).length > 0 && (
               <ButtonLink href={`/demo/${svc.slug}`} variant="accent" size="lg" className="mt-8"><Play size={17} fill="currentColor" /> {t("demo.open")}</ButtonLink>
             )}
@@ -80,6 +81,8 @@ export function ServiceDetail({ slug }: { slug: string }) {
         )}
       </section>
 
+      {svc.slug === "ai-solutions" && <AiFeatures service={svc} />}
+
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
         <div className="mt-10 grid gap-4 lg:grid-cols-3">
@@ -91,6 +94,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
       </section>
 
       {svc.slug === "website-development" && <WebsiteExtras service={svc} />}
+      {svc.slug === "ai-solutions" && <AiCost service={svc} />}
 
       <section className="wrap pb-28" aria-labelledby="rel-h">
         <h2 id="rel-h" className="text-[22px] font-semibold">{t("services.related")}</h2>

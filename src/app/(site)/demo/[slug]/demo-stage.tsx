@@ -25,6 +25,9 @@ const Assistant = dynamic(() => import("@/components/demo/assistant"), { ssr: fa
 const Store = dynamic(() => import("@/components/demo/store"), { ssr: false, loading: Opening });
 const Wallet = dynamic(() => import("@/components/demo/wallet"), { ssr: false, loading: Opening });
 const Docs = dynamic(() => import("@/components/demo/docs"), { ssr: false, loading: Opening });
+const Chatbot = dynamic(() => import("@/components/demo/chatbot"), { ssr: false, loading: Opening });
+const Extract = dynamic(() => import("@/components/demo/extract"), { ssr: false, loading: Opening });
+const Agent = dynamic(() => import("@/components/demo/agent"), { ssr: false, loading: Opening });
 const Flow = dynamic(() => import("@/components/demo/flow"), { ssr: false, loading: Opening });
 const App = dynamic(() => import("@/components/demo/app"), { ssr: false, loading: Opening });
 const System = dynamic(() => import("@/components/demo/system"), { ssr: false, loading: Opening });
@@ -41,6 +44,9 @@ function Model({ id }: { id: string }) {
     case "store": return <Store />;
     case "wallet": return <Wallet />;
     case "docs": return <Docs />;
+    case "chatbot": return <Chatbot />;
+    case "extract": return <Extract />;
+    case "agent": return <Agent />;
     case "flow-order": return <Flow scenario="order" />;
     case "flow-lead": return <Flow scenario="lead" />;
     case "flow-bill": return <Flow scenario="bill" />;

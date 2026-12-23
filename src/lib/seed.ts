@@ -1,3 +1,4 @@
+import { AI_COPY } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import type { Addon, Coupon, Project, Service } from "./types";
 
@@ -164,18 +165,7 @@ export const seedServices: Service[] = [
     sort: 3,
     active: true,
     name: { en: "AI Solutions", ar: "حلول الذكاء الاصطناعي" },
-    tagline: {
-      en: "Put AI to work on your real business problems.",
-      ar: "وظّف الذكاء الاصطناعي لحل مشاكل أعمالك الحقيقية.",
-    },
-    description: {
-      en: "Assistants that answer your customers, search that understands your documents, and tools that draft, summarize and classify. We scope it with you, build it on your data and measure the result.",
-      ar: "مساعدات ذكية ترد على عملائك، بحث يفهم مستنداتك، وأدوات تكتب وتلخّص وتصنّف. نحدد النطاق معك، ونبنيه على بياناتك، ونقيس النتيجة.",
-    },
-    highlights: {
-      en: ["Customer-facing assistants", "Knowledge-base search", "Arabic language support", "Private, secure data handling"],
-      ar: ["مساعدات لخدمة العملاء", "بحث في قاعدة المعرفة", "دعم كامل للغة العربية", "تعامل آمن وخاص مع البيانات"],
-    },
+    ...AI_COPY,
     packages: [
       pkg("ai-s", "Pilot", "تجريبية", 8900, 14, 2,
         ["Discovery workshop", "One AI use case", "Prototype on your data", "Results report"],

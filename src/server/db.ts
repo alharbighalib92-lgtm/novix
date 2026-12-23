@@ -1,5 +1,6 @@
 import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
+import { AI_COPY } from "@/lib/ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import type { Service } from "@/lib/types";
@@ -64,6 +65,7 @@ export function ensureSchema(): Promise<void> {
       for (const k of seedCoupons) await putDoc(c, "coupon", k.id, null, { ...k, uses: 0 });
     }
     await packageCopy(c, !!first.rowCount);
+    await aiCopy(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -91,6 +93,14 @@ async function packageCopy(c: PoolClient, fresh: boolean) {
     await putDoc(c, "service", shop.id, null, { ...shop, packages });
   }
   for (const a of NEW_ADDONS) if (!(await getDoc(c, "addon", a.id))) await putDoc(c, "addon", a.id, null, a);
+}
+
+/** Puts the new AI Solutions wording into a catalogue that already exists, once. Its packages and prices are left alone. */
+async function aiCopy(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:ai-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const ai = await getDoc<Service>(c, "service", "svc-ai", true);
+  if (ai) await putDoc(c, "service", ai.id, null, { ...ai, ...AI_COPY });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
