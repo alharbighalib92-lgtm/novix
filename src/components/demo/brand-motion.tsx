@@ -9,8 +9,7 @@ import { input, Page, useTr } from "./kit";
 const Motion = dynamic(() => import("@/components/three/brand-motion"), { ssr: false, loading: () => null });
 
 /** Opens on the NOVIX identity; the visitor changes it to their own. */
-const NOVIX = { a: "#121017", b: "#6b2cf5", c: "#f1ecff", ink: "#fff" };
-const COLOURS = [NOVIX, ...PALETTES];
+const COLOURS = [PALETTES[0], ...PALETTES.slice(3)];
 const MARKS = [4, 0, 1, 2, 3];
 
 /** Type a name, pick a mark and colours, and watch the 3D motion clip play with them. */

@@ -53,9 +53,9 @@ function Model({ id }: { id: string }) {
     case "flow-bill": return <Flow scenario="bill" />;
     case "app": return <App />;
     case "system": return <System />;
-    case "brand-coffee": return <Brand brand="coffee" />;
-    case "brand-scent": return <Brand brand="scent" />;
-    case "brand-tech": return <Brand brand="tech" />;
+    case "brand-coffee": return <Brand look={0} />;
+    case "brand-scent": return <Brand look={2} />;
+    case "brand-tech": return <Brand look={1} />;
     case "brand-motion": return <BrandMotion />;
     case "landing-a": return <Landing variant="a" />;
     case "landing-b": return <Landing variant="b" />;
