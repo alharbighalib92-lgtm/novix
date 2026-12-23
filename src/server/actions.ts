@@ -379,8 +379,6 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
   const me = await requireUser();
   const method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
   if ((method === "card" || method === "applepay") && !tapConfig().enabled) throw new Error("Online payment is not available");
-  // Bank transfer is only a stand-in until card payments are live.
-  if (method === "transfer" && tapConfig().enabled) throw new Error("Bank transfer is no longer offered");
   const brief: Order["brief"] = {
     projectName: str(input?.brief?.projectName, 140, true),
     description: str(input?.brief?.description, 4000, true),

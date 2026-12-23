@@ -1,4 +1,5 @@
 import type { Inquiry, Message, Order, Package, Payment, Service, Stage, User } from "@/lib/types";
+import { BANK } from "@/lib/business";
 import { mailConfig, renderEmail, sendMail, trySend, type Email } from "./mail";
 
 /* All the emails NOVIX sends: to customers about their orders, and to the owner about new business. */
@@ -26,7 +27,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
   const svc = `${service.name.ar} · باقة ${pkg.name.ar}`;
   const pay =
     o.method === "transfer"
-      ? "بنرسل لك بيانات الحساب البنكي في محادثة الطلب. حوّل المبلغ واكتب رقم الطلب في مرجع التحويل، وبعدها نبدأ على طول."
+      ? `حوّل المبلغ على حسابنا (البيانات تحت) واكتب رقم الطلب ${order.id} في مرجع التحويل، وأرسل الإيصال في محادثة الطلب. أول ما يوصل المبلغ نبدأ على طول.`
       : "لو ما اكتمل الدفع، تقدر تكمّله من صفحة طلبك في أي وقت. وأول ما يتأكد، يبدأ فريقنا الشغل.";
 
   await Promise.all([
@@ -72,6 +73,9 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
         ["المشروع", order.brief.projectName],
         ["الإجمالي", sar(order.total)],
         ["طريقة الدفع", METHOD_AR[o.method] ?? o.method],
+        ...(o.method === "transfer"
+          ? ([["البنك", BANK.name.ar], ["اسم الحساب", BANK.holder], ["رقم الآيبان", BANK.iban], ["مرجع التحويل", order.id]] as [string, string][])
+          : []),
         ["التسليم المتوقع", day(order.dueAt)],
       ],
       button: { href: orderLink(origin, order.id), label: "تابع طلبك" },

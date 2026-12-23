@@ -7,6 +7,7 @@ import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
 import { Empty } from "@/components/account/empty";
+import { BankDetails } from "@/components/site/bank-details";
 import { ArrowIcon } from "@/components/site/arrow";
 import { ButtonLink } from "@/components/ui/button";
 import { stageDescKey, stageKey, type DictKey } from "@/lib/i18n";
@@ -116,6 +117,9 @@ export function OrderDetail({ id }: { id: string }) {
           </dl>
           {payment?.status === "pending" && payment.method !== "transfer" && (
             <ButtonLink href={`/pay/${encodeURIComponent(order.id)}`} variant="accent" className="mt-5 w-full">{t("pay.payNow")}</ButtonLink>
+          )}
+          {payment?.status === "pending" && payment.method === "transfer" && order.status !== "cancelled" && (
+            <BankDetails orderId={order.id} amount={order.total} className="mt-5" />
           )}
         </section>
       </div>

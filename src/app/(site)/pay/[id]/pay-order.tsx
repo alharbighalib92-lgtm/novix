@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Landmark, Loader2, Lock, WalletCards } from "lucide-react";
+import { Loader2, Lock, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { paymentInfo, startPayment } from "@/server/actions";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
 import { AuthForm } from "@/components/account/auth-form";
+import { BankDetails } from "@/components/site/bank-details";
 import { Button, ButtonLink } from "@/components/ui/button";
 
 type Info = Awaited<ReturnType<typeof paymentInfo>>;
@@ -123,11 +124,12 @@ export function PayOrder({ id }: { id: string }) {
               <ButtonLink href={`/account/orders/${encodeURIComponent(info.orderId)}`} className="mt-5">{t("co.track")}</ButtonLink>
             </div>
           ) : !info.enabled ? (
-            <div className="mt-6 rounded-2xl bg-mist p-6">
-              <Landmark size={22} className="text-violet" />
-              <p className="mt-3 leading-relaxed text-ink/80">{t("pay.unavailable")}</p>
-              <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>
-            </div>
+            !info.cancelled && (
+              <>
+                <p className="mt-6 leading-relaxed text-ink/80">{t("pay.unavailable")}</p>
+                <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
+              </>
+            )
           ) : (
             <>
               <Button size="lg" variant="accent" className="mt-6 w-full" onClick={pay} disabled={busy} aria-busy={busy}>
@@ -140,6 +142,12 @@ export function PayOrder({ id }: { id: string }) {
                 </p>
               )}
               <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-graphite"><Lock size={13} className="mt-0.5 shrink-0" /> {t("pay.secure")}</p>
+              {!info.cancelled && (
+                <>
+                  <h2 className="mt-10 text-[18px] font-semibold">{t("pay.orBank")}</h2>
+                  <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
+                </>
+              )}
             </>
           )}
         </>

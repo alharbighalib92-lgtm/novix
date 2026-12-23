@@ -17,6 +17,7 @@ import { Workstation } from "@/components/three";
 import { PlatformLogo } from "@/components/site/platform-logo";
 import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay } from "@/components/site/pay-stage";
+import { BankDetails } from "@/components/site/bank-details";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -72,7 +73,7 @@ export function Checkout() {
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
   const fallback: PaymentMethod = online ? "card" : "transfer";
-  const sel: PaymentMethod = picked === "transfer" && online ? fallback : (picked ?? (canWallet ? "wallet" : fallback));
+  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : fallback);
   const ready = sel === "wallet" ? canWallet : sel === "transfer" ? true : online;
   const method: PaymentMethod = sel;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
@@ -150,7 +151,7 @@ export function Checkout() {
           <h1 className="display mt-8 text-[clamp(40px,5vw,64px)] font-semibold">{t("co.done")}</h1>
           <p className="mt-5 text-lg text-graphite">{t("co.donePending")}</p>
           <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{done.id}</p>
-          <p className="mt-6 rounded-2xl bg-mist p-5 text-[15px] leading-relaxed text-ink/80">{t("co.bank")}</p>
+          <BankDetails orderId={done.id} amount={done.total} className="mt-6" />
           <h2 className="mt-10 text-[20px] font-semibold">{t("co.next")}</h2>
           <ol className="mt-5 flex flex-col gap-4">
             {(["co.next1", "co.next2", "co.next3"] as DictKey[]).map((k, i) => (
@@ -386,7 +387,7 @@ export function Checkout() {
                           },
                           { key: "card", title: t("co.card"), ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
                           { key: "applepay", title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
-                          ...(online ? [] : [{ key: "transfer" as const, title: t("co.transfer"), ready: true, note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{t("co.bank")}</p> }]),
+                          { key: "transfer", title: t("co.transfer"), ready: true, note: <BankDetails amount={totals.total} note={t("co.bank")} /> },
                         ]}
                       />
 
