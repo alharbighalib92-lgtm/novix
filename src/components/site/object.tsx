@@ -41,6 +41,9 @@ export function productFor(s: Pick<Service, "icon">): ProductName {
   return BY_ICON[s.icon] ?? "ecommerce-development";
 }
 
+/** One still of a service's picture. */
+export const productStill = (s: Pick<Service, "icon">) => `${PRODUCTS}/${productFor(s)}/08.webp`;
+
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 /** 0 when the element enters from the bottom of the screen, 1 when it leaves at the top. */

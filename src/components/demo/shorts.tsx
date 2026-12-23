@@ -8,7 +8,7 @@ import { SHORTS } from "@/lib/shorts";
 import type { L } from "@/lib/types";
 import type { VideoLookup } from "@/server/video-link";
 import { cx } from "@/lib/format";
-import { input, Page, PRODUCTS, useToast, useTr } from "./kit";
+import { GoodArt, input, Page, useGoods, useToast, useTr, Word } from "./kit";
 
 interface Clip { id: string; title: L; hidden?: boolean; src?: string; poster?: string; embed?: string; from?: "TikTok" | "YouTube" }
 
@@ -105,8 +105,10 @@ function Cover({ clip, sizes, className }: { clip: Clip; sizes: string; classNam
 
 function Shop({ clips, open, small, children }: { clips: Clip[]; open: (i: number) => void; small?: boolean; children?: React.ReactNode }) {
   const { tr, p, m } = useTr();
+  const goods = useGoods();
   return (
     <div className="p-5 pb-12 @3xl:p-9">
+      <Word className={cx("mb-4", small ? "text-[15px]" : "text-[20px]")} />
       <h2 className={cx("display font-semibold", small ? "text-[22px]" : "text-[28px] @3xl:text-[40px]")}>{tr("شاهد وتسوّق", "Watch and shop")}</h2>
       {children && <div className="mt-4 max-w-[620px]">{children}</div>}
       {clips.length ? (
@@ -128,10 +130,10 @@ function Shop({ clips, open, small, children }: { clips: Clip[]; open: (i: numbe
       )}
       {!small && (
         <>
-          <h3 className="mt-9 text-[19px] font-semibold">{tr("منتجات المتجر", "From the shop")}</h3>
+          <h3 className="mt-9 text-[19px] font-semibold">{tr("خدمات نوفكس", "NOVIX services")}</h3>
           <div className="mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-4">
-            {PRODUCTS.slice(0, 4).map((x) => (
-              <div key={x.id}><Image src={`/demo/${x.id}.webp`} alt="" width={300} height={300} className="aspect-square w-full rounded-[20px] object-cover" /><p className="mt-2 text-[14px] font-medium">{p(x.name)}</p><p className="num text-[13.5px] text-black/65">{m(x.price)}</p></div>
+            {goods.slice(0, 4).map((x) => (
+              <div key={x.id}><div className="relative aspect-square overflow-hidden rounded-[20px]"><GoodArt good={x} sizes="300px" /></div><p className="mt-2 text-[14px] font-medium">{p(x.name)}</p><p className="num text-[13.5px] text-black/65">{tr("من", "From")} {m(x.price)}</p></div>
             ))}
           </div>
         </>

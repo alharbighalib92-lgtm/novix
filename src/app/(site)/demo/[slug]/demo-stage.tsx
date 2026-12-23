@@ -19,7 +19,7 @@ function Opening() {
   return <p role="status" className="flex h-full items-center justify-center text-[15px] text-graphite">{t("demo.loading")}</p>;
 }
 const Company = dynamic(() => import("@/components/demo/company"), { ssr: false, loading: Opening });
-const Clinic = dynamic(() => import("@/components/demo/clinic"), { ssr: false, loading: Opening });
+const Booking = dynamic(() => import("@/components/demo/booking"), { ssr: false, loading: Opening });
 const Shorts = dynamic(() => import("@/components/demo/shorts"), { ssr: false, loading: Opening });
 const Assistant = dynamic(() => import("@/components/demo/assistant"), { ssr: false, loading: Opening });
 const Store = dynamic(() => import("@/components/demo/store"), { ssr: false, loading: Opening });
@@ -39,7 +39,7 @@ const Care = dynamic(() => import("@/components/demo/care"), { ssr: false, loadi
 function Model({ id }: { id: string }) {
   switch (id) {
     case "company": return <Company />;
-    case "clinic": return <Clinic />;
+    case "booking": return <Booking />;
     case "shorts": return <Shorts />;
     case "assistant": return <Assistant />;
     case "store": return <Store />;

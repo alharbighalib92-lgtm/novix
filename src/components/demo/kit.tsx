@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check } from "lucide-react";
 import { useT } from "@/lib/use-t";
-import type { L } from "@/lib/types";
+import { productStill } from "@/components/site/object";
+import { StoreArt } from "@/components/site/store-art";
+import { useStore } from "@/lib/store";
+import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 
 /** Text helper for the demos: tr("عربي", "English"). */
@@ -14,25 +18,60 @@ export function useTr() {
   return { tr, p, m, locale, dir, rtl: dir === "rtl" };
 }
 
-export interface Product {
-  id: string;
-  name: L;
-  text: L;
-  price: number;
-  cat: "coffee" | "home";
+export const INK = "#121017";
+export const VIOLET = "#6b2cf5";
+
+/** The NOVIX wordmark in any ink, for the coloured grounds the site's own logo isn't drawn for. */
+export function Word({ ink = INK, x = VIOLET, className }: { ink?: string; x?: string; className?: string }) {
+  return (
+    <span dir="ltr" className={cx("inline-flex items-center gap-[0.12em] font-[family-name:var(--font-unbounded)] font-semibold leading-none tracking-[-0.04em]", className)}>
+      <span style={{ color: ink }}>NOVI</span>
+      <svg viewBox="0 0 24 24" className="h-[0.78em] w-[0.78em]" aria-hidden="true"><path d="M3 3 L21 21" stroke={ink} strokeWidth="4.2" strokeLinecap="square" /><path d="M21 3 L3 21" stroke={x} strokeWidth="4.2" strokeLinecap="square" /></svg>
+      <span className="sr-only">X</span>
+    </span>
+  );
 }
 
-/** Goods of the made-up shop used in the store, wallet and shorts demos. Pictures are NOVIX renders. */
-export const PRODUCTS: Product[] = [
-  { id: "dallah", cat: "coffee", price: 240, name: { ar: "دلّة نحاسية", en: "Brass dallah" }, text: { ar: "دلّة بلمعة نحاسية مع فنجالين، لضيافة تبقى في الذاكرة.", en: "A polished brass coffee pot with two cups, made for hosting." } },
-  { id: "mug", cat: "coffee", price: 65, name: { ar: "كوبين سيراميك", en: "Pair of ceramic mugs" }, text: { ar: "كوبان بطلاء لامع، سعة 300 مل، ويتحملان غسالة الصحون.", en: "Two glazed 300 ml mugs that are safe in the dishwasher." } },
-  { id: "beans", cat: "coffee", price: 58, name: { ar: "بن محمّص 250 جم", en: "Roasted beans, 250 g" }, text: { ar: "تحميص متوسط بنكهة الشوكولاتة والتوت.", en: "Medium roast with chocolate and berry notes." } },
-  { id: "kettle", cat: "coffee", price: 189, name: { ar: "إبريق تقطير", en: "Pour-over kettle" }, text: { ar: "عنق دقيق يتحكم بصب الماء، ومقبض خشبي مريح.", en: "A slim spout for a steady pour and a warm wooden handle." } },
-  { id: "flask", cat: "coffee", price: 119, name: { ar: "حافظة حرارة", en: "Insulated flask" }, text: { ar: "تحفظ الحرارة 12 ساعة، بحلقة حمل جلدية.", en: "Keeps drinks hot for 12 hours, with a leather loop." } },
-  { id: "candle", cat: "home", price: 89, name: { ar: "شمعة عود", en: "Oud candle" }, text: { ar: "عود وعنبر في زجاج بني مع غطاء خشبي.", en: "Oud and amber in brown glass with a wooden lid." } },
-  { id: "vase", cat: "home", price: 135, name: { ar: "مزهرية", en: "Round vase" }, text: { ar: "مزهرية مطفأة بشكل دائري، تناسب الأغصان الطويلة.", en: "A matte, round vase that suits tall branches." } },
-  { id: "bowl", cat: "home", price: 150, name: { ar: "طقم أوعية", en: "Bowl set" }, text: { ar: "أربعة أوعية متداخلة بلونين.", en: "Four nesting bowls in two colours." } },
-];
+/** A NOVIX service as the demos sell it. Names and prices are the live ones, so a demo never shows an old price. */
+export interface Good extends Service {
+  /** Price and days of the first package. */
+  price: number;
+  days: number;
+  monthly: boolean;
+}
+
+export function useGoods(): Good[] {
+  const services = useStore((s) => s.services);
+  return useMemo(
+    () => services.filter((s) => s.active && s.packages.length).sort((a, b) => a.sort - b.sort).map((s) => {
+      const first = s.packages.reduce((a, b) => (b.price < a.price ? b : a));
+      return { ...s, price: first.price, days: first.deliveryDays, monthly: s.slug === "website-maintenance" };
+    }),
+    [services],
+  );
+}
+
+/** The picture of a service. Fills its parent, which has to be positioned. */
+export function GoodArt({ good, sizes = "400px", className }: { good: Good; sizes?: string; className?: string }) {
+  if (good.platform) return <StoreArt platform={good.platform} />;
+  return <Image src={productStill(good)} alt="" fill sizes={sizes} className={cx("object-cover", className)} />;
+}
+
+/** Words that point to each service, by slug, already folded the way the bots fold a question. */
+export const SERVICE_WORDS: Record<string, string[]> = {
+  "website-maintenance": ["صيانه", "maintenance"],
+  "salla-store": ["سله", "salla"],
+  "zid-store": ["زد", "zid"],
+  "shopify-store": ["شوبيفاي", "شوبي", "shopify"],
+  "ecommerce-development": ["متجر", "متاجر", "store", "shop", "ecommerce"],
+  "website-development": ["موقع", "مواقع", "website", "site"],
+  "ai-automation": ["اتمته", "automation", "automate", "workflow"],
+  "ai-solutions": ["ذكاء", "شات بوت", "بوت", "مساعد", "ai", "chatbot", "assistant"],
+  "ui-ux-design": ["واجهات", "واجهه", "تطبيق", "ui", "ux", "app"],
+  "brand-identity": ["هويه", "شعار", "لوقو", "logo", "brand"],
+  "landing-pages": ["هبوط", "landing"],
+};
+export const hasWord = (q: string, words: string[]) => words.some((w) => (w.length <= 3 ? ` ${q} `.includes(` ${w} `) || (/[\u0600-\u06FF]/.test(w) && ` ${q} `.includes(` ال${w} `)) : q.includes(w)));
 
 /** A short message that drops in over the demo, then leaves. */
 export function useToast() {

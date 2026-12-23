@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { Boxes, CalendarDays, Check, CircleStop, ListChecks, LoaderCircle, Mail, Minus, Plus, Route, SendHorizontal, Users, X } from "lucide-react";
 import type { L } from "@/lib/types";
 import { cx } from "@/lib/format";
-import { Page, useTr } from "./kit";
+import { Page, useTr, Word } from "./kit";
 
 const l = (ar: string, en: string): L => ({ ar, en });
 const DAYS = [l("الأحد", "Sunday"), l("الاثنين", "Monday"), l("الثلاثاء", "Tuesday"), l("الأربعاء", "Wednesday"), l("الخميس", "Thursday")];
@@ -21,16 +21,16 @@ interface World { cal: Record<string, { text: L; fresh?: boolean }>; stock: Item
 const START: World = {
   cal: { "0-10": { text: l("اجتماع الفريق", "Team meeting") }, "1-9": { text: l("مراجعة", "Review") }, "1-14": { text: l("مكالمة", "Call") }, "2-13": { text: l("زيارة", "Visit") }, "3-9": { text: l("تدريب", "Training") } },
   stock: [
-    { id: "mug", name: l("أكواب سيراميك", "Ceramic mugs"), have: 6, min: 20, a: 22, b: 19 },
-    { id: "beans", name: l("بن محمّص", "Roasted beans"), have: 48, min: 30, a: 31, b: 33 },
-    { id: "candle", name: l("شموع عود", "Oud candles"), have: 9, min: 15, a: 34, b: 38 },
+    { id: "cards", name: l("بطاقات نوفكس", "NOVIX cards"), have: 6, min: 20, a: 22, b: 19 },
+    { id: "bags", name: l("أكياس نوفكس", "NOVIX bags"), have: 48, min: 30, a: 31, b: 33 },
+    { id: "boxes", name: l("علب نوفكس", "NOVIX boxes"), have: 9, min: 15, a: 34, b: 38 },
   ],
   out: [],
   todo: [],
 };
 const INBOX = [
-  { from: l("نورة", "Noura"), text: l("طلبي وصل مكسور وعندي مناسبة بكرة!", "My order came broken and I have an event tomorrow!"), hot: true },
-  { from: l("شركة نقاء", "Naqaa Co"), text: l("نبي عرض سعر لـ 50 هدية.", "We'd like a quote for 50 gifts."), hot: false },
+  { from: l("نورة", "Noura"), text: l("نموذج الطلب في موقعي ما يرسل وعندي إطلاق بكرة!", "The order form on my site won't send and I launch tomorrow!"), hot: true },
+  { from: l("شركة جديدة", "A new company"), text: l("نبي عرض سعر لمتجر إلكتروني.", "We'd like a quote for an online store."), hot: false },
   { from: l("نشرة بريدية", "Newsletter"), text: l("خصومات نهاية الأسبوع", "Weekend deals"), hot: false },
 ];
 type Tool = "plan" | "cal" | "mail" | "stock" | "people" | "todo";
@@ -99,7 +99,7 @@ export default function AgentDemo() {
         if (!need.length) return end(l("ما فيه نقص، فما طلبت شي. نقّص أي منتج من القائمة وجرّب مرة ثانية.", "Nothing is low, so nothing was ordered. Lower an item in the list and try again."));
         await step("stock", l("مقارنة أسعار الموردين", "Compare supplier prices"), () => l(need.map((x) => `${x.name.ar}: ${x.who.ar} أرخص (${m(x.best)} بدل ${m(Math.max(x.a, x.b))})`).join("، "), need.map((x) => `${x.name.en}: ${x.who.en} is cheaper (${m(x.best)}, not ${m(Math.max(x.a, x.b))})`).join(", ")), 1300);
         const sum = need.reduce((n, x) => n + x.qty * x.best, 0);
-        const body = l(`نرجو توريد: ${need.map((x) => `${x.name.ar} ${x.qty} حبة`).join("، ")}. الإجمالي ${m(sum)}.`, `Please supply: ${need.map((x) => `${x.qty} ${x.name.en.toLowerCase()}`).join(", ")}. Total ${m(sum)}.`);
+        const body = l(`نرجو توريد: ${need.map((x) => `${x.name.ar} ${x.qty} حبة`).join("، ")}. الإجمالي ${m(sum)}.`, `Please supply: ${need.map((x) => `${x.qty} ${x.name.en}`).join(", ")}. Total ${m(sum)}.`);
         if ((await choose(l(`جهزت الطلب بقيمة ${m(sum)}. أرسله؟`, `The order is ready at ${m(sum)}. Send it?`), yes(l("أرسل الطلب", "Send the order")), body)) === "no") return end(l("وقفت قبل الإرسال، والمخزون ما تغيّر.", "Stopped before sending. The stock is unchanged."));
         await mail(l("الموردين", "the suppliers"), body);
         await step("stock", l("تحديث المخزون", "Update the stock"), () => { change((w) => ({ ...w, stock: w.stock.map((x) => { const n = need.find((y) => y.id === x.id); return n ? { ...x, coming: (x.coming ?? 0) + n.qty } : x; }) })); return l("سجلت الكميات القادمة", "Incoming quantities recorded"); }, 700);
@@ -108,11 +108,11 @@ export default function AgentDemo() {
       if (/رسائل|رساله|رسالة|بريد|ايميل|إيميل|inbox|messages|mail/i.test(task)) {
         await step("plan", l("أقسّم المهمة", "Break the task down"), () => l("أقرأ الوارد، أفرزه، أجهز رداً للمستعجل، وأحول الباقي لمهام", "Read the inbox, sort it, draft a reply to the urgent one, turn the rest into tasks"));
         await step("mail", l("قراءة الرسائل", "Read the messages"), () => l(INBOX.map((x) => `${x.from.ar}: ${x.text.ar}`).join("\n"), INBOX.map((x) => `${x.from.en}: ${x.text.en}`).join("\n")), 1300);
-        await step("mail", l("فرزها حسب الأهمية", "Sort by importance"), () => l("مستعجلة: نورة. تحتاج متابعة: شركة نقاء. تتجاهل: النشرة البريدية", "Urgent: Noura. Follow up: Naqaa Co. Ignore: the newsletter"));
-        const body = l("هلا نورة، نعتذر منك. نرسل لك بديلاً اليوم مع مندوب خاص ويوصلك قبل 9 مساءً، والمكسور يستلمه المندوب.", "Hi Noura, we're sorry about that. A replacement leaves today with its own courier and reaches you before 9 pm. The courier will take the broken one.");
+        await step("mail", l("فرزها حسب الأهمية", "Sort by importance"), () => l("مستعجلة: نورة. تحتاج متابعة: شركة جديدة. تتجاهل: النشرة البريدية", "Urgent: Noura. Follow up: a new company. Ignore: the newsletter"));
+        const body = l("هلا نورة، معك نوفكس. فريقنا يشتغل على النموذج الحين، ونبلغك أول ما يرجع يرسل، قبل إطلاقك بكرة.", "Hi Noura, it's NOVIX. Our team is on the form now, and we'll tell you as soon as it sends again, before you launch tomorrow.");
         const ok = await choose(l("هذا ردي على نورة. أرسله؟", "Here's my reply to Noura. Send it?"), yes(l("أرسل الرد", "Send the reply")), body);
         if (ok === "yes") await mail(l("نورة", "Noura"), body);
-        await step("todo", l("إضافة مهمة", "Add a task"), () => { change((w) => ({ ...w, todo: [{ id: ++seq.current, text: l("عرض سعر لشركة نقاء، 50 هدية", "Quote for Naqaa Co, 50 gifts") }, ...w.todo] })); return l("أضفت عرض سعر شركة نقاء", "Added the Naqaa Co quote"); }, 800);
+        await step("todo", l("إضافة مهمة", "Add a task"), () => { change((w) => ({ ...w, todo: [{ id: ++seq.current, text: l("عرض سعر متجر إلكتروني لشركة جديدة", "Online store quote for a new company") }, ...w.todo] })); return l("أضفت عرض سعر المتجر", "Added the store quote"); }, 800);
         return end(ok === "yes" ? l("رديت على المستعجل، وسجلت عرض السعر كمهمة.", "The urgent one is answered and the quote is on your task list.") : l("ما أرسلت الرد، وسجلت عرض السعر كمهمة.", "The reply wasn't sent. The quote is on your task list."));
       }
       if (/اجتماع|موعد|احجز|رتب|رتّب|قابل|meet|book|schedule/i.test(task)) {
@@ -163,6 +163,7 @@ export default function AgentDemo() {
     <Page className="bg-[#eceaf4]">
       <div className="grid min-h-full grid-cols-[minmax(0,1fr)] content-start gap-4 p-4 @4xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @4xl:content-stretch @4xl:p-6">
         <section className="flex min-w-0 flex-col rounded-[26px] bg-ink p-5 text-white @4xl:p-6" aria-label={tr("الوكيل", "The agent")}>
+          <Word ink="#fff" x="#8f5cff" className="mb-4 text-[19px]" />
           <h2 className="display text-[27px] font-semibold @4xl:text-[34px]">{tr("وش المهمة؟", "What's the task?")}</h2>
           <form onSubmit={(e) => { e.preventDefault(); if (text.trim() && !busy) void start(text.trim()); }} className="mt-4 flex gap-2">
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={160} aria-label={tr("المهمة", "The task")} placeholder={tr("اكتب المهمة بكلامك", "Describe it in your own words")} className="h-12 min-w-0 flex-1 rounded-2xl bg-white/14 px-4 text-[15px] text-white placeholder:text-white/65 focus:outline-none focus:ring-2 focus:ring-violet" />
@@ -207,7 +208,7 @@ export default function AgentDemo() {
             </div>
           </div>
           <div className={card}>
-            <h3 className="flex items-center gap-2 text-[15.5px] font-semibold"><Boxes size={17} /> {tr("المخزون", "Stock")}</h3>
+            <h3 className="flex items-center gap-2 text-[15.5px] font-semibold"><Boxes size={17} /> {tr("مخزون نوفكس", "NOVIX stock")}</h3>
             <ul className="mt-2 divide-y divide-black/10">
               {world.stock.map((x) => {
                 const set = (n: number) => change((w) => ({ ...w, stock: w.stock.map((y) => (y.id === x.id ? { ...y, have: Math.max(0, y.have + n) } : y)) }));

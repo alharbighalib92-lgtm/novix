@@ -6,21 +6,29 @@ import { Copy, Download, FileText } from "lucide-react";
 import type { L } from "@/lib/types";
 import { cx } from "@/lib/format";
 import { FilePick } from "./file-pick";
-import { Page, useToast, useTr } from "./kit";
+import { Page, useGoods, useToast, useTr, Word, type Good } from "./kit";
 import { docType, KIND, pull } from "./pull";
 
-const SAMPLES: { name: L; lines: Record<"ar" | "en", string[]> }[] = [
-  { name: { ar: "فاتورة", en: "Invoice" }, lines: {
-    ar: ["فاتورة ضريبية", "رقم الفاتورة: INV-3108", "تاريخ الإصدار: 12/11/2026", "تاريخ الاستحقاق: 27/11/2026", "المورد: مؤسسة ورق وحبر", "الرقم الضريبي: 300123456700003", "العميل: متجر رفّ", "علب كرتون مطبوعة، 400 حبة: 1,200 ر.س", "أكياس ورقية، 250 حبة: 450 ر.س", "المجموع قبل الضريبة: 1,650 ر.س", "ضريبة القيمة المضافة 15%: 247.50 ر.س", "الإجمالي المستحق: 1,897.50 ر.س", "للاستفسار: 0500000000 أو accounts@example.com"],
-    en: ["Tax invoice", "Invoice number: INV-3108", "Issue date: 12/11/2026", "Due date: 27/11/2026", "Supplier: Paper and Ink Co", "VAT number: 300123456700003", "Customer: Raff store", "Printed boxes, 400 pieces: SAR 1,200", "Paper bags, 250 pieces: SAR 450", "Subtotal: SAR 1,650", "VAT 15%: SAR 247.50", "Total due: SAR 1,897.50", "Questions: 0500000000 or accounts@example.com"] } },
-  { name: { ar: "عقد", en: "Contract" }, lines: {
-    ar: ["عقد تقديم خدمات تصوير", "رقم العقد: C-2026-41", "الطرف الأول: استوديو ضوء", "الطرف الثاني: مقهى مزاج", "يبدأ العقد في 1 ديسمبر 2026 وينتهي في 30 نوفمبر 2027.", "مدة الإشعار: 30 يوماً قبل الإنهاء", "قيمة الجلسة الواحدة 850 ريال، وتُدفع خلال 10 أيام من التسليم.", "الدفعة المقدمة: 2,000 ريال", "عدد الجلسات: 12 جلسة في السنة", "إجمالي قيمة العقد: 10,200 ريال", "للتواصل: hello@example.com"],
-    en: ["Photography services contract", "Contract number: C-2026-41", "First party: Daw Studio", "Second party: Mazaj Cafe", "The contract starts on 1 December 2026 and ends on 30 November 2027.", "Notice period: 30 days before ending", "Each session costs SAR 850, paid within 10 days of delivery.", "Advance payment: SAR 2,000", "Number of sessions: 12 a year", "Total contract value: SAR 10,200", "Contact: hello@example.com"] } },
-];
+type Sample = { name: L; lines: Record<"ar" | "en", string[]> };
+/** A NOVIX invoice and contract for a made-up customer, at today's prices. */
+function samples(goods: Good[]): Sample[] {
+  const price = (slug: string) => goods.find((x) => x.slug === slug)?.price ?? 0;
+  const n = (x: number) => x.toLocaleString("en-US");
+  const brand = price("brand-identity"), ux = price("ui-ux-design"), care = price("website-maintenance");
+  return [
+    { name: { ar: "فاتورة", en: "Invoice" }, lines: {
+      ar: ["فاتورة نوفكس", "رقم الفاتورة: NVX-260145", "تاريخ الإصدار: 12/11/2026", "تاريخ الاستحقاق: 19/11/2026", "المورد: نوفكس للحلول الرقمية", "وثيقة العمل الحر: FL-295192479", "العميل: شركة تجريبية", `تصميم الهوية البصرية: ${n(brand)} ر.س`, `تصميم واجهات المستخدم: ${n(ux)} ر.س`, `الإجمالي المستحق: ${n(brand + ux)} ر.س`, "للاستفسار: 0535119090 أو novix.ksa@gmail.com"],
+      en: ["NOVIX invoice", "Invoice number: NVX-260145", "Issue date: 12/11/2026", "Due date: 19/11/2026", "Supplier: NOVIX Digital Solutions", "Freelance document: FL-295192479", "Customer: Example Company", `Brand identity design: SAR ${n(brand)}`, `UI/UX design: SAR ${n(ux)}`, `Total due: SAR ${n(brand + ux)}`, "Questions: 0535119090 or novix.ksa@gmail.com"] } },
+    { name: { ar: "عقد", en: "Contract" }, lines: {
+      ar: ["عقد صيانة موقع، نموذج للتجربة", "رقم العقد: NVX-C-41", "الطرف الأول: نوفكس للحلول الرقمية", "الطرف الثاني: شركة تجريبية", "يبدأ العقد في 1 ديسمبر 2026 وينتهي في 30 نوفمبر 2027.", "مدة الإشعار: 30 يوماً قبل الإنهاء", `الاشتراك الشهري: ${n(care)} ريال`, "عدد الأشهر: 12 شهراً", `إجمالي قيمة العقد: ${n(care * 12)} ريال`, "للتواصل: novix.ksa@gmail.com"],
+      en: ["Website maintenance contract, a sample", "Contract number: NVX-C-41", "First party: NOVIX Digital Solutions", "Second party: Example Company", "The contract starts on 1 December 2026 and ends on 30 November 2027.", "Notice period: 30 days before ending", `Monthly plan: SAR ${n(care)}`, "Number of months: 12 months", `Total contract value: SAR ${n(care * 12)}`, "Contact: novix.ksa@gmail.com"] } },
+  ];
+}
 
 /** Upload a document and get its details in a table, each one tied to its line. */
 export default function ExtractDemo() {
   const { tr, p, locale } = useTr();
+  const SAMPLES = samples(useGoods());
   const [mine, setMine] = useState<{ name: string; lines: string[] } | null>(null);
   const [pick, setPick] = useState(0);
   const [at, setAt] = useState<number | null>(null);
@@ -57,6 +65,7 @@ export default function ExtractDemo() {
   return (
     <Page className="bg-white" overlay={toastNode}>
       <div className="mx-auto max-w-6xl p-5 pb-14 @3xl:p-9">
+        <Word className="mb-4 text-[20px]" />
         <h2 className="display text-[29px] font-semibold @3xl:text-[42px]">{tr("من مستند إلى جدول", "From document to table")}</h2>
         <div className="mt-5 grid gap-3 @3xl:grid-cols-[1.4fr_1fr] @3xl:items-center">
           <FilePick onRead={open} />
@@ -73,7 +82,7 @@ export default function ExtractDemo() {
               <ul className="mt-3 divide-y divide-black/10 border-y border-black/10" aria-live="polite">
                 {found.map((f, i) => (
                   <motion.li key={`${name}-${i}`} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 12) * 0.045 }}>
-                    <button onClick={() => setAt(f.line)} aria-pressed={at === f.line} className={cx("grid w-full grid-cols-[38%_1fr] items-baseline gap-3 px-2 py-3 text-start", at === f.line ? "bg-[#ffe27a]" : "hover:bg-black/4")}>
+                    <button onClick={() => setAt(f.line)} aria-pressed={at === f.line} className={cx("grid w-full grid-cols-[38%_1fr] items-baseline gap-3 px-2 py-3 text-start", at === f.line ? "bg-[#d6c7ff]" : "hover:bg-black/4")}>
                       <span className="break-words text-[13.5px] text-black/65">{label(f)}</span>
                       <span className={cx("num break-words font-medium", f.kind === "total" ? "text-[21px]" : "text-[15.5px]")}><bdi>{f.value}</bdi></span>
                     </button>
@@ -85,7 +94,7 @@ export default function ExtractDemo() {
           <section aria-label={tr("المستند", "Document")} className="flex min-w-0 flex-col rounded-[24px] bg-mist p-4 @3xl:p-5">
             <p className="flex items-center gap-2 text-[14px] font-medium"><FileText size={16} className="shrink-0" /> <bdi className="truncate">{name}</bdi></p>
             <ol ref={sheet} className="relative mt-3 max-h-[440px] overflow-y-auto rounded-2xl bg-white p-4 text-[14.5px] leading-relaxed shadow-sm">
-              {lines.map((l, i) => <li key={i} dir="auto" className={cx("rounded-md px-2 py-1 break-words transition-colors", at === i ? "bg-[#ffe27a]" : marked.has(i) && "bg-lav")}>{l}</li>)}
+              {lines.map((l, i) => <li key={i} dir="auto" className={cx("rounded-md px-2 py-1 break-words transition-colors", at === i ? "bg-[#d6c7ff]" : marked.has(i) && "bg-lav")}>{l}</li>)}
             </ol>
             <p className="mt-3 text-[13px] leading-relaxed text-black/65">{tr("النموذج يقرأ النص المكتوب ويستخرج منه بقواعد ثابتة. في مشروعك نستخدم ذكاء اصطناعي يفهم الصياغات المختلفة والمستندات المصوّرة.", "This model reads typed text and uses fixed rules. In your project, AI handles different wording and scanned pages too.")}</p>
           </section>

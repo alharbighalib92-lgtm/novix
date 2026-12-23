@@ -6,26 +6,10 @@ import { RotateCcw, SendHorizontal, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { Service } from "@/lib/types";
 import { cx } from "@/lib/format";
-import { useTr } from "./kit";
+import { hasWord, SERVICE_WORDS, useTr } from "./kit";
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\p{L}\p{N}\s%]/gu, " ").replace(/\s+/g, " ").trim();
-
-/** Words that point to each service, by slug. */
-const WORDS: Record<string, string[]> = {
-  "salla-store": ["سله", "salla"],
-  "zid-store": ["زد", "zid"],
-  "shopify-store": ["شوبيفاي", "شوبي", "shopify"],
-  "ecommerce-development": ["متجر", "متاجر", "store", "shop", "ecommerce"],
-  "website-development": ["موقع", "مواقع", "website", "site"],
-  "ai-automation": ["اتمته", "automation", "automate", "workflow"],
-  "ai-solutions": ["ذكاء", "شات بوت", "بوت", "مساعد", "ai", "chatbot", "assistant"],
-  "ui-ux-design": ["واجهات", "واجهه", "تطبيق", "ui", "ux", "app"],
-  "brand-identity": ["هويه", "شعار", "لوقو", "logo", "brand"],
-  "landing-pages": ["هبوط", "landing"],
-  "website-maintenance": ["صيانه", "maintenance"],
-};
-const has = (q: string, words: string[]) => words.some((w) => (w.length <= 3 ? ` ${q} `.includes(` ${w} `) || (/[\u0600-\u06FF]/.test(w) && ` ${q} `.includes(` ال${w} `)) : q.includes(w)));
 
 interface Msg { id: number; me: boolean; text: string }
 type Tr = ReturnType<typeof useTr>;
@@ -33,17 +17,17 @@ type Tr = ReturnType<typeof useTr>;
 /** Answers from prepared knowledge and the live catalogue, so prices are always today's. */
 function answer(raw: string, last: Service | undefined, services: Service[], { tr, p, m }: Tr): { text: string; about?: Service } {
   const q = norm(raw);
-  const slug = Object.keys(WORDS).find((k) => has(q, WORDS[k]) && services.some((s) => s.slug === k));
+  const slug = Object.keys(SERVICE_WORDS).find((k) => hasWord(q, SERVICE_WORDS[k]) && services.some((s) => s.slug === k));
   const svc = services.find((s) => s.slug === slug);
   const topic = svc ?? last;
-  const price = has(q, ["سعر", "اسعار", "بكم", "كم يكلف", "تكلف", "تكلفه", "باقه", "باقات", "price", "cost", "how much", "package"]);
-  const time = has(q, ["مده", "متي", "كم يوم", "يستغرق", "تاخذ", "ياخذ", "يجهز", "تسليم", "how long", "take", "deliver", "days", "when"]);
+  const price = hasWord(q, ["سعر", "اسعار", "بكم", "كم يكلف", "تكلف", "تكلفه", "باقه", "باقات", "price", "cost", "how much", "package"]);
+  const time = hasWord(q, ["مده", "متي", "كم يوم", "يستغرق", "تاخذ", "ياخذ", "يجهز", "تسليم", "how long", "take", "deliver", "days", "when"]);
   const monthly = topic?.slug === "website-maintenance";
 
-  if (has(q, ["الدفع", "ادفع", "تحويل", "مدي", "pay", "transfer"]) && !price) return { text: tr("تختار طريقة الدفع في آخر خطوة من الطلب: من محفظة NOVIX أو بالتحويل البنكي، والبطاقة وApple Pay متى ما كانت مفعّلة.", "You choose how to pay in the last step of your order: your NOVIX wallet or a bank transfer, and card or Apple Pay whenever they're switched on.") };
-  if (has(q, ["استرجاع", "استرجع", "استرداد", "ارجاع", "فلوسي", "الغاء", "الغي", "refund", "cancel"])) return { text: tr("كل التفاصيل في صفحة سياسة الاسترجاع آخر الموقع. وإذا عندك طلب قائم، راسل الفريق من محادثة طلبك.", "It's all on our refund policy page, linked at the bottom of the site. For a live order, message the team in your order chat.") };
-  if (has(q, ["تتبع", "اتابع", "متابعه", "طلبي", "طلباتي", "حاله الطلب", "track", "my order"])) return { text: tr("ادخل حسابك ثم «طلباتي»، تشوف مرحلة مشروعك ونسبة الإنجاز والمحادثة مع الفريق.", "Open your account, then My orders. You'll see your project's stage, its progress and the chat with the team.") };
-  if (has(q, ["تواصل", "اكلم", "رقم", "واتساب", "موظف", "انسان", "contact", "whatsapp", "phone", "human", "person"])) return { text: tr("أكيد. كلّم الفريق على \u2066053\u00a0511\u00a09090\u2069 أو اكتب من صفحة «تواصل معنا».", "Of course. Reach the team on \u2066053\u00a0511\u00a09090\u2069 or through the Contact page.") };
+  if (hasWord(q, ["الدفع", "ادفع", "تحويل", "مدي", "pay", "transfer"]) && !price) return { text: tr("تختار طريقة الدفع في آخر خطوة من الطلب: من محفظة NOVIX أو بالتحويل البنكي، والبطاقة وApple Pay متى ما كانت مفعّلة.", "You choose how to pay in the last step of your order: your NOVIX wallet or a bank transfer, and card or Apple Pay whenever they're switched on.") };
+  if (hasWord(q, ["استرجاع", "استرجع", "استرداد", "ارجاع", "فلوسي", "الغاء", "الغي", "refund", "cancel"])) return { text: tr("كل التفاصيل في صفحة سياسة الاسترجاع آخر الموقع. وإذا عندك طلب قائم، راسل الفريق من محادثة طلبك.", "It's all on our refund policy page, linked at the bottom of the site. For a live order, message the team in your order chat.") };
+  if (hasWord(q, ["تتبع", "اتابع", "متابعه", "طلبي", "طلباتي", "حاله الطلب", "track", "my order"])) return { text: tr("ادخل حسابك ثم «طلباتي»، تشوف مرحلة مشروعك ونسبة الإنجاز والمحادثة مع الفريق.", "Open your account, then My orders. You'll see your project's stage, its progress and the chat with the team.") };
+  if (hasWord(q, ["تواصل", "اكلم", "رقم", "واتساب", "موظف", "انسان", "contact", "whatsapp", "phone", "human", "person"])) return { text: tr("أكيد. كلّم الفريق على \u2066053\u00a0511\u00a09090\u2069 أو اكتب من صفحة «تواصل معنا».", "Of course. Reach the team on \u2066053\u00a0511\u00a09090\u2069 or through the Contact page.") };
   if (topic?.packages.length && (price || time)) {
     const rows = topic.packages.map((k) => `${p(k.name)}: ${price ? m(k.price) + (monthly ? tr(" شهرياً", " a month") : "") : ""}${price && time ? "، " : ""}${time && !monthly ? tr(`${k.deliveryDays} ${k.deliveryDays > 2 && k.deliveryDays < 11 ? "أيام" : "يوم"}`, `${k.deliveryDays} days`) : ""}`);
     if (time && !price && monthly) return { text: tr("الصيانة اشتراك شهري، وتبدأ بعد تأكيد الطلب.", "Maintenance is a monthly plan that starts once your order is confirmed."), about: topic };
@@ -52,9 +36,9 @@ function answer(raw: string, last: Service | undefined, services: Service[], { t
   if (svc) return { text: `${p(svc.description)}\n\n${tr("تبي تعرف الأسعار أو مدة التسليم؟", "Would you like the prices or the delivery time?")}`, about: svc };
   if (price) return { text: tr("أي خدمة تقصد؟ مثلاً: موقع، متجر، هوية، أو صفحة هبوط.", "Which service do you mean? For example a website, a store, a brand or a landing page.") };
   if (time) return { text: tr("المدة تختلف حسب الخدمة. اكتب اسم الخدمة وأعطيك مدة كل باقة.", "It depends on the service. Name one and I'll list the time for each package.") };
-  if (has(q, ["خدمات", "وش عندكم", "وش تسوون", "تقدمون", "services", "what do you"])) return { text: `${tr("هذي خدماتنا:", "Here's what we do:")}\n${services.map((s) => p(s.name)).join("\n")}` };
-  if (has(q, ["شكرا", "مشكور", "يعطيك", "thanks", "thank"])) return { text: tr("العفو، بالخدمة دائماً.", "You're welcome, any time.") };
-  if (has(q, ["سلام", "مرحبا", "هلا", "اهلا", "hello", "hi", "hey"])) return { text: tr("هلا وغلا! اسألني عن أي خدمة: السعر، المدة، أو وش تشمل.", "Hello! Ask me about any service: its price, how long it takes or what it covers.") };
+  if (hasWord(q, ["خدمات", "وش عندكم", "وش تسوون", "تقدمون", "services", "what do you"])) return { text: `${tr("هذي خدماتنا:", "Here's what we do:")}\n${services.map((s) => p(s.name)).join("\n")}` };
+  if (hasWord(q, ["شكرا", "مشكور", "يعطيك", "thanks", "thank"])) return { text: tr("العفو، بالخدمة دائماً.", "You're welcome, any time.") };
+  if (hasWord(q, ["سلام", "مرحبا", "هلا", "اهلا", "hello", "hi", "hey"])) return { text: tr("هلا وغلا! اسألني عن أي خدمة: السعر، المدة، أو وش تشمل.", "Hello! Ask me about any service: its price, how long it takes or what it covers.") };
   return { text: tr("ما عندي جواب جاهز لهذا السؤال. جرّب تسألني عن الخدمات أو الأسعار أو مدة التسليم، أو كلّم الفريق على \u2066053\u00a0511\u00a09090\u2069.", "I don't have a prepared answer for that. Try asking about services, prices or delivery, or call the team on \u2066053\u00a0511\u00a09090\u2069.") };
 }
 
