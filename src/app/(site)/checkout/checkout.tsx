@@ -25,7 +25,13 @@ import type { Coupon, Order, PaymentMethod } from "@/lib/types";
 const STEPS = ["package", "brief", "extras", "payment"] as const;
 const ease = [0.16, 1, 0.3, 1] as const;
 
+/** Waits for the catalogue, so the service and package in the link can be picked. */
 export function Checkout() {
+  const loaded = useStore((s) => s.loaded);
+  return loaded ? <CheckoutSteps /> : <div className="wrap py-32 text-graphite">…</div>;
+}
+
+function CheckoutSteps() {
   const { t, p, m, locale } = useT();
   const hydrated = useHydrated();
   const q = useSearchParams();
@@ -72,8 +78,8 @@ export function Checkout() {
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
-  const fallback: PaymentMethod = online ? "card" : "transfer";
-  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : fallback);
+  // Bank transfer comes first until Tap has activated the account. Then: online ? "card" : "transfer".
+  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : "transfer");
   const ready = sel === "wallet" ? canWallet : sel === "transfer" ? true : online;
   const method: PaymentMethod = sel;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
