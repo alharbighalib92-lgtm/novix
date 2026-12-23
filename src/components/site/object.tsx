@@ -21,7 +21,7 @@ const FRAMES = COLS * ROWS;
 export type ObjectName = "clear" | "craft" | "aim" | "twin" | "lock" | "parcel" | "lost";
 export type ProductName =
   | "website-development" | "ecommerce-development" | "ai-assistant" | "ai-automation" | "ui-ux-design" | "brand-identity"
-  | "landing-pages" | "website-maintenance";
+  | "landing-pages" | "website-maintenance" | "website-fixing";
 
 const BY_ICON: Record<IconName, ProductName> = {
   globe: "website-development",
@@ -32,6 +32,7 @@ const BY_ICON: Record<IconName, ProductName> = {
   pen: "brand-identity",
   rocket: "landing-pages",
   wrench: "website-maintenance",
+  puzzle: "website-fixing",
 };
 
 const SHOTS = Object.fromEntries(Object.values(BY_ICON).map((n) => [n, true]));

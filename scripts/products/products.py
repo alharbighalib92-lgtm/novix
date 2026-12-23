@@ -1,4 +1,4 @@
-"""The eleven NOVIX product shots. Each function dresses the set and returns anim(u), u 0..1."""
+"""The twelve NOVIX product shots. Each function dresses the set and returns anim(u), u 0..1."""
 from studio import *
 
 
@@ -437,6 +437,71 @@ def screw(q):
     return anim
 
 
+def puzzle(q):
+    """Our own site as a jigsaw, and the missing piece going back in."""
+    studio(*q, sweep="#1a1328", sun=3.3, fill=0.55, az=-46, el=40)
+    W, H, NX, NY, T = 4.0, 2.5, 6, 4, 0.11
+    pw, ph = W / NX, H / NY
+    rng = random.Random(4)
+    side = {}
+    def edge(a, b, way):
+        """A side of a piece from a to b, with its tab to the left (way 1), to the right (-1) or none (0)."""
+        a, b = Vector(a), Vector(b)
+        if not way: return [a]
+        d, n = b - a, Vector((-(b - a).y, (b - a).x)) * way
+        L = min(pw, ph) / d.length
+        out = [a]
+        neck, r, c0 = 0.085 * L, 0.125 * L, 0.155 * L
+        out += [a + d * (0.5 - neck - 0.04 * L), a + d * (0.5 - neck) + n * 0.02 * L]
+        a0 = math.asin(neck / r)
+        for i in range(25):
+            t = -pi / 2 - a0 - (2 * pi - 2 * a0) * i / 24
+            out.append(a + d * (0.5 + r * cos(t)) + n * (c0 + r * sin(t)))
+        return out + [a + d * (0.5 + neck) + n * 0.02 * L, a + d * (0.5 + neck + 0.04 * L)]
+    face_m, card = mat("site", img="site-desktop.png", rough=0.42, grain=0.03, scale=150), mat("board", "#6b2cf5", 0.7, grain=0.1, scale=80)
+    root = group((0, 0, 0), (0, 0, 7))
+    lost = None
+    for j in range(NY):
+        for i in range(NX):
+            x0, y0 = -W / 2 + i * pw, -H / 2 + j * ph
+            P4 = [(x0, y0), (x0 + pw, y0), (x0 + pw, y0 + ph), (x0, y0 + ph)]
+            pts = []
+            for k, (key, edge_of) in enumerate(((("h", i, j), j == 0), (("v", i + 1, j), i == NX - 1), (("h", i, j + 1), j == NY - 1), (("v", i, j), i == 0))):
+                a, b = P4[k], P4[(k + 1) % 4]
+                if edge_of: pts += edge(a, b, 0); continue
+                w = side.setdefault(key, rng.choice((1, -1)))
+                pts += edge(a, b, w) if k in (0, 1) else [Vector(a)] + edge(b, a, w)[:0:-1]
+            cx, cy = x0 + pw / 2, y0 + ph / 2
+            bm = bmesh.new()
+            f = bm.faces.new([bm.verts.new((p.x - cx, p.y - cy, 0)) for p in pts])
+            if f.normal.z < 0: f.normal_flip()
+            top = bmesh.ops.extrude_face_region(bm, geom=[f])["geom"]
+            bmesh.ops.translate(bm, vec=(0, 0, T), verts=[v for v in top if isinstance(v, bmesh.types.BMVert)])
+            bm.normal_update()
+            rim = [e for e in bm.edges if all(v.co.z > T / 2 for v in e.verts)]
+            bmesh.ops.bevel(bm, geom=rim, offset=0.009, segments=2, profile=0.6, affect="EDGES", clamp_overlap=True)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            uv = bm.loops.layers.uv.new()
+            for fc in bm.faces:
+                fc.material_index = 0 if fc.normal.z > 0.3 else 1
+                fc.smooth = True
+                for lp in fc.loops:
+                    lp[uv].uv = ((lp.vert.co.x + cx + W / 2) / W, (lp.vert.co.y + cy + H / 2) / H)
+            me = bpy.data.meshes.new("piece"); bm.to_mesh(me); bm.free()
+            me.set_sharp_from_angle(angle=rad(30))
+            me.materials.append(face_m); me.materials.append(card)
+            o = add("piece", me, None, (cx, cy, 0), (0, 0, 0), root)
+            if (i, j) == (4, 2): lost = o
+    home = lost.location.copy()
+    c = Camera((0.34, 0.06, 0.14), 11.8, -3, 46, 85, 8, (0.8, 0.3, 0.3))
+    def anim(u):
+        k = 1 - ease(u, 0.12, 0.9)
+        lost.location = home + Vector((0.34 * k, -0.30 * k, 0.95 * k))
+        lost.rotation_euler = (rad(16 * k), rad(-20 * k), rad(-24 * k))
+        c.turn(-7 + 14 * u)
+    return anim
+
+
 def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, **k):
     """The product, and its page in the store."""
     def shot(q):
@@ -460,7 +525,7 @@ def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
 
 PRODUCTS = {
     "website-development": web, "ecommerce-development": shop, "ai-assistant": night, "ai-automation": dominoes,
-    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw,
+    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw, "website-fixing": puzzle,
     "salla": pair(oud, "salla.png", "#d9d2c6", scale=1.15), "zid": pair(coffee, "zid.png", "#c7b6f5", x=-0.66), "shopify": pair(candle, "shopify.png", "#dfe0d8", x=-0.64, scale=1.12, tilt=19),
 }
 PARTS = {"p_oud": alone(oud), "p_coffee": alone(coffee, "#e6e0f0", 0.8, 5.6), "p_candle": alone(candle, "#e9e6df", 0.5, 4.2)}

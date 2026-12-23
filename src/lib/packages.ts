@@ -7,6 +7,13 @@ const copy = (name: string, about: L, rows: [en: string, ar: string][]): Copy =>
   features: { en: rows.map((r) => r[0]), ar: rows.map((r) => r[1]) },
 });
 
+/** The owner's price list for the two services whose wording was already in place. */
+const tier = (name: string, price: number): Pick<Package, "name" | "price"> => ({ name: { en: `NOVIX ${name}`, ar: `NOVIX ${name}` }, price });
+export const PRICE_LIST: Record<"svc-web" | "svc-shop", Record<string, Pick<Package, "name" | "price">>> = {
+  "svc-web": { "web-s": tier("STARTER", 99), "web-g": tier("GROWTH", 199), "web-x": tier("ULTIMATE", 299) },
+  "svc-shop": { "shop-s": tier("STARTER", 149), "shop-g": tier("GROWTH", 249), "shop-x": tier("ULTIMATE", 399) },
+};
+
 /** What the website packages say. Prices, delivery days and revisions are the owner's, set in the dashboard. */
 export const WEB_PACKAGES: Record<"web-s" | "web-g" | "web-x", Copy> = {
   "web-s": copy(

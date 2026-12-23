@@ -20,6 +20,7 @@ import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
 import { BRAND_SERVICES } from "@/lib/brand";
+import { FIX_SERVICES } from "@/lib/fixing";
 import { LANDING_SERVICES } from "@/lib/landing";
 import { UX_SERVICES } from "@/lib/uiux";
 import type { DictKey } from "@/lib/i18n";
@@ -91,6 +92,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
       {svc.slug === "ui-ux-design" && <DesignServices slug={svc.slug} title="ux.services" rows={UX_SERVICES} />}
       {svc.slug === "brand-identity" && <DesignServices slug={svc.slug} title="brand.services" rows={BRAND_SERVICES} />}
       {svc.slug === "landing-pages" && <DesignServices slug={svc.slug} title="brand.services" rows={LANDING_SERVICES} />}
+      {svc.slug === "website-fixing" && <DesignServices slug={svc.slug} title="brand.services" rows={FIX_SERVICES} />}
 
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
@@ -106,6 +108,7 @@ export function ServiceDetail({ slug }: { slug: string }) {
       {svc.slug === "ai-solutions" && <AiCost service={svc} />}
       {svc.slug === "ui-ux-design" && <DesignWhy why="ux.whyD" notes={["ux.noteD"]} />}
       {svc.slug === "landing-pages" && <DesignWhy why="landing.whyD" notes={["landing.n1", "landing.n2", "landing.n3"]} />}
+      {svc.slug === "website-fixing" && <DesignWhy why="fix.whyD" notes={["fix.n1", "fix.n2", "fix.n3", "fix.n4"]} />}
       {svc.slug === "brand-identity" && (
         <>
           <BrandMotionBand slug={svc.slug} />

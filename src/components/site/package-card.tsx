@@ -6,7 +6,7 @@ import { ProductBadge } from "./product-badge";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
-import { cx } from "@/lib/format";
+import { cx, dayWord } from "@/lib/format";
 
 export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; pkg: Package; as?: "h2" | "h3" }) {
   const { t, p, m, locale } = useT();
@@ -36,13 +36,15 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         <div>
           <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.delivery")}</dt>
           <dd className="num mt-1 font-medium">
-            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${t("services.days")}`}
+            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${dayWord(pkg.deliveryDays, locale)}`}
           </dd>
         </div>
-        <div>
-          <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.revisions")}</dt>
-          <dd className="num mt-1 font-medium">{pkg.revisions || "—"}</dd>
-        </div>
+        {(monthly || pkg.revisions > 0) && (
+          <div>
+            <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.revisions")}</dt>
+            <dd className="num mt-1 font-medium">{pkg.revisions || "—"}</dd>
+          </div>
+        )}
       </dl>
       {pkg.about && p(pkg.about) && <p className={cx("mt-6 text-[15px] leading-relaxed", hi ? "text-paper/85" : "text-ink/80")}>{p(pkg.about)}</p>}
       <ul className="mt-6 flex flex-1 flex-col gap-3">

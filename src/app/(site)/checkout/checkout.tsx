@@ -19,7 +19,7 @@ import { PlatformLogo } from "@/components/site/platform-logo";
 import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
-import { cx } from "@/lib/format";
+import { cx, dayWord } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
 
@@ -275,7 +275,7 @@ function CheckoutSteps() {
                           </span>
                           <span className="display num mt-4 text-[24px] font-medium">{m(k.price)}</span>
                           <span className="mt-1 text-[13px] text-graphite">
-                            {monthly ? t("services.monthly") : `${k.deliveryDays} ${t("services.days")}`}
+                            {monthly ? t("services.monthly") : `${k.deliveryDays} ${dayWord(k.deliveryDays, locale)}`}
                           </span>
                           <ul className="mt-4 flex flex-col gap-1.5 text-[13.5px] text-ink/75">
                             {k.features[locale].slice(0, 4).map((f) => (
@@ -417,7 +417,7 @@ function CheckoutSteps() {
                           ...chosenAddons.map((a) => ({ label: p(a.name), value: `+${m(a.price)}`, tone: "muted" as const })),
                           ...(totals.discount > 0 ? [{ label: `${t("co.discount")} (${validCoupon?.code})`, value: `−${m(totals.discount)}`, tone: "accent" as const }] : []),
                           { label: t("co.vat"), value: m(totals.vat), tone: "muted" as const },
-                          ...(!monthly ? [{ label: t("co.delivery"), value: `${Math.max(days, 1)} ${t("services.days")}`, tone: "muted" as const }] : []),
+                          ...(!monthly ? [{ label: t("co.delivery"), value: `${Math.max(days, 1)} ${dayWord(Math.max(days, 1), locale)}`, tone: "muted" as const }] : []),
                         ]}
                       />
 
@@ -475,7 +475,7 @@ function CheckoutSteps() {
             </div>
             {!monthly && pkg && (
               <p className="mt-2 text-[13px] text-paper/50">
-                {t("co.delivery")}: <span className="num">{Math.max(days, 1)}</span> {t("services.days")}
+                {t("co.delivery")}: <span className="num">{Math.max(days, 1)}</span> {dayWord(Math.max(days, 1), locale)}
               </p>
             )}
 

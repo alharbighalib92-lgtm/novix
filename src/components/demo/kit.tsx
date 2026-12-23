@@ -59,6 +59,7 @@ export function GoodArt({ good, sizes = "400px", className }: { good: Good; size
 
 /** Words that point to each service, by slug, already folded the way the bots fold a question. */
 export const SERVICE_WORDS: Record<string, string[]> = {
+  "website-fixing": ["اصلاح", "تصليح", "اصلح", "تصلح", "خربان", "عطلان", "fix", "fixing", "repair"],
   "website-maintenance": ["صيانه", "maintenance"],
   "salla-store": ["سله", "salla"],
   "zid-store": ["زد", "zid"],

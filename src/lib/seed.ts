@@ -1,6 +1,7 @@
 import { AI_COPY } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
+import { FIX_SERVICE } from "./fixing";
 import { LANDING_COPY, LANDING_PACKAGES } from "./landing";
 import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
@@ -123,9 +124,9 @@ export const seedServices: Service[] = [
       ar: ["متجاوب مع جميع الشاشات", "هيكل جاهز لمحركات البحث", "محتوى قابل للتعديل (CMS)", "ربط أدوات التحليل"],
     },
     packages: [
-      { ...pkg("web-s", WEB_PACKAGES["web-s"].name.en, WEB_PACKAGES["web-s"].name.ar, 3900, 10, 2, [], []), ...WEB_PACKAGES["web-s"] },
-      { ...pkg("web-g", WEB_PACKAGES["web-g"].name.en, WEB_PACKAGES["web-g"].name.ar, 7900, 18, 3, [], [], true), ...WEB_PACKAGES["web-g"] },
-      { ...pkg("web-x", WEB_PACKAGES["web-x"].name.en, WEB_PACKAGES["web-x"].name.ar, 14900, 30, 5, [], []), ...WEB_PACKAGES["web-x"] },
+      { ...pkg("web-s", WEB_PACKAGES["web-s"].name.en, WEB_PACKAGES["web-s"].name.ar, 99, 10, 2, [], []), ...WEB_PACKAGES["web-s"] },
+      { ...pkg("web-g", WEB_PACKAGES["web-g"].name.en, WEB_PACKAGES["web-g"].name.ar, 199, 18, 3, [], [], true), ...WEB_PACKAGES["web-g"] },
+      { ...pkg("web-x", WEB_PACKAGES["web-x"].name.en, WEB_PACKAGES["web-x"].name.ar, 299, 30, 5, [], []), ...WEB_PACKAGES["web-x"] },
     ],
   },
   {
@@ -149,13 +150,13 @@ export const seedServices: Service[] = [
       ar: ["بوابات دفع محلية", "ربط شركات الشحن", "إدارة المخزون والطلبات", "نظام خصومات"],
     },
     packages: [
-      pkg("shop-s", "Starter", "الأساسية", 6900, 14, 2,
+      pkg("shop-s", "NOVIX STARTER", "NOVIX STARTER", 149, 14, 2,
         ["Up to 50 products", "Payment gateway", "Order management", "Responsive store"],
         ["حتى 50 منتجاً", "بوابة دفع", "إدارة الطلبات", "متجر متجاوب"]),
-      pkg("shop-g", "Growth", "النمو", 12900, 25, 3,
+      pkg("shop-g", "NOVIX GROWTH", "NOVIX GROWTH", 249, 25, 3,
         ["Up to 500 products", "Shipping integration", "Coupons & offers", "Customer accounts", "Arabic & English"],
         ["حتى 500 منتج", "ربط الشحن", "كوبونات وعروض", "حسابات العملاء", "عربي وإنجليزي"], true),
-      pkg("shop-x", "Scale", "التوسع", 24900, 40, 5,
+      pkg("shop-x", "NOVIX ULTIMATE", "NOVIX ULTIMATE", 399, 40, 5,
         ["Unlimited products", "ERP / POS integration", "Multi-currency", "Custom checkout", "6 months support", ...STORE_WALLET.en],
         ["منتجات غير محدودة", "ربط أنظمة ERP / POS", "تعدد العملات", "صفحة دفع مخصصة", "دعم لمدة 6 أشهر", ...STORE_WALLET.ar]),
     ],
@@ -255,12 +256,13 @@ export const seedServices: Service[] = [
       { id: "lp-x", deliveryDays: 14, ...LANDING_PACKAGES["lp-x"] },
     ],
   },
+  FIX_SERVICE,
   {
     id: "svc-care",
     slug: "website-maintenance",
     category: "build",
     icon: "wrench",
-    sort: 8,
+    sort: 9,
     active: true,
     name: { en: "Website Maintenance", ar: "صيانة المواقع" },
     tagline: {

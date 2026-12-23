@@ -1,9 +1,10 @@
 import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY } from "@/lib/ai";
-import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
+import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
+import { FIX_SERVICE } from "@/lib/fixing";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
@@ -73,6 +74,8 @@ export function ensureSchema(): Promise<void> {
     await uxCopy(c, !!first.rowCount);
     await brandCopy(c, !!first.rowCount);
     await landingCopy(c, !!first.rowCount);
+    await addFixing(c, !!first.rowCount);
+    await priceList(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -146,6 +149,24 @@ async function landingCopy(c: PoolClient, fresh: boolean) {
   if (!landing) return;
   const packages = landing.packages.map((k) => ({ ...k, ...LANDING_PACKAGES[k.id] }));
   await putDoc(c, "service", landing.id, null, { ...landing, ...LANDING_COPY, packages });
+}
+
+/** Adds Website Fixing & Development, once, just before Website Maintenance in the owner's own order. */
+async function addFixing(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('add:fixing-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh || (await getDoc(c, "service", FIX_SERVICE.id))) return;
+  const care = await getDoc<Service>(c, "service", "svc-care");
+  await putDoc(c, "service", FIX_SERVICE.id, null, { ...FIX_SERVICE, sort: care ? care.sort - 0.5 : FIX_SERVICE.sort });
+}
+
+/** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */
+async function priceList(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('price:list-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  for (const [id, tiers] of Object.entries(PRICE_LIST)) {
+    const s = await getDoc<Service>(c, "service", id, true);
+    if (s) await putDoc(c, "service", id, null, { ...s, packages: s.packages.map((k) => ({ ...k, ...tiers[k.id] })) });
+  }
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {

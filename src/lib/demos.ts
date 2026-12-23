@@ -31,6 +31,7 @@ export const DEMOS: Demo[] = [
   { id: "brand-motion", name: { ar: "موشن 3D للهوية", en: "3D identity motion" }, text: { ar: "اكتب اسم مشروعك وشوف هويتك تتحرك بمقطع ثلاثي الأبعاد.", en: "Type your name and watch your identity move in a 3D clip." } },
   { id: "landing-a", name: { ar: "صفحة إطلاق من نوفكس", en: "NOVIX launch page" }, text: { ar: "عدّاد ونموذج حجز وتتبع يسجّل كل ضغطة.", en: "A countdown, a form and tracking that records each press." } },
   { id: "landing-b", name: { ar: "صفحة نوفكس بنموذج مباشر", en: "NOVIX page that opens with the form" }, text: { ar: "نفس الخدمة بترتيب ثانٍ، عشان تختبر أيهم يبيع أكثر.", en: "The same service in another order, to test which one sells more." } },
+  { id: "fix", name: { ar: "أصلح موقع نوفكس بنفسك", en: "Fix the NOVIX site yourself" }, text: { ar: "صفحة فيها أعطال حقيقية: افحصها، أصلحها، بعدها طوّرها.", en: "A page with real faults: check it, repair it, then add to it." } },
   { id: "care", name: { ar: "لوحة العناية بموقع نوفكس", en: "NOVIX site care dashboard" }, text: { ar: "افحص، حدّث، سرّع، وعطّل الموقع ثم استعده.", en: "Scan it, update it, speed it up, then break it and restore it." } },
 ];
 
@@ -45,6 +46,7 @@ const BY_SERVICE: Record<string, string[]> = {
   "ui-ux-design": ["app", "wallet", "store", "company", "chatbot", "system"],
   "brand-identity": ["brand-coffee", "brand-scent", "brand-tech", "brand-motion"],
   "landing-pages": ["landing-a", "landing-b"],
+  "website-fixing": ["fix"],
   "website-maintenance": ["care"],
 };
 
