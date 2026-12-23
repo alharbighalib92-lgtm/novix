@@ -12,6 +12,13 @@ export interface Short {
 /** NOVIX's own vertical videos, served from /public/shorts/{id}.mp4 with a {id}.jpg poster. */
 export const SHORTS: Short[] = [
   {
+    id: "store-ad",
+    title: { ar: "متجرك جاهز مع NOVIX", en: "Your store, ready with NOVIX" },
+    caption: { ar: "ليش تتعب نفسك؟ اختر الباقة اللي تناسبك، وأرسل متطلباتك، والباقي على نوفكس.", en: "Why do it all yourself? Pick your package, send what you need, and leave the rest to NOVIX." },
+    tags: ["متجر_إلكتروني", "تجارة_إلكترونية", "نوفكس"],
+    href: "/services/ecommerce-development",
+  },
+  {
     id: "launch",
     title: { ar: "الإطلاق الرسمي", en: "The official launch" },
     caption: { ar: "انتظرتم البداية… NOVIX أصبحت هنا، وموقعنا جاهز لاستقبال طلباتكم.", en: "The wait is over. NOVIX is here and ready to take your orders." },
