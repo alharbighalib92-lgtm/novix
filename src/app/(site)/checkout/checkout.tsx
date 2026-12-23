@@ -16,7 +16,7 @@ import { ArrowIcon } from "@/components/site/arrow";
 import { Workstation } from "@/components/three";
 import { PlatformLogo } from "@/components/site/platform-logo";
 import { ProductShot, productFor } from "@/components/site/object";
-import { PayCards, Receipt, SlideToPay } from "@/components/site/pay-stage";
+import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
@@ -68,7 +68,7 @@ function CheckoutSteps() {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [picked, setMethod] = useState<PaymentMethod | null>(null);
+  const [picked, setMethod] = useState<PayKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
@@ -79,9 +79,10 @@ function CheckoutSteps() {
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
   // Bank transfer comes first until Tap has activated the account. Then: online ? "card" : "transfer".
-  const sel: PaymentMethod = picked ?? (canWallet ? "wallet" : "transfer");
-  const ready = sel === "wallet" ? canWallet : sel === "transfer" ? true : online;
-  const method: PaymentMethod = sel;
+  const sel: PayKey = picked ?? (canWallet ? "wallet" : "transfer");
+  // Tabby and Tamara are shown as coming soon until their API keys arrive.
+  const method: PaymentMethod | null = sel === "tabby" || sel === "tamara" ? null : sel;
+  const ready = method === null ? false : method === "wallet" ? canWallet : method === "transfer" ? true : online;
   const days = (pkg?.deliveryDays ?? 0) + chosenAddons.reduce((n, a) => n + a.days, 0) - (chosen.includes("add-rush") ? Math.round((pkg?.deliveryDays ?? 0) * 0.3) : 0);
   const monthly = svc?.slug === "website-maintenance";
 
@@ -114,7 +115,7 @@ function CheckoutSteps() {
   };
 
   const pay = async (): Promise<boolean> => {
-    if (!ready) return false;
+    if (!ready || !method) return false;
     setBusy(true);
     setPayErr(false);
     try {
@@ -393,6 +394,13 @@ function CheckoutSteps() {
                           },
                           { key: "card", title: t("co.card"), ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
                           { key: "applepay", title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
+                          ...(["tabby", "tamara"] as const).map((k) => ({
+                            key: k,
+                            title: t(`co.${k}`),
+                            ready: false,
+                            badge: t("co.soon"),
+                            note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{t("co.laterSoon").replace("{x}", t(`co.${k}`))}</p>,
+                          })),
                           { key: "transfer", title: t("co.transfer"), ready: true, note: <BankDetails amount={totals.total} note={t("co.bank")} /> },
                         ]}
                       />

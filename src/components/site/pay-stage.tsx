@@ -6,7 +6,7 @@ import { Check, ChevronLeft, ChevronRight, Landmark } from "lucide-react";
 import { Logo, Mark } from "./logo";
 import { cx } from "@/lib/format";
 
-export type PayKey = "wallet" | "card" | "applepay" | "transfer";
+export type PayKey = "wallet" | "card" | "applepay" | "tabby" | "tamara" | "transfer";
 
 export interface PayOption {
   key: PayKey;
@@ -81,6 +81,18 @@ function Face({ k, balance }: { k: PayKey; balance: string }) {
       <span className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[20px] bg-[#111114] text-white" style={{ background: "radial-gradient(120% 90% at 20% 0%,#3a3a44,#111114 60%)" }}>
         <span className="flex items-center gap-1.5 text-[34px] font-semibold" dir="ltr"><AppleMark className="h-9 w-8" /> Pay</span>
         <span className="mt-2 text-[11px] tracking-[.2em] text-white/50">FACE ID · TOUCH ID</span>
+      </span>
+    );
+  if (k === "tabby" || k === "tamara")
+    return (
+      <span
+        className="relative flex h-full flex-col justify-between overflow-hidden rounded-[20px] p-5 text-black"
+        style={{ background: k === "tabby" ? "linear-gradient(140deg,#7dffd8 0%,#3bffc1 55%,#1fe0a6 100%)" : "linear-gradient(140deg,#ffd9b8 0%,#f6b4d2 48%,#b9a0f4 100%)" }}
+      >
+        <span className="flex gap-1.5" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => <span key={i} className={cx("h-2 w-9 rounded-full", i ? "bg-black/20" : "bg-black")} />)}
+        </span>
+        <span className="block text-[38px] font-bold leading-none tracking-tight" dir="ltr">{k}</span>
       </span>
     );
   return (
