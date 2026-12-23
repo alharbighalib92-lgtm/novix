@@ -264,6 +264,8 @@ html[dir="rtl"] .ban-glow {
     radial-gradient(55% 70% at 28% 55%, var(--glow) 0%, transparent 70%),
     radial-gradient(40% 50% at 90% 100%, rgb(255 255 255 / 0.18) 0%, transparent 70%);
 }
+/* the long shadows leave the picture softly instead of stopping at its edge */
+.ban-scene { mask-image: linear-gradient(90deg, transparent, #000 4%, #000 86%, transparent); }
 .ban-grid {
   background-image: radial-gradient(currentColor 1px, transparent 1.2px);
   background-size: 22px 22px;

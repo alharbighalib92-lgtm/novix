@@ -106,7 +106,7 @@ function Scene({ id, pics, active, reduce }: { id: string; pics: Pics | undefine
       height={H}
       data-scene={id}
       aria-hidden
-      className={cx("h-auto w-full transition-opacity duration-700", has ? "opacity-100" : "opacity-0")}
+      className={cx("ban-scene h-auto w-full transition-opacity duration-700", has ? "opacity-100" : "opacity-0")}
     />
   );
 }
