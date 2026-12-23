@@ -1,6 +1,7 @@
 import { AI_COPY } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
+import { LANDING_COPY, LANDING_PACKAGES } from "./landing";
 import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
 
@@ -247,29 +248,11 @@ export const seedServices: Service[] = [
     icon: "rocket",
     sort: 7,
     active: true,
-    name: { en: "Landing Pages", ar: "صفحات الهبوط" },
-    tagline: {
-      en: "One page, one goal, built to convert.",
-      ar: "صفحة واحدة، هدف واحد، مصممة للتحويل.",
-    },
-    description: {
-      en: "Campaign and product pages with sharp copy, fast load times and tracking set up from day one, so you know exactly what your ad spend brings back.",
-      ar: "صفحات حملات ومنتجات بنصوص مقنعة وسرعة تحميل عالية، مع ربط أدوات التتبع من اليوم الأول لتعرف بدقة عائد إعلاناتك.",
-    },
-    highlights: {
-      en: ["Conversion-focused copy", "Pixel & analytics setup", "A/B test ready", "Lead capture forms"],
-      ar: ["نصوص تركّز على التحويل", "ربط البكسل والتحليلات", "جاهزة لاختبارات A/B", "نماذج جمع العملاء"],
-    },
+    ...LANDING_COPY,
     packages: [
-      pkg("lp-s", "Single", "صفحة واحدة", 1900, 5, 2,
-        ["1 landing page", "Responsive design", "Lead form", "Analytics"],
-        ["صفحة هبوط واحدة", "تصميم متجاوب", "نموذج تسجيل", "ربط التحليلات"]),
-      pkg("lp-g", "Campaign", "حملة", 3900, 8, 3,
-        ["Page + thank-you page", "Copywriting", "Ad pixels", "A/B variant"],
-        ["صفحة + صفحة شكر", "كتابة المحتوى", "بكسلات الإعلانات", "نسخة للاختبار A/B"], true),
-      pkg("lp-x", "Funnel", "قمع تسويقي", 7900, 14, 4,
-        ["Up to 4 pages", "Email automation", "CRM integration", "Monthly optimization"],
-        ["حتى 4 صفحات", "أتمتة البريد", "ربط CRM", "تحسين شهري"]),
+      { id: "lp-s", deliveryDays: 5, ...LANDING_PACKAGES["lp-s"] },
+      { id: "lp-g", deliveryDays: 8, popular: true, ...LANDING_PACKAGES["lp-g"] },
+      { id: "lp-x", deliveryDays: 14, ...LANDING_PACKAGES["lp-x"] },
     ],
   },
   {

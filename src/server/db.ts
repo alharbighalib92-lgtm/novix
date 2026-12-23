@@ -4,6 +4,7 @@ import { AI_COPY } from "@/lib/ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
+import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
 
@@ -71,6 +72,7 @@ export function ensureSchema(): Promise<void> {
     await aiPrice(c, !!first.rowCount);
     await uxCopy(c, !!first.rowCount);
     await brandCopy(c, !!first.rowCount);
+    await landingCopy(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -134,6 +136,16 @@ async function brandCopy(c: PoolClient, fresh: boolean) {
   if (!brand) return;
   const packages = brand.packages.map((k) => ({ ...k, ...BRAND_PACKAGES[k.id] }));
   await putDoc(c, "service", brand.id, null, { ...brand, ...BRAND_COPY, packages });
+}
+
+/** Gives Landing Pages its new wording and prices, once. */
+async function landingCopy(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:landing-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const landing = await getDoc<Service>(c, "service", "svc-landing", true);
+  if (!landing) return;
+  const packages = landing.packages.map((k) => ({ ...k, ...LANDING_PACKAGES[k.id] }));
+  await putDoc(c, "service", landing.id, null, { ...landing, ...LANDING_COPY, packages });
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
