@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { db, ensureSchema, getDoc } from "./db";
+import { db, ensureSchema, getDoc, putDoc } from "./db";
+import { id, now } from "./util";
 import { BOT_DEFAULT } from "@/lib/site-bot";
 import type { BotConfig, SiteChat, User } from "@/lib/types";
 
@@ -43,14 +44,32 @@ export async function newChatId() {
   return chatId(key);
 }
 
-/** At most 12 new chats an hour from one connection. Keeps a hash that changes daily, not the address. */
-export async function mayStartChat() {
+/** Counts one use from this connection in the current hour. Keeps a hash that changes daily, not the address. */
+async function underLimit(what: "chat" | "file", most: number) {
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || "local";
   const day = new Date().toISOString().slice(0, 10);
   const hour = new Date().toISOString().slice(0, 13);
-  const key = `chatip:${day}:${createHash("sha256").update(`${hour}|${ip}|${process.env.DATABASE_URL ?? ""}`).digest("hex").slice(0, 24)}`;
+  const key = `chatip:${day}:${createHash("sha256").update(`${what}|${hour}|${ip}|${process.env.DATABASE_URL ?? ""}`).digest("hex").slice(0, 24)}`;
   const r = await db().query("insert into meta(key, value) values ($1, '1') on conflict (key) do update set value = (meta.value::int + 1)::text returning value::int as n", [key]);
   if (r.rows[0].n === 1) await db().query("delete from meta where key like 'chatip:%' and key not like $1", [`chatip:${day}:%`]);
-  return r.rows[0].n <= 12;
+  return r.rows[0].n <= most;
+}
+export const mayStartChat = () => underLimit("chat", 12);
+
+/** A chat that holds only the greeting. */
+export function emptyChat(chatId: string, bot: BotConfig): SiteChat {
+  const at = now();
+  return { id: chatId, state: "bot", answers: 0, messages: [{ id: id("c-"), from: "bot", text: bot.hello.ar, l: bot.hello, at }], createdAt: at, updatedAt: at };
+}
+
+/** The visitor's chat to put a file in, started now if they have none. Null when they've sent too many. */
+export async function chatForUpload(me: User | null): Promise<SiteChat | null> {
+  if (!(await underLimit("file", 40))) return null;
+  const mine = await visitorChat(me);
+  if (mine) return mine;
+  if (!(await mayStartChat())) return null;
+  const c = emptyChat(await newChatId(), await botConfig());
+  await putDoc(db(), "chat", c.id, null, c);
+  return c;
 }

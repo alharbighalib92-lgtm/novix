@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Loader2, Mail, MessagesSquare, Phone, Send, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Loader2, Mail, MessagesSquare, Phone, Send, Star, Trash2 } from "lucide-react";
 import { AdminHead } from "@/components/admin/shell";
 import { BotEditor } from "@/components/admin/bot-editor";
-import { ChatLines } from "@/components/chat/thread";
+import { ChatLines, Stars } from "@/components/chat/thread";
+import { useStick } from "@/components/chat/use-stick";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { closeChat, deleteChat, replyChat, seenChatByTeam } from "@/server/chat-actions";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
-import { chatUnread, needsTeam } from "@/lib/site-bot";
+import { chatStarted, chatUnread, needsTeam, newRating } from "@/lib/site-bot";
 import { cx } from "@/lib/format";
 import type { L, SiteChat } from "@/lib/types";
 
@@ -19,12 +20,17 @@ const put = (c: SiteChat) => useStore.setState((s) => ({ chats: s.chats.map((x) 
 /** Saudi mobile numbers as WhatsApp wants them: 05… becomes 9665…. */
 const wa = (phone: string) => phone.replace(/\D/g, "").replace(/^00/, "").replace(/^0?5(?=\d{8}$)/, "9665");
 
+/** Chats that want the owner's eye come first. */
+const top = (c: SiteChat) => Number(needsTeam(c) || newRating(c));
+
 export default function Chats() {
   const { a, p, d } = useT();
-  const chats = useStore((s) => s.chats);
+  const all = useStore((s) => s.chats);
+  const chats = useMemo(() => all.filter(chatStarted), [all]);
+  const ratings = useMemo(() => chats.flatMap((c) => c.messages.flatMap((m) => m.stars ?? [])), [chats]);
   const [tab, setTab] = useState<"chats" | "bot">("chats");
   const [id, setId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("id"));
-  const sorted = useMemo(() => [...chats].sort((x, y) => Number(needsTeam(y)) - Number(needsTeam(x)) || y.updatedAt.localeCompare(x.updatedAt)), [chats]);
+  const sorted = useMemo(() => [...chats].sort((x, y) => top(y) - top(x) || y.updatedAt.localeCompare(x.updatedAt)), [chats]);
   const open = chats.find((c) => c.id === id);
   const name = (c: SiteChat) => c.name ?? `${a("guest")} ${c.id.slice(-4)}`;
 
@@ -48,6 +54,13 @@ export default function Chats() {
   return (
     <>
       <AdminHead title={a("chats")} sub={a("chatsLead")}>
+        {ratings.length > 0 && (
+          <p className="inline-flex items-center gap-1.5 text-[14.5px]">
+            <Star size={17} className="fill-violet text-violet" aria-hidden="true" />
+            <span className="font-semibold">{a("ratingOf").replace("{n}", (ratings.reduce((x, y) => x + y, 0) / ratings.length).toFixed(1).replace(".0", ""))}</span>
+            <span className="text-graphite">{a("ratingCount").replace("{n}", String(ratings.length))}</span>
+          </p>
+        )}
         <div className="flex gap-1 rounded-full bg-paper/80 p-1 ring-1 ring-line">
           {(["chats", "bot"] as const).map((k) => (
             <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={cx("h-10 rounded-full px-4 text-[14px] transition-colors", tab === k ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
@@ -70,6 +83,7 @@ export default function Chats() {
             {sorted.map((c) => {
               const last = c.messages.at(-1);
               const n = c.state === "human" ? chatUnread(c, "team") : 0;
+              const text = last ? (last.l ? p(last.l) : last.text) || last.files?.map((f) => `📎 ${f.name}`).join("، ") : "";
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setId(c.id)} aria-current={c.id === id || undefined} className={cx("w-full rounded-[20px] px-4 py-3 text-start transition-colors", c.id === id ? "bg-lav-2" : "hover:bg-lav")}>
@@ -77,7 +91,7 @@ export default function Chats() {
                       <span className="min-w-0 flex-1 truncate font-medium">{name(c)}</span>
                       {n > 0 && <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-violet px-1.5 text-[11.5px] font-medium text-paper">{n}<span className="sr-only"> {a("waitingYou")}</span></span>}
                     </span>
-                    <span className="mt-0.5 block truncate text-[13.5px] text-graphite">{last ? (last.l ? p(last.l) : last.text) : ""}</span>
+                    <span className="mt-0.5 block truncate text-[13.5px] text-graphite">{last?.stars ? <span className="inline-flex max-w-full items-center gap-2 align-middle"><Stars n={last.stars} size={14} /> <span className="truncate">{text}</span></span> : text}</span>
                     <span className="mt-1.5 flex items-center justify-between gap-2">
                       <State chat={c} />
                       <span className="num text-[12px] text-graphite">{d(c.updatedAt, true)}</span>
@@ -98,6 +112,7 @@ export default function Chats() {
 
 function State({ chat }: { chat: SiteChat }) {
   const { a } = useT();
+  if (newRating(chat)) return <Badge tone="violet">{a("newRating")}</Badge>;
   if (chat.state === "closed") return <Badge>{a("chatClosed")}</Badge>;
   if (chat.state === "bot") return <Badge tone="violet">{a("chatBot")}</Badge>;
   return needsTeam(chat) || chat.messages.at(-1)?.from !== "team" ? <Badge tone="warn">{a("waitingYou")}</Badge> : <Badge tone="ok">{a("chatReplied")}</Badge>;
@@ -110,13 +125,12 @@ function Thread({ chat, name, onBack }: { chat: SiteChat; name: string; onBack: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [asking, setAsking] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
+  const { go, props: thread } = useStick();
   const unread = chatUnread(chat, "team");
 
   useEffect(() => {
-    const el = list.current;
-    if (el) el.scrollTo({ top: el.scrollHeight });
-  }, [chat.messages.length]);
+    go("auto");
+  }, [chat.messages.length, go]);
 
   useEffect(() => {
     if (!unread) return;
@@ -170,7 +184,7 @@ function Thread({ chat, name, onBack }: { chat: SiteChat; name: string; onBack: 
           <Button size="sm" variant="ghost" onClick={() => setAsking(false)}>{a("keepIt")}</Button>
         </div>
       )}
-      <div ref={list} className="flex flex-1 flex-col gap-1.5 overflow-y-auto bg-mist/60 px-5 py-5" role="log" aria-label={name}>
+      <div {...thread} className="flex flex-1 flex-col gap-1.5 overflow-y-auto bg-mist/60 px-5 py-5" role="log" aria-label={name}>
         <ChatLines lines={chat.messages} side="team" clientName={name} />
       </div>
       {chat.state === "bot" && <p className="border-t border-line px-5 pt-3 text-[13.5px] text-graphite">{a("botHasIt")}</p>}

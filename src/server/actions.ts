@@ -26,7 +26,7 @@ import {
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
-import { deleteBlobs, dropOrderFiles, type StoredFile } from "./files";
+import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
@@ -794,10 +794,15 @@ export async function deleteCustomers(userIds: string[]): Promise<Snapshot> {
   for (const uid of targets) {
     const orders = await listDocs<Order>(db(), "order", uid);
     await purgeOrders(orders.map((o) => o.id), false);
-    await tx(async (q) => {
+    const chats = await listDocs<SiteChat>(db(), "chat", uid);
+    const blobs = await tx(async (q) => {
+      const paths: string[] = [];
+      for (const c of chats) paths.push(...(await dropChatFiles(q, c.id)));
       await q.query("delete from docs where owner_id = $1", [uid]);
       await q.query("delete from users where id = $1", [uid]);
+      return paths;
     });
+    await deleteBlobs(blobs);
   }
   return getSnapshot();
 }

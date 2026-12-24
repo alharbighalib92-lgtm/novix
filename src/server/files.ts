@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { del, get, put } from "@vercel/blob";
 import type { PoolClient } from "pg";
-import { db, ensureSchema, getDoc, putDoc } from "./db";
+import { db, ensureSchema, getDoc, putDoc, tx } from "./db";
+import { chatForUpload, visitorChat } from "./site-chat";
 import type { FileRef, Order } from "@/lib/types";
 import type { SessionUser as User } from "./auth";
 
@@ -47,7 +48,9 @@ export function typeFor(name: string): string | null {
 }
 
 export type StoredFile = FileRef & {
+  /** Empty for a site chat file, which has `chatId` instead. */
   orderId: string;
+  chatId?: string;
   ownerId: string;
   uploadedBy: string;
   store: "blob" | "db";
@@ -68,6 +71,31 @@ export async function saveFile(me: User, orderId: string, file: File): Promise<F
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", orderId);
   if (!order || (me.role !== "admin" && order.userId !== me.id)) throw new Error("not-found");
+  return store(file, `orders/${order.id}`, { orderId: order.id, ownerId: order.userId, uploadedBy: me.id });
+}
+
+/** Files one site chat may hold. */
+const CHAT_FILES = 40;
+
+/** Saves a file a visitor picked in the site chat. It starts the chat if they haven't written yet. */
+export async function saveChatFile(me: User | null, file: File): Promise<FileRef> {
+  await ensureSchema();
+  const chat = await chatForUpload(me);
+  if (!chat) throw new Error("many");
+  const held = await db().query("select count(*)::int as n from docs where kind = 'file' and data->>'chatId' = $1", [chat.id]);
+  if (held.rows[0].n >= CHAT_FILES) throw new Error("many");
+  await dropUnsent();
+  return store(file, `chats/${chat.id}`, { orderId: "", chatId: chat.id, ownerId: chat.userId ?? "", uploadedBy: chat.id });
+}
+
+/** Clears site chat files that were picked over a day ago and never sent. */
+async function dropUnsent() {
+  const old = `kind = 'file' and data ? 'chatId' and data->>'attached' = 'false' and data->>'at' < $1`;
+  const before = new Date(Date.now() - 864e5).toISOString();
+  await deleteBlobs(await tx((q) => dropFiles(q, old, before)));
+}
+
+async function store(file: File, folder: string, of: Pick<StoredFile, "orderId" | "chatId" | "ownerId" | "uploadedBy">): Promise<FileRef> {
   if (file.size <= 0) throw new Error("empty");
   if (file.size > MAX_FILE_BYTES) throw new Error("too-large");
   const name = cleanName(file.name);
@@ -76,26 +104,28 @@ export async function saveFile(me: User, orderId: string, file: File): Promise<F
 
   const id = "f-" + randomBytes(9).toString("hex");
   const bytes = Buffer.from(await file.arrayBuffer());
-  let store: StoredFile["store"] = "db";
+  let where: StoredFile["store"] = "db";
   let pathname: string | undefined;
   if (blobEnabled()) {
-    const r = await put(`orders/${order.id}/${id}-${name}`, bytes, { access: "private", contentType: type, addRandomSuffix: false });
-    store = "blob";
+    const r = await put(`${folder}/${id}-${name}`, bytes, { access: "private", contentType: type, addRandomSuffix: false });
+    where = "blob";
     pathname = r.pathname;
   } else {
     await db().query("insert into file_data (id, data) values ($1, $2)", [id, bytes]);
   }
-  const rec: StoredFile = { id, name, type, size: file.size, orderId: order.id, ownerId: order.userId, uploadedBy: me.id, store, pathname, attached: false, at: new Date().toISOString() };
-  await putDoc(db(), "file", id, order.userId, rec);
+  const rec: StoredFile = { id, name, type, size: file.size, ...of, store: where, pathname, attached: false, at: new Date().toISOString() };
+  await putDoc(db(), "file", id, of.ownerId || null, rec);
   return { id, name, type, size: file.size };
 }
 
 /** Reads a file the user may access, or null. */
-export async function readFile(me: User, id: string): Promise<{ meta: StoredFile; body: ReadableStream | Buffer } | null> {
+export async function readFile(me: User | null, id: string): Promise<{ meta: StoredFile; body: ReadableStream | Buffer } | null> {
   if (!/^f-[a-f0-9]{18}$/.test(id)) return null;
   await ensureSchema();
   const meta = await getDoc<StoredFile>(db(), "file", id);
-  if (!meta || (me.role !== "admin" && meta.ownerId !== me.id)) return null;
+  if (!meta) return null;
+  const mine = meta.chatId ? (await visitorChat(me))?.id === meta.chatId : meta.ownerId === me?.id;
+  if (!mine && me?.role !== "admin") return null;
   if (meta.store === "blob" && meta.pathname) {
     const r = await get(meta.pathname, { access: "private" });
     if (!r || r.statusCode !== 200 || !r.stream) return null;
@@ -107,8 +137,12 @@ export async function readFile(me: User, id: string): Promise<{ meta: StoredFile
 }
 
 /** Removes every file shared in an order. Database rows go inside the caller's transaction; returns blob paths to delete after it commits. */
-export async function dropOrderFiles(q: { query: PoolClient["query"] }, orderId: string): Promise<string[]> {
-  const r = await q.query<{ id: string; data: StoredFile }>("select id, data from docs where kind = 'file' and data->>'orderId' = $1", [orderId]);
+export const dropOrderFiles = (q: Pick<PoolClient, "query">, orderId: string) => dropFiles(q, "kind = 'file' and data->>'orderId' = $1", orderId);
+/** The same for a site chat. */
+export const dropChatFiles = (q: Pick<PoolClient, "query">, chatId: string) => dropFiles(q, "kind = 'file' and data->>'chatId' = $1", chatId);
+
+async function dropFiles(q: Pick<PoolClient, "query">, where: string, value: string): Promise<string[]> {
+  const r = await q.query<{ id: string; data: StoredFile }>(`select id, data from docs where ${where}`, [value]);
   const ids = r.rows.map((x) => x.id);
   if (ids.length) {
     await q.query("delete from file_data where id = any($1::text[])", [ids]);

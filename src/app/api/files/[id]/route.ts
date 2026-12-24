@@ -1,11 +1,10 @@
 import { currentUser } from "@/server/auth";
 import { INLINE_TYPES, readFile } from "@/server/files";
 
-/** Serves a chat file to the order's customer and to the team only. */
+/** Serves a chat file to the customer or visitor it belongs to, and to the team. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await currentUser();
-  if (!me) return new Response("Not found", { status: 404 });
   const file = await readFile(me, id);
   if (!file) return new Response("Not found", { status: 404 });
 

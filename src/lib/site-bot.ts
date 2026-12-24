@@ -130,5 +130,11 @@ export function chatUnread(c: SiteChat | null, side: "client" | "team") {
   const other = side === "client" ? "team" : "client";
   return c.messages.reduce((n, m) => (m.from === other && m.at > since ? n + 1 : n), 0);
 }
+/** The team ended the chat and the visitor hasn't rated it or written since. */
+export const rateDue = (c: SiteChat | null) => c?.state === "closed" && !!c.messages.at(-1)?.ended;
+/** False for a chat that holds only the greeting: someone picked a file and never sent it. */
+export const chatStarted = (c: SiteChat) => c.messages.some((m) => m.from === "client");
+/** A rating the team hasn't opened yet. */
+export const newRating = (c: SiteChat) => c.state === "closed" && chatUnread(c, "team") > 0;
 /** Waiting for the team: handed over, with something they haven't read. */
 export const needsTeam = (c: SiteChat) => c.state === "human" && chatUnread(c, "team") > 0;

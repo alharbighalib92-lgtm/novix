@@ -9,7 +9,7 @@ import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
 import { PinForm } from "./pin-form";
 import { unreadCount } from "@/lib/chat";
-import { needsTeam } from "@/lib/site-bot";
+import { needsTeam, newRating } from "@/lib/site-bot";
 import { useLiveRefresh } from "@/lib/use-live";
 import { Glass } from "./glass";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -97,7 +97,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const counts: Partial<Record<AdminKey, number>> = {
     orders: orders.filter((o) => (o.stage === "received" && o.status === "active") || unreadCount(o, "team") > 0).length,
     inquiries: inquiries.filter((i) => !i.handled).length,
-    chats: chats.filter(needsTeam).length,
+    chats: chats.filter((c) => needsTeam(c) || newRating(c)).length,
   };
 
   // Reveal grows from where the logo sits: the rail on desktop, the top bar on mobile.

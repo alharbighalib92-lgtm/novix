@@ -2,15 +2,17 @@
 
 import { after } from "next/server";
 import { currentUser, requireAdmin } from "./auth";
+import { deleteBlobs, dropChatFiles, type StoredFile } from "./files";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import { mailChatForTeam, mailChatReply } from "./order-mail";
-import { botConfig, mayStartChat, newChatId, visitorChat } from "./site-chat";
+import { botConfig, emptyChat, mayStartChat, newChatId, visitorChat } from "./site-chat";
 import { tapConfig } from "./tap";
 import { id, mailGate, now, opt, siteOrigin, str, userById } from "./util";
-import { answer, ANSWERS_BEFORE_TEAM } from "@/lib/site-bot";
-import type { BotConfig, ChatLine, L, Service, SiteChat } from "@/lib/types";
+import { answer, ANSWERS_BEFORE_TEAM, rateDue } from "@/lib/site-bot";
+import type { BotConfig, ChatLine, FileRef, L, Service, SiteChat } from "@/lib/types";
 
 const KEEP = 400;
+const ENDED: L = { ar: "انتهت المحادثة", en: "Chat ended" };
 const PER_MINUTE = 15;
 /** Someone who read the chat this recently is looking at it, so they get no email. */
 const HERE_MS = 60_000;
@@ -19,9 +21,10 @@ const away = (seen: string | undefined) => !seen || Date.now() - new Date(seen).
 /* ---------------- the visitor ---------------- */
 
 /** One message from the visitor, and the bot's prepared answer while it still has the chat. */
-export async function sendChat(input: { text: string; pick?: string }): Promise<{ chat: SiteChat } | { error: "slow" }> {
+export async function sendChat(input: { text: string; pick?: string; files?: string[] }): Promise<{ chat: SiteChat } | { error: "slow" }> {
   await ensureSchema();
-  const text = str(input?.text, 1000, true);
+  const ids = Array.isArray(input?.files) ? input.files.slice(0, 10) : [];
+  const text = str(input?.text, 1000, !ids.length);
   const pick = opt(input?.pick, 60);
   const me = await currentUser();
   const mine = await visitorChat(me);
@@ -30,21 +33,28 @@ export async function sendChat(input: { text: string; pick?: string }): Promise<
   const chatId = mine?.id ?? (await newChatId());
 
   const r = await tx(async (q) => {
+    const c = (await getDoc<SiteChat>(q, "chat", chatId, true)) ?? emptyChat(chatId, bot);
     const at = now();
-    const cur = await getDoc<SiteChat>(q, "chat", chatId, true);
-    const hello: ChatLine = { id: id("c-"), from: "bot", text: bot.hello.ar, l: bot.hello, at };
-    const c: SiteChat = cur ?? { id: chatId, state: "bot", answers: 0, messages: [hello], createdAt: at, updatedAt: at };
     const minuteAgo = new Date(Date.now() - 60_000).toISOString();
     if (c.messages.filter((m) => m.from === "client" && m.at > minuteAgo).length >= PER_MINUTE) return { error: "slow" as const };
 
-    const lines: ChatLine[] = [{ id: id("c-"), from: "client", text, at }];
+    // Only files picked in this chat, and not already sent.
+    const files: FileRef[] = [];
+    for (const fid of ids) {
+      const f = await getDoc<StoredFile>(q, "file", str(fid, 40, true), true);
+      if (!f || f.chatId !== c.id || f.attached) throw new Error("Invalid file");
+      await putDoc(q, "file", f.id, f.ownerId || null, { ...f, attached: true });
+      files.push({ id: f.id, name: f.name, type: f.type, size: f.size });
+    }
+    const lines: ChatLine[] = [{ id: id("c-"), from: "client", text, ...(files.length ? { files } : {}), at }];
     let { state, answers } = c;
     // Writing in an ended chat starts again with the bot.
     if (state === "closed") [state, answers] = ["bot", 0];
     let handed = false;
     if (state === "bot") {
       const botSays = (l: Pick<ChatLine, "text" | "l" | "link">) => lines.push({ id: id("c-"), from: "bot", ...l, at: now() });
-      const a = bot.on ? answer(text, pick, bot, { services, online: tapConfig().enabled }) : null;
+      // The bot can't open a file, so a person takes it.
+      const a = bot.on && !files.length ? answer(text, pick, bot, { services, online: tapConfig().enabled }) : null;
       if (a) {
         botSays(a.line);
         if (!a.small) answers++;
@@ -79,6 +89,21 @@ export async function sendChat(input: { text: string; pick?: string }): Promise<
     }
   }
   return { chat };
+}
+
+/** The visitor rates customer service after the team ends the chat, with a few words if they like. */
+export async function rateChat(input: { stars: number; note?: string }): Promise<SiteChat> {
+  const stars = Math.round(Number(input?.stars));
+  if (!(stars >= 1 && stars <= 5)) throw new Error("Invalid rating");
+  const note = str(input?.note, 1000);
+  const mine = await visitorChat(await currentUser());
+  if (!mine) throw new Error("Not found");
+  const chat = await change(mine.id, (c) => {
+    if (!rateDue(c)) return c;
+    const at = now();
+    return { ...c, messages: [...c.messages, { id: id("c-"), from: "client" as const, text: note, stars, at }].slice(-KEEP), seen: { ...c.seen, client: at }, updatedAt: at };
+  });
+  return chat!;
 }
 
 /** A guest leaves a name and number so the team can reach them after they close the page. */
@@ -141,16 +166,28 @@ export async function replyChat(chatId: string, text: string, l?: L): Promise<Si
   return chat;
 }
 
+/** Ends the chat and asks the visitor to rate it. */
 export async function closeChat(chatId: string): Promise<SiteChat> {
   await requireAdmin();
-  const chat = await change(str(chatId, 60, true), (c) => ({ ...c, state: "closed", answers: 0, seen: { ...c.seen, team: now() } }));
+  const chat = await change(str(chatId, 60, true), (c) => {
+    if (c.state === "closed") return c;
+    const at = now();
+    const line: ChatLine = { id: id("c-"), from: "team", text: ENDED.ar, l: ENDED, ended: true, at };
+    return { ...c, state: "closed", answers: 0, messages: [...c.messages, line].slice(-KEEP), seen: { ...c.seen, team: at }, updatedAt: at };
+  });
   if (!chat) throw new Error("Not found");
   return chat;
 }
 
 export async function deleteChat(chatId: string): Promise<void> {
   await requireAdmin();
-  await deleteDoc(db(), "chat", str(chatId, 60, true));
+  const cid = str(chatId, 60, true);
+  const blobs = await tx(async (q) => {
+    const paths = await dropChatFiles(q, cid);
+    await deleteDoc(q, "chat", cid);
+    return paths;
+  });
+  await deleteBlobs(blobs);
 }
 
 /** Saves the owner's wording. A line written in one language is used for both. */

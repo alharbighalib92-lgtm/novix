@@ -3,15 +3,20 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Headset, Loader2, MessageCircle, Send, X } from "lucide-react";
+import { Check, Headset, Loader2, MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { Mark } from "@/components/site/logo";
 import { saveChatContact, seenChat, sendChat } from "@/server/chat-actions";
 import { useStore } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
-import { chatUnread } from "@/lib/site-bot";
+import { chatUnread, rateDue } from "@/lib/site-bot";
+import { FILE_EXTS } from "@/lib/chat";
+import { DraftChip } from "@/components/account/attachments";
 import { cx } from "@/lib/format";
 import type { ChatLine, SiteChat } from "@/lib/types";
+import { RateChat } from "./rate";
 import { ChatLines } from "./thread";
+import { useDrafts } from "./use-drafts";
+import { useStick } from "./use-stick";
 
 const OPEN_MS = 4000;
 const CLOSED_MS = 25000;
@@ -107,10 +112,18 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
   const [err, setErr] = useState<string | null>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const [opened] = useState(() => new Date().toISOString());
-  const list = useRef<HTMLDivElement>(null);
+  const { el: list, go, props: thread } = useStick();
   const box = useRef<HTMLTextAreaElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const human = chat?.state === "human";
+  const rate = rateDue(chat) && sending === null;
+  const team = human || rate;
+  const rated = chat?.state === "closed" && !rateDue(chat);
+  const files = useDrafts();
+  const picker = useRef<HTMLInputElement>(null);
+  const uploading = files.drafts.some((x) => !x.ref && !x.error);
+  const ready = files.drafts.filter((x) => x.ref);
+  const canSend = sending === null && !uploading && (!!text.trim() || ready.length > 0);
   const lines: ChatLine[] = chat?.messages ?? [{ id: "hello", from: "bot", text: bot.hello.ar, l: bot.hello, at: opened }];
   const chips = human || sending !== null ? [] : bot.replies.filter((r) => !asked.includes(r.id));
 
@@ -140,30 +153,38 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
 
   useEffect(() => {
     const el = list.current;
-    if (!el) return;
     // A long answer starts at the question, so it's read from its first line.
-    const asked = [...el.querySelectorAll<HTMLElement>("[data-from=client]")].at(-1);
-    const top = asked && sending === null ? asked.offsetTop - el.offsetTop - 12 : el.scrollHeight;
-    el.scrollTo({ top: human ? el.scrollHeight : top, behavior: "smooth" });
-  }, [lines.length, sending, human]);
+    const asked = el && [...el.querySelectorAll<HTMLElement>("[data-from=client]")].at(-1);
+    const end = human || rate || rated || sending !== null || !asked;
+    go("smooth", end ? undefined : asked.offsetTop - el.offsetTop - 12);
+  }, [lines.length, sending, human, rate, rated, go, list]);
 
   const send = async (body: string, pick?: string) => {
     const msg = body.trim();
-    if (!msg || busyRef.current) return;
+    const sent = pick ? [] : ready;
+    if ((!msg && !sent.length) || busyRef.current) return;
     busyRef.current = true;
     setErr(null);
-    setSending(msg);
+    setSending([msg, ...sent.map((x) => `📎 ${x.file.name}`)].filter(Boolean).join("\n"));
     setText("");
+    if (sent.length) files.set((ds) => ds.filter((x) => !x.ref));
+    const back = () => {
+      setText(msg);
+      if (sent.length) files.set((ds) => [...sent, ...ds]);
+    };
     if (pick) setAsked((x) => [...x, pick]);
     try {
-      const [r] = await Promise.all([sendChat({ text: msg, pick }), new Promise((ok) => setTimeout(ok, human ? 0 : TYPING_MS))]);
+      const [r] = await Promise.all([sendChat({ text: msg, pick, files: sent.map((x) => x.ref!.id) }), new Promise((ok) => setTimeout(ok, human ? 0 : TYPING_MS))]);
       if ("error" in r) {
         setErr(t("sc.slow"));
-        setText(msg);
-      } else apply(r.chat);
+        back();
+      } else {
+        apply(r.chat);
+        sent.forEach((x) => x.preview && URL.revokeObjectURL(x.preview));
+      }
     } catch {
       setErr(t("sc.failed"));
-      setText(msg);
+      back();
     }
     busyRef.current = false;
     setSending(null);
@@ -172,7 +193,7 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      send(text);
+      if (canSend) send(text);
     }
   };
 
@@ -186,18 +207,18 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-0 top-0 z-[60] flex h-dvh flex-col overflow-hidden bg-paper md:inset-x-auto md:top-auto md:end-6 md:bottom-[100px] md:z-[45] md:h-[min(620px,calc(100dvh-190px))] md:w-[392px] md:rounded-[26px] md:shadow-[0_30px_70px_-20px_rgba(40,16,110,.5)] md:ring-1 md:ring-line"
+      className="fixed inset-x-0 top-0 z-[60] flex h-dvh flex-col overflow-clip bg-paper md:inset-x-auto md:top-auto md:end-6 md:bottom-[100px] md:z-[45] md:h-[min(620px,calc(100dvh-190px))] md:w-[392px] md:rounded-[26px] md:shadow-[0_30px_70px_-20px_rgba(40,16,110,.5)] md:ring-1 md:ring-line"
     >
       <div className="flex items-center gap-3 bg-ink px-5 py-4 text-paper">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper/10">{human ? <Headset size={21} /> : <Mark className="h-5 w-5" />}</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper/10">{team ? <Headset size={21} /> : <Mark className="h-5 w-5" />}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-semibold">{human ? t("sc.team") : t("sc.bot")}</p>
-          <p className="truncate text-[13px] text-paper/70">{human ? t("sc.teamSub") : t("sc.botSub")}</p>
+          <p className="truncate text-[16px] font-semibold">{team ? t("sc.team") : t("sc.bot")}</p>
+          <p className="truncate text-[13px] text-paper/70">{team ? t("sc.teamSub") : t("sc.botSub")}</p>
         </div>
         <button type="button" onClick={onClose} aria-label={t("sc.close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-paper/10"><X size={21} /></button>
       </div>
 
-      <div ref={list} className="flex flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-4 py-5" role="log" aria-label={t("sc.title")}>
+      <div {...thread} className="flex flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-4 py-5" role="log" aria-label={t("sc.title")}>
         <ChatLines lines={lines} side="client" onLink={() => window.matchMedia("(max-width: 767px)").matches && onClose()} />
         {sending !== null && <p dir="auto" className="mt-3 max-w-[86%] self-end rounded-[20px] rounded-ee-md bg-violet px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-paper [overflow-wrap:anywhere]">{sending}</p>}
         {sending !== null && !human && (
@@ -206,7 +227,9 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
           </span>
         )}
         {human && !chat?.userId && !chat?.phone && sending === null && <Contact />}
-        {!human && sending === null && (
+        {rate && <div className="mt-2"><RateChat onDone={apply} /></div>}
+        {rated && sending === null && <p className="mt-1 self-center text-center text-[14.5px] text-graphite">{t("sc.rated")} {t("sc.more")}</p>}
+        {!human && !rate && sending === null && (
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.map((r) => <Chip key={r.id} onClick={() => send(p(r.q), r.id)}>{p(r.q)}</Chip>)}
             <Chip strong onClick={() => send(t("sc.ask"))}><Headset size={15} /> {t("sc.ask")}</Chip>
@@ -214,14 +237,31 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
         )}
       </div>
 
+      {files.drafts.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto border-t border-line px-4 pt-3 pb-1 [scrollbar-width:thin]">
+          {files.drafts.map((x) => <DraftChip key={x.key} d={x} onRemove={() => files.remove(x.key)} />)}
+        </div>
+      )}
       {err && <p role="alert" className="mx-4 mb-1 rounded-xl bg-bad/8 px-4 py-2.5 text-[14px] text-bad">{err}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          send(text);
+          if (canSend) send(text);
         }}
         className="flex items-end gap-2 border-t border-line px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]"
       >
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          className="hidden"
+          accept={FILE_EXTS.map((x) => "." + x).join(",")}
+          onChange={(e) => {
+            files.add(Array.from(e.target.files ?? []));
+            e.target.value = "";
+          }}
+        />
+        <button type="button" onClick={() => picker.current?.click()} aria-label={t("sc.attach")} title={t("sc.attach")} className="grid h-12 w-10 shrink-0 place-items-center rounded-full text-ink/70 transition-colors hover:bg-lav hover:text-violet-deep"><Paperclip size={21} /></button>
         <label htmlFor="site-chat-text" className="sr-only">{t("sc.write")}</label>
         <textarea
           id="site-chat-text"
@@ -231,10 +271,16 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
+          onPaste={(e) => {
+            const pasted = Array.from(e.clipboardData.files);
+            if (!pasted.length) return;
+            e.preventDefault();
+            files.add(pasted);
+          }}
           placeholder={t("sc.write")}
           className="field-sizing-content max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-3xl border border-line bg-paper px-5 py-[11px] text-[16px] leading-6 focus:border-violet focus:outline-none focus:ring-4 focus:ring-violet/10"
         />
-        <button type="submit" disabled={!text.trim() || sending !== null} aria-label={t("acc.send")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-violet text-paper transition-colors hover:bg-violet-deep disabled:bg-ink/15"><Send size={18} className="flip-rtl" /></button>
+        <button type="submit" disabled={!canSend} aria-label={t("acc.send")} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-violet text-paper transition-colors hover:bg-violet-deep disabled:bg-ink/15"><Send size={18} className="flip-rtl" /></button>
       </form>
     </motion.div>
   );

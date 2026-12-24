@@ -6,10 +6,10 @@ import { useT } from "@/lib/use-t";
 import type { FileRef } from "@/lib/types";
 import { cx } from "@/lib/format";
 
-export type UploadError = "too-large" | "type" | "failed";
+export type UploadError = "too-large" | "type" | "many" | "failed";
 
-/** Uploads one file to an order's chat, reporting progress from 0 to 1. */
-export function uploadFile(orderId: string, file: File, onProgress: (p: number) => void): Promise<FileRef> {
+/** Uploads one file to an order's chat, or to the site chat when `orderId` is null, reporting progress from 0 to 1. */
+export function uploadFile(orderId: string | null, file: File, onProgress: (p: number) => void): Promise<FileRef> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/files");
@@ -18,11 +18,12 @@ export function uploadFile(orderId: string, file: File, onProgress: (p: number) 
     xhr.onload = () => {
       const body = xhr.response as (FileRef & { error?: string }) | null;
       if (xhr.status === 200 && body?.id) resolve(body);
-      else reject(new Error(xhr.status === 413 ? "too-large" : xhr.status === 415 ? "type" : "failed"));
+      else reject(new Error(xhr.status === 413 ? "too-large" : xhr.status === 415 ? "type" : xhr.status === 429 ? "many" : "failed"));
     };
     xhr.onerror = () => reject(new Error("failed"));
     const fd = new FormData();
-    fd.append("orderId", orderId);
+    if (orderId === null) fd.append("chat", "1");
+    else fd.append("orderId", orderId);
     fd.append("file", file);
     xhr.send(fd);
   });
@@ -31,7 +32,7 @@ export function uploadFile(orderId: string, file: File, onProgress: (p: number) 
 const fileUrl = (id: string, download = false) => `/api/files/${id}${download ? "?dl=1" : ""}`;
 
 /** Files inside a sent message. */
-export function MessageFiles({ files, mine }: { files: FileRef[]; mine: boolean }) {
+export function MessageFiles({ files, mine, fill = "bg-ink hover:bg-ink/85" }: { files: FileRef[]; mine: boolean; fill?: string }) {
   const { t } = useT();
   return (
     <div className={cx("flex flex-col gap-2", mine ? "items-end" : "items-start")}>
@@ -47,7 +48,7 @@ export function MessageFiles({ files, mine }: { files: FileRef[]; mine: boolean 
             href={fileUrl(f.id, true)}
             className={cx(
               "flex w-[260px] max-w-full items-center gap-3 rounded-3xl px-3.5 py-3 transition-colors",
-              mine ? "bg-ink text-paper hover:bg-ink/85" : "bg-paper text-ink shadow-[0_1px_0_var(--color-line)] hover:bg-lav/50",
+              mine ? cx("text-paper", fill) : "bg-paper text-ink shadow-[0_1px_0_var(--color-line)] hover:bg-lav/50",
             )}
             aria-label={`${t("chat.download")} ${f.name}`}
           >
@@ -80,7 +81,7 @@ export type Draft = { key: string; file: File; progress: number; ref?: FileRef; 
 export function DraftChip({ d, onRemove }: { d: Draft; onRemove: () => void }) {
   const { t } = useT();
   const busy = !d.ref && !d.error;
-  const err = d.error === "too-large" ? t("chat.tooBig") : d.error === "type" ? t("chat.badType") : d.error ? t("chat.upFailed") : null;
+  const err = d.error === "too-large" ? t("chat.tooBig") : d.error === "type" ? t("chat.badType") : d.error === "many" ? t("chat.tooMany") : d.error ? t("chat.upFailed") : null;
   return (
     <div className={cx("relative flex w-[220px] shrink-0 items-center gap-2.5 rounded-2xl border p-2 pe-8", err ? "border-bad/40 bg-bad/5" : "border-line bg-paper")}>
       {d.preview ? (

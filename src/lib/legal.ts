@@ -317,7 +317,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
             "بيانات الحساب: الاسم، البريد الإلكتروني، رقم الجوال، واسم الشركة إن وُجد.",
             "بيانات الطلب: وصف المشروع، الرسائل المتبادلة، والملفات والروابط التي ترسلها لنا.",
             "بيانات الدفع: حالة الدفع ورقم العملية وآخر أربعة أرقام من البطاقة. أما رقم البطاقة كاملاً فيُدخل في صفحة Tap Payments مباشرة ولا يصل إلينا.",
-            "رسائل نموذج التواصل ومحادثة الموقع، والاسم ورقم الجوال إن تركتهما في المحادثة. الردود الأولى في المحادثة آلية.",
+            "رسائل نموذج التواصل ومحادثة الموقع، وما ترسله فيها من صور وملفات وتقييم، والاسم ورقم الجوال إن تركتهما فيها. الردود الأولى في المحادثة آلية.",
           ],
         },
         {
@@ -384,7 +384,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
             "Account details: name, email address, mobile number and company name if given.",
             "Order details: your project brief, the messages we exchange, and files and links you send us.",
             "Payment details: payment status, transaction number and the last four digits of the card. Your full card number is entered on Tap Payments' page and never reaches us.",
-            "Messages you send through the contact form and the site chat, and your name and mobile number if you leave them in the chat. The first replies in the chat are automated.",
+            "Messages you send through the contact form and the site chat, the images, files and rating you send there, and your name and mobile number if you leave them. The first replies in the chat are automated.",
           ],
         },
         {

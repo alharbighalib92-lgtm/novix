@@ -287,6 +287,11 @@ export interface ChatLine {
   text: string;
   l?: L;
   link?: { href: string; l: L };
+  files?: FileRef[];
+  /** The team ended the chat here, and the visitor is asked to rate it. */
+  ended?: true;
+  /** The visitor's rating, 1 to 5. What they wrote with it is `text`. */
+  stars?: number;
   at: string;
 }
 

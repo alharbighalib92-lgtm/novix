@@ -288,7 +288,14 @@ export async function mailMessage(o: { order: Order; message: Message; customer:
 export async function mailChatForTeam(o: { chat: SiteChat; origin: string; why: "asked" | "wrote" | "phone" }) {
   const { chat: c, origin, why } = o;
   const who = c.name ?? "زائر";
-  const last = c.messages.filter((m) => m.from === "client").slice(-4).map((m) => m.text).join("\n");
+  // What they wrote since the chat was last ended.
+  const since = c.messages.slice(c.messages.findLastIndex((m) => m.ended) + 1);
+  const last = since
+    .filter((m) => m.from === "client" && !m.stars)
+    .slice(-4)
+    .flatMap((m) => [m.text, m.files?.length ? `📎 ${m.files.map((f) => f.name).join("، ")}` : ""])
+    .filter(Boolean)
+    .join("\n");
   const say = {
     asked: { title: `${who} يبي خدمة العملاء`, lead: "حوّله لك البوت من محادثة الموقع، وينتظرك تكلمه.", en: `${c.name ?? "A visitor"} wants customer service` },
     wrote: { title: `رسالة جديدة من ${who}`, lead: "كتب لك في محادثة الموقع وينتظر ردك.", en: `New message from ${c.name ?? "a visitor"}` },
