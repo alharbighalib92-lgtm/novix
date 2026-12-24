@@ -489,7 +489,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     const seq = (await q.query("select nextval('order_seq') as n")).rows[0].n;
     const orderId = `NVX-${seq}`;
     const createdAt = now();
-    const needs = termsFor(svc).needs.flatMap((n) => {
+    const needs = termsFor(svc, pk.id).needs.flatMap((n) => {
       const said = Array.isArray(input.needs) ? input.needs.find((x) => x?.id === n.id) : undefined;
       const option = n.options.find((o) => o.v === said?.v);
       if (!option) return [];

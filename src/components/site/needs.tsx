@@ -114,7 +114,7 @@ export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }
 /** The answers on an order. The customer also gets the steps of an account they still have to open. */
 export function NeedsAnswers({ order, service, guides, className }: { order: Order; service?: Service; guides?: boolean; className?: string }) {
   const { t, p } = useT();
-  const rows = needRows(service, order.needs);
+  const rows = needRows(service, order);
   if (!rows.length) return null;
   return (
     <div className={className}>

@@ -7,6 +7,7 @@ import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
 import { MOTION_SERVICE } from "@/lib/motion-graphics";
 import { APP_SERVICE } from "@/lib/mobile-app";
+import { withSallaPlan } from "@/lib/salla";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
@@ -86,6 +87,7 @@ export function ensureSchema(): Promise<void> {
     await motionVoice(c);
     await motionThird(c);
     await addApp(c, !!first.rowCount);
+    await sallaPlan(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -233,6 +235,14 @@ async function addApp(c: PoolClient, fresh: boolean) {
   const next = before === undefined ? Infinity : Math.min(...all.filter((s) => s.sort > before).map((s) => s.sort));
   const sort = before === undefined ? APP_SERVICE.sort : Number.isFinite(next) ? (before + next) / 2 : before + 1;
   await putDoc(c, "service", APP_SERVICE.id, null, { ...APP_SERVICE, sort });
+}
+
+/** Says in each Salla package whose Salla plan it runs on, once. Prices and the rest of the list stay. */
+async function sallaPlan(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('salla:plan-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount) return;
+  const s = await getDoc<Service>(c, "service", "svc-salla", true);
+  if (s) await putDoc(c, "service", s.id, null, { ...s, packages: s.packages.map(withSallaPlan) });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */

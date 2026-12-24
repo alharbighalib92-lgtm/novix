@@ -1,3 +1,4 @@
+import { SALLA_PRO_PACKAGE } from "./salla";
 import type { L, NeedAnswer, Order, Service } from "./types";
 
 const l = (ar: string, en: string): L => ({ ar, en });
@@ -66,10 +67,20 @@ const SALLA: Guide = {
   title: l("كيف تفتح متجرك في سلة", "How to open your Salla store"),
   steps: [
     l("ادخل موقع سلة واضغط إنشاء متجر، وسجّل ببياناتك ورقم جوالك.", "Open the Salla site, choose to create a store and sign up with your details and mobile number."),
-    l("اختر الباقة. الباقة الأساسية مجانية، وبعض المزايا مثل إضافة موظفين أو الدفع الإلكتروني تحتاج باقة أعلى.", "Pick a plan. The basic one is free; some features, such as adding staff or online payment, need a higher plan."),
+    l("اختر باقتك واشترك فيها. الباقة المجانية ما تشمل بعض المزايا اللي نحتاجها، مثل إضافة موظفين والدفع الإلكتروني.", "Pick a plan and subscribe. The free one leaves out features we need, such as adding staff and online payment."),
     l("من إعدادات المتجر ثم «موظفي المتجر» اضغط إضافة موظف، وأرسل الدعوة لإيميلنا novix.ksa@gmail.com.", "In the store settings, open Store staff, add a staff member and send the invite to novix.ksa@gmail.com."),
   ],
   link: { label: l("افتح موقع سلة", "Open Salla"), href: "https://salla.com" },
+};
+
+/** With Salla Pro in the package, the customer opens a free store and we add the plan. */
+const SALLA_FREE: Guide = {
+  ...SALLA,
+  steps: [
+    SALLA.steps[0],
+    l("اختر الباقة الأساسية المجانية ولا تدفع لأي باقة، اشتراك برو للشهر الأول علينا.", "Pick the free basic plan and don't pay for any other: the first month of Pro is on us."),
+    l("بلّغنا في محادثة الطلب برابط متجرك، ونرتب معك تفعيل برو وإضافتنا موظفاً في المتجر.", "Send us your store's link in the order chat, and we'll arrange turning on Pro and adding us as staff."),
+  ],
 };
 
 const ZID: Guide = {
@@ -210,6 +221,48 @@ const store = (name: L, guide: Guide): ServiceTerms => ({
   terms: [l(`اشتراك ${name.ar} ورسوم تطبيقاتها عليك، وليست ضمن سعر الباقة.`, `The ${name.en} plan and app fees are yours and aren't part of the package price.`), START, RIGHTS, EXTRA],
 });
 
+const sallaTerms = store(l("سلة", "Salla"), SALLA);
+const [, ...SALLA_REST] = sallaTerms.needs;
+
+/** The first two Salla packages: the customer has to have a plan of their own. */
+const SALLA_OWN: ServiceTerms = {
+  needs: [
+    {
+      id: "platform",
+      title: l("اشتراك في سلة", "A Salla plan"),
+      why: l("هذي الباقة تحتاج يكون عندك اشتراك في سلة باسمك، ونشتغل على متجرك بصلاحية تعطينا إياها.", "This package needs a Salla plan in your own name. We work on your store with access you give us."),
+      options: [
+        {
+          v: "have",
+          label: l("عندي اشتراك", "I have a plan"),
+          text: l("اكتب رابط متجرك، وبعد الطلب تضيفنا موظفاً بصلاحية. ما نحتاج كلمة المرور.", "Write your store's link; after the order you'll add us as staff. We don't need your password."),
+          ask: { label: l("رابط المتجر", "Store link"), placeholder: l("رابط متجرك", "Your store's link") },
+        },
+        {
+          v: "none",
+          label: l("ما عندي", "I don't have one"),
+          text: l("لازم تشترك قبل ما نبدأ التنفيذ، وتلقى الخطوات أيضاً في صفحة طلبك. أو اختر باقة «الاحتراف»، ويجي معها اشتراك سلة برو لمدة شهر.", "You'll need to subscribe before we start; the steps will also be on your order page. Or choose the Pro package, which comes with one month of Salla Pro."),
+          guide: SALLA,
+        },
+      ],
+    },
+    ...SALLA_REST,
+  ],
+  terms: [l("اشتراك سلة ورسوم تطبيقاتها عليك، وليست ضمن سعر الباقة.", "The Salla plan and app fees are yours and aren't part of the package price."), START, RIGHTS, EXTRA],
+};
+
+/** The top Salla package, with Salla Pro for one month. */
+const SALLA_PRO: ServiceTerms = {
+  needs: sallaTerms.needs.map((n) => (n.id === "platform" ? { ...n, options: n.options.map((o) => (o.guide ? { ...o, guide: SALLA_FREE } : o)) } : n)),
+  terms: [
+    l("السعر يشمل اشتراك سلة برو لمدة شهر واحد فقط. بعد الشهر، التجديد عليك وعلى حسابك في سلة.", "The price includes Salla Pro for one month only. After that, renewing it is up to you, from your own Salla account."),
+    l("رسوم تطبيقات سلة المدفوعة عليك، وليست ضمن سعر الباقة.", "Fees for paid Salla apps are yours and aren't part of the package price."),
+    START,
+    RIGHTS,
+    EXTRA,
+  ],
+};
+
 const SITE_CONTENT = content(
   l("محتوى الموقع", "Site content"),
   l("النصوص والصور وبيانات التواصل اللي تظهر في الموقع.", "The text, images and contact details shown on the site."),
@@ -345,7 +398,7 @@ const BY_SLUG: Record<string, ServiceTerms> = {
     needs: [SITE_ACCESS],
     terms: [l("الاشتراك شهري، ويشمل الأعمال الموضحة في الباقة.", "It's a monthly plan and covers the work listed in the package."), OWN, l("لا تعدّل على ملفات الموقع أثناء شغلنا بدون ما تبلغنا.", "Don't change the site's files while we work without telling us.")],
   },
-  "salla-store": store(l("سلة", "Salla"), SALLA),
+  "salla-store": SALLA_OWN,
   "zid-store": store(l("زد", "Zid"), ZID),
   "shopify-store": store(l("Shopify", "Shopify"), SHOPIFY),
 };
@@ -353,7 +406,8 @@ const BY_SLUG: Record<string, ServiceTerms> = {
 /** For a service the owner adds later from the dashboard. */
 const ANY: ServiceTerms = { needs: [LOGO, SITE_CONTENT], terms: [OWN, START, RIGHTS, EXTRA] };
 
-export const termsFor = (service?: Pick<Service, "slug">): ServiceTerms => (service && BY_SLUG[service.slug]) || ANY;
+export const termsFor = (service?: Pick<Service, "slug">, packageId?: string): ServiceTerms =>
+  service?.slug === "salla-store" && packageId === SALLA_PRO_PACKAGE ? SALLA_PRO : (service && BY_SLUG[service.slug]) || ANY;
 
 export interface NeedRow {
   need: Need;
@@ -362,9 +416,9 @@ export interface NeedRow {
 }
 
 /** What a customer answered, in words. Answers to a question that no longer exists are left out. */
-export function needRows(service: Pick<Service, "slug"> | undefined, needs: Order["needs"]): NeedRow[] {
-  const all = termsFor(service).needs;
-  return (needs ?? []).flatMap((a) => {
+export function needRows(service: Pick<Service, "slug"> | undefined, order: Pick<Order, "needs" | "packageId">): NeedRow[] {
+  const all = termsFor(service, order.packageId).needs;
+  return (order.needs ?? []).flatMap((a) => {
     const need = all.find((n) => n.id === a.id);
     const option = need?.options.find((o) => o.v === a.v);
     return need && option ? [{ need, option, note: a.note }] : [];

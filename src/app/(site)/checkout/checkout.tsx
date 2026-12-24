@@ -82,7 +82,7 @@ function CheckoutSteps() {
   const [agreed, setAgreed] = useState(false);
   const [needMore, setNeedMore] = useState(false);
   const needsRef = useRef<HTMLDivElement>(null);
-  const terms = termsFor(svc);
+  const terms = termsFor(svc, pkg?.id);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
@@ -299,7 +299,7 @@ function CheckoutSteps() {
                     <div className={cx("mt-5 grid gap-3", svc.packages.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
                       {svc.packages.map((k) => (
                         <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg?.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setNeedPkg(false); setKeep(true); }} />
+                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setAgreed(false); setNeedPkg(false); setKeep(true); }} />
                           <span className="flex items-center justify-between">
                             <span className="font-semibold">{p(k.name)}</span>
                             <span className={cx("flex h-5 w-5 items-center justify-center rounded-full border", k.id === pkg?.id ? "border-violet bg-violet text-paper" : "border-line")}>

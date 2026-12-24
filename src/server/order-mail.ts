@@ -57,7 +57,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
           ["وصف المشروع", cut(order.brief.description, 1500)],
           ["روابط ومراجع", order.brief.links ?? ""],
           ["الموعد المطلوب", order.brief.deadline ?? ""],
-          ...needRows(service, order.needs).map((r): [string, string] => [r.need.title.ar, r.note ? `${r.option.label.ar}: ${r.note}` : r.option.label.ar]),
+          ...needRows(service, order).map((r): [string, string] => [r.need.title.ar, r.note ? `${r.option.label.ar}: ${r.note}` : r.option.label.ar]),
           ["كود الخصم", order.couponCode ?? ""],
         ],
         button: { href: adminLink(origin, order.id), label: "افتح الطلب في لوحة التحكم" },
