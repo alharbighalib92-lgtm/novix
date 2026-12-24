@@ -29,7 +29,7 @@ export const MOTION_SERVICE: Service = {
       name: l("الأساسية", "Basic"),
       about: l("مقطع موشن جرافيكس احترافي مدته 30 ثانية، من نصك الجاهز.", "A professional 30-second motion graphics video, from your own text."),
       price: 150,
-      deliveryDays: 5,
+      deliveryDays: 2,
       revisions: 2,
       features: list(
         ["مدة المقطع: 30 ثانية", "Video length: 30 seconds"],
@@ -48,7 +48,7 @@ export const MOTION_SERVICE: Service = {
       name: l("الاحترافية", "Professional"),
       about: l("إنتاج إعلاني متكامل، من الفكرة والسيناريو إلى الإخراج النهائي.", "A complete ad production, from the idea and script to the final film."),
       price: 400,
-      deliveryDays: 14,
+      deliveryDays: 5,
       revisions: 4,
       badge: { text: l("إنتاج متكامل", "Full production"), look: "violet", icon: "crown" },
       features: list(

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Clock3, Layers } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import type { Service } from "@/lib/types";
-import { cx, dayWord } from "@/lib/format";
+import { cx, dayCount } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
 import { OrderButton } from "./order-button";
@@ -25,7 +25,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
 
   const fast = !monthly && fastest > 0 && (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
-      <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{x}", String(fastest)).replace("{d}", dayWord(fastest, locale))}
+      <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{d}", dayCount(fastest, locale))}
     </span>
   );
 

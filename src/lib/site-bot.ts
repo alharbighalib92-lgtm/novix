@@ -1,5 +1,5 @@
 import type { BotConfig, BotReply, ChatLine, L, Service, SiteChat } from "./types";
-import { dayWord, money } from "./format";
+import { dayCount, money } from "./format";
 import { fold, hasWord, SERVICE_WORDS } from "./words";
 
 /* The site chat's bot: prepared lines only. It never writes an answer of its own. */
@@ -81,7 +81,7 @@ function fill(text: string, locale: "ar" | "en", { services, online }: BotContex
   const ar = locale === "ar";
   const live = services.filter((s) => s.active && s.packages.length).sort((a, b) => a.sort - b.sort);
   const price = (s: Service) => `• ${s.name[locale]}: ${ar ? "من" : "from"}\u00a0${money(from(s), locale).replace(/ /g, "\u00a0")}${monthly(s) ? (ar ? " شهرياً" : " a month") : ""}${s.openPrice ? (ar ? "، حسب المشروع" : ", by project") : ""}`;
-  const time = (s: Service) => `• ${s.name[locale]}: ${ar ? "من" : "from"} ${days(s)} ${dayWord(days(s), locale)}`;
+  const time = (s: Service) => `• ${s.name[locale]}: ${ar ? "من" : "from"} ${dayCount(days(s), locale)}`;
   const pay = ar
     ? `${online ? "مدى والبطاقات الائتمانية وApple Pay و" : ""}التحويل البنكي ومحفظة نوفكس`
     : `${online ? "mada, credit card, Apple Pay, " : ""}bank transfer or your NOVIX wallet`;
@@ -99,8 +99,8 @@ const say = (r: BotReply, c: BotContext): Prepared => {
 const aboutService = (s: Service): Prepared => {
   const n = days(s);
   const both = {
-    ar: `${s.name.ar}: السعر من ${money(from(s), "ar")}${monthly(s) ? " شهرياً" : `، والتسليم من ${n} ${dayWord(n, "ar")}`}.${s.openPrice ? " السعر النهائي نحدده بعد ما نراجع فكرتك، وما تدفع شي قبلها." : ""}\n${s.tagline.ar}`,
-    en: `${s.name.en} starts at ${money(from(s), "en")}${monthly(s) ? " a month" : `, with delivery from ${n} ${dayWord(n, "en")}`}.${s.openPrice ? " We set the final price after reviewing your idea, and you pay nothing before that." : ""}\n${s.tagline.en}`,
+    ar: `${s.name.ar}: السعر من ${money(from(s), "ar")}${monthly(s) ? " شهرياً" : `، والتسليم من ${dayCount(n, "ar")}`}.${s.openPrice ? " السعر النهائي نحدده بعد ما نراجع فكرتك، وما تدفع شي قبلها." : ""}\n${s.tagline.ar}`,
+    en: `${s.name.en} starts at ${money(from(s), "en")}${monthly(s) ? " a month" : `, with delivery from ${dayCount(n, "en")}`}.${s.openPrice ? " We set the final price after reviewing your idea, and you pay nothing before that." : ""}\n${s.tagline.en}`,
   };
   return { text: both.ar, l: both, link: { href: `/services/${s.slug}`, l: { ar: "شوف الباقات", en: "See the packages" } } };
 };

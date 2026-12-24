@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { RotateCcw, SendHorizontal, SlidersHorizontal } from "lucide-react";
 import { Mark } from "@/components/site/logo";
-import { cx } from "@/lib/format";
+import { cx, dayCount } from "@/lib/format";
 import { hasWord, input, SERVICE_WORDS, useGoods, useTr, type Good } from "./kit";
 
 type Tone = "warm" | "formal" | "brief";
@@ -73,7 +73,7 @@ function respond(raw: string, mem: Memory, tone: Tone, turn: number, arabicSoFar
     if (about.openPrice) return out(`${about.name.ar} تبدأ من ${n} ريال، والسعر النهائي نحدده بعد ما نراجع فكرتك. ${about.tagline.ar}`, `${about.name.en} starts at SAR ${n}, and we set the final price after reviewing your idea. ${about.tagline.en}`);
     return about.monthly
       ? out(`${about.name.ar} تبدأ من ${n} ريال شهرياً. ${about.tagline.ar}`, `${about.name.en} starts at SAR ${n} a month. ${about.tagline.en}`)
-      : out(`${about.name.ar}: أول باقة بـ ${n} ريال وتجهز خلال ${d} ${d > 2 && d < 11 ? "أيام" : "يوماً"}. ${about.tagline.ar}`, `${about.name.en}: the first package is SAR ${n} and takes ${d} days. ${about.tagline.en}`);
+      : out(`${about.name.ar}: أول باقة بـ ${n} ريال وتجهز خلال ${dayCount(d, "ar")}. ${about.tagline.ar}`, `${about.name.en}: the first package is SAR ${n} and takes ${d} days. ${about.tagline.en}`);
   }
   if (asksItem) return plain("أي خدمة تقصد؟ مثلاً: موقع، متجر، هوية بصرية أو صفحة هبوط.", "Which service do you mean? For example a website, a store, a brand identity or a landing page.");
   if (num || mem.wait === "order") return num ? track(num) : (next.wait = "order", out("أحتاج رقم الطلب، وهو من 4 إلى 6 أرقام. تلقاه في حسابك تحت «طلباتي».", "I need the order number. It has 4 to 6 digits and it's in your account under My orders."));

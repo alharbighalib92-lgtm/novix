@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Check, Minus, Plus, Search, ShoppingBag, Timer, Trash2, X } from "lucide-react";
-import { cx } from "@/lib/format";
+import { cx, dayCount } from "@/lib/format";
 import { GoodArt, INK, input, Page, useGoods, useToast, useTr, VIOLET, Word, type Good } from "./kit";
 
 type View = "shop" | "product" | "checkout" | "done";
@@ -209,7 +209,7 @@ export default function StoreDemo() {
                     </div>
                     <button onClick={() => { add(chosen.id, qty); setBag(true); }} className="h-12 flex-1 rounded-2xl text-[15px] font-semibold text-white" style={{ background: VIOLET }}>{tr("أضف للسلة", "Add to cart")}</button>
                   </div>
-                  {!open.monthly && <p className="mt-5 flex items-center gap-2 text-[14px] text-black/70"><Timer size={17} /> {tr(`مدة التنفيذ ${chosen.deliveryDays} ${chosen.deliveryDays > 2 && chosen.deliveryDays < 11 ? "أيام" : "يوم"}`, `Ready in ${chosen.deliveryDays} days`)}</p>}
+                  {!open.monthly && <p className="mt-5 flex items-center gap-2 text-[14px] text-black/70"><Timer size={17} /> {tr(`مدة التنفيذ ${dayCount(chosen.deliveryDays, "ar")}`, `Ready in ${chosen.deliveryDays} days`)}</p>}
                 </div>
               </div>
             )}

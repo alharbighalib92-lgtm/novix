@@ -18,7 +18,11 @@ export function date(iso: string, locale: Locale, withTime = false) {
 }
 
 /** The word for days after a number: Arabic uses أيام from 3 to 10. */
-export const dayWord = (n: number, locale: Locale) => (locale === "ar" ? (n >= 3 && n <= 10 ? "أيام" : "يوماً") : n === 1 ? "day" : "days");
+/** "3 أيام", "12 يوماً"; one and two days have words of their own in Arabic. */
+export const dayCount = (n: number, locale: Locale) => {
+  if (locale === "ar") return n === 1 ? "يوم" : n === 2 ? "يومين" : `${n} ${n >= 3 && n <= 10 ? "أيام" : "يوماً"}`;
+  return `${n} ${n === 1 ? "day" : "days"}`;
+};
 
 export function cx(...a: (string | false | null | undefined)[]) {
   return a.filter(Boolean).join(" ");

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { RotateCcw, SendHorizontal, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
 import type { Service } from "@/lib/types";
-import { cx } from "@/lib/format";
+import { cx, dayCount } from "@/lib/format";
 import { hasWord, SERVICE_WORDS, useTr } from "./kit";
 
 const norm = (s: string) =>
@@ -30,7 +30,7 @@ function answer(raw: string, last: Service | undefined, services: Service[], { t
   if (hasWord(q, ["تواصل", "اكلم", "رقم", "واتساب", "موظف", "انسان", "contact", "whatsapp", "phone", "human", "person"])) return { text: tr("أكيد. كلّم الفريق على \u2066053\u00a0511\u00a09090\u2069 أو اكتب من صفحة «تواصل معنا».", "Of course. Reach the team on \u2066053\u00a0511\u00a09090\u2069 or through the Contact page.") };
   if (topic?.openPrice && (price || time)) return { text: tr(`${p(topic.name)} تبدأ من ${m(topic.packages[0].price)}، ومدتها ${topic.packages[0].deliveryDays} يوماً أو أكثر. نراجع فكرتك ونحدد السعر النهائي، وما تدفع شي قبلها.`, `${p(topic.name)} starts at ${m(topic.packages[0].price)} and takes ${topic.packages[0].deliveryDays} days or more. We review your idea and set the final price; you pay nothing before that.`), about: topic };
   if (topic?.packages.length && (price || time)) {
-    const rows = topic.packages.map((k) => `${p(k.name)}: ${price ? m(k.price) + (monthly ? tr(" شهرياً", " a month") : "") : ""}${price && time ? "، " : ""}${time && !monthly ? tr(`${k.deliveryDays} ${k.deliveryDays > 2 && k.deliveryDays < 11 ? "أيام" : "يوم"}`, `${k.deliveryDays} days`) : ""}`);
+    const rows = topic.packages.map((k) => `${p(k.name)}: ${price ? m(k.price) + (monthly ? tr(" شهرياً", " a month") : "") : ""}${price && time ? "، " : ""}${time && !monthly ? tr(`${dayCount(k.deliveryDays, "ar")}`, `${k.deliveryDays} days`) : ""}`);
     if (time && !price && monthly) return { text: tr("الصيانة اشتراك شهري، وتبدأ بعد تأكيد الطلب.", "Maintenance is a monthly plan that starts once your order is confirmed."), about: topic };
     return { text: `${price ? tr(`باقات ${p(topic.name)}:`, `${p(topic.name)} packages:`) : tr(`مدة تسليم ${p(topic.name)}:`, `Delivery for ${p(topic.name)}:`)}\n${rows.join("\n")}`, about: topic };
   }

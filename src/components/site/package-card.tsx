@@ -6,7 +6,7 @@ import { ProductBadge } from "./product-badge";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
-import { cx, dayWord } from "@/lib/format";
+import { cx, dayCount } from "@/lib/format";
 
 export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; pkg: Package; as?: "h2" | "h3" }) {
   const { t, p, m, locale } = useT();
@@ -37,7 +37,7 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         <div>
           <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.delivery")}</dt>
           <dd className="num mt-1 font-medium">
-            {monthly ? t("services.unlimited") : `${pkg.deliveryDays} ${dayWord(pkg.deliveryDays, locale)}`}{service.openPrice && ` ${t("open.more")}`}
+            {monthly ? t("services.unlimited") : dayCount(pkg.deliveryDays, locale)}{service.openPrice && ` ${t("open.more")}`}
           </dd>
         </div>
         {(monthly || pkg.revisions > 0) && (

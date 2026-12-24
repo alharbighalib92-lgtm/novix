@@ -79,6 +79,7 @@ export function ensureSchema(): Promise<void> {
     await priceList(c, !!first.rowCount);
     await aiOpenPrice(c, !!first.rowCount);
     await addMotion(c, !!first.rowCount);
+    await motionDays(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -168,6 +169,19 @@ async function addMotion(c: PoolClient, fresh: boolean) {
   if (!claim.rowCount || fresh || (await getDoc(c, "service", MOTION_SERVICE.id))) return;
   const brand = await getDoc<Service>(c, "service", "svc-brand");
   await putDoc(c, "service", MOTION_SERVICE.id, null, { ...MOTION_SERVICE, sort: brand ? brand.sort + 0.5 : MOTION_SERVICE.sort });
+}
+
+/** The owner's delivery times for Motion Graphics, once, in place of the 5 and 14 days it was added with. */
+async function motionDays(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('days:motion-1', '1') on conflict do nothing returning key");
+  const motion = claim.rowCount ? await getDoc<Service>(c, "service", MOTION_SERVICE.id, true) : null;
+  if (!motion) return;
+  const first: Record<string, number> = { "mg-s": 5, "mg-g": 14 };
+  const packages = motion.packages.map((k) => {
+    const own = MOTION_SERVICE.packages.find((m) => m.id === k.id);
+    return own && k.deliveryDays === first[k.id] ? { ...k, deliveryDays: own.deliveryDays } : k;
+  });
+  await putDoc(c, "service", motion.id, null, { ...motion, packages });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */
