@@ -284,24 +284,30 @@ export async function mailMessage(o: { order: Order; message: Message; customer:
 
 /* ---------------- site chat ---------------- */
 
-/** The bot handed a chat over, or a visitor wrote again while nobody was looking. */
-export async function mailChatForTeam(o: { chat: SiteChat; origin: string }) {
-  const { chat: c, origin } = o;
+/** A visitor wants customer service, wrote again while nobody was looking, or left their number. */
+export async function mailChatForTeam(o: { chat: SiteChat; origin: string; why: "asked" | "wrote" | "phone" }) {
+  const { chat: c, origin, why } = o;
   const who = c.name ?? "زائر";
   const last = c.messages.filter((m) => m.from === "client").slice(-4).map((m) => m.text).join("\n");
+  const say = {
+    asked: { title: `${who} يبي خدمة العملاء`, lead: "حوّله لك البوت من محادثة الموقع، وينتظرك تكلمه.", en: `${c.name ?? "A visitor"} wants customer service` },
+    wrote: { title: `رسالة جديدة من ${who}`, lead: "كتب لك في محادثة الموقع وينتظر ردك.", en: `New message from ${c.name ?? "a visitor"}` },
+    phone: { title: `${who} ترك لك رقمه`, lead: "تقدر ترد عليه من المحادثة، أو تكلمه على جواله.", en: `${c.name ?? "A visitor"} left a number` },
+  }[why];
   await toOwner(
-    `💬 ${who} ينتظر ردك في محادثة الموقع`,
+    `💬 ${say.title}`,
     {
       preheader: cut(last, 120),
-      title: `${who} ينتظر ردك`,
-      lead: "حوّل لك البوت محادثة من الموقع. افتحها ورد عليه من لوحة التحكم.",
-      quote: { label: who, text: cut(last, 1200) },
+      title: say.title,
+      lead: say.lead,
+      quote: { label: "كتب لك", text: cut(last, 1200) },
       rows: [
+        ["الاسم", c.name ?? ""],
         ["الجوال", c.phone ?? ""],
         ["الإيميل", c.email ?? ""],
       ],
-      button: { href: `${origin}/admin9090/chats?id=${c.id}`, label: "افتح المحادثة" },
-      en: { title: `${c.name ?? "A visitor"} is waiting for your reply`, lead: "The bot passed you a chat from the site." },
+      button: { href: `${origin}/admin9090/chats?id=${c.id}`, label: "رد عليه الآن" },
+      en: { title: say.en, lead: "Open the chat in the dashboard to reply." },
     },
     c.email,
   );

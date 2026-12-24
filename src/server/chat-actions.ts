@@ -70,9 +70,13 @@ export async function sendChat(input: { text: string; pick?: string }): Promise<
   });
   if (!("chat" in r) || !r.chat) return { error: "slow" };
   const { chat, handed } = r;
-  if (chat.state === "human" && away(chat.seen?.team) && (await mailGate(`mail:chat:${chat.id}`, handed ? 2 : 10))) {
-    const origin = await siteOrigin();
-    after(() => mailChatForTeam({ chat, origin }));
+  if (chat.state === "human") {
+    // The handover itself is always emailed. Later messages are, at most every 10 minutes, while nobody is looking.
+    const due = (handed || away(chat.seen?.team)) && (await mailGate(`mail:chat:${chat.id}`, handed ? 0 : 10));
+    if (due) {
+      const origin = await siteOrigin();
+      after(() => mailChatForTeam({ chat, origin, why: handed ? "asked" : "wrote" }));
+    }
   }
   return { chat };
 }
@@ -85,6 +89,10 @@ export async function saveChatContact(input: { name: string; phone: string }): P
   const mine = await visitorChat(await currentUser());
   if (!mine) throw new Error("Not found");
   const chat = await change(mine.id, (c) => ({ ...c, name, phone }));
+  if (chat && (mine.phone !== phone || mine.name !== name) && (await mailGate(`mail:chatphone:${chat.id}`, 5))) {
+    const origin = await siteOrigin();
+    after(() => mailChatForTeam({ chat, origin, why: "phone" }));
+  }
   return { chat: chat! };
 }
 
