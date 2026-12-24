@@ -19,9 +19,11 @@ import { ArrowIcon } from "@/components/site/arrow";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
-import type { ServiceCategory } from "@/lib/types";
+import type { Service, ServiceCategory } from "@/lib/types";
 
 const CATS: ServiceCategory[] = ["build", "commerce", "intelligence", "brand"];
+/** Motion Graphics is shown third, right after E-commerce Development, so on this page it sits in the first group. */
+const groupOf = (s: Service): ServiceCategory => (s.slug === "motion-graphics" ? "build" : s.category);
 
 export function Home() {
   const { t, p } = useT();
@@ -72,7 +74,7 @@ export function Home() {
 
         <div className="mt-16 flex flex-col gap-14">
           {CATS.map((c) => {
-            const list = active.filter((s) => s.category === c);
+            const list = active.filter((s) => groupOf(s) === c);
             if (!list.length) return null;
             return (
               <Reveal key={c} className="grid gap-6 lg:grid-cols-12">
