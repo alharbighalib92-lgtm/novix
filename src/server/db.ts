@@ -80,6 +80,7 @@ export function ensureSchema(): Promise<void> {
     await aiOpenPrice(c, !!first.rowCount);
     await addMotion(c, !!first.rowCount);
     await motionDays(c);
+    await motionVoice(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -182,6 +183,26 @@ async function motionDays(c: PoolClient) {
     return own && k.deliveryDays === first[k.id] ? { ...k, deliveryDays: own.deliveryDays } : k;
   });
   await putDoc(c, "service", motion.id, null, { ...motion, packages });
+}
+
+/** Voice-over is an option of the Professional package. Changes the lines that said it was included, once; the owner's own edits stay. */
+async function motionVoice(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:motion-voice-1', '1') on conflict do nothing returning key");
+  const motion = claim.rowCount ? await getDoc<Service>(c, "service", MOTION_SERVICE.id, true) : null;
+  if (!motion) return;
+  const now: Record<string, string> = {
+    "تعليق صوتي احترافي": "تعليق صوتي احترافي (اختياري)",
+    "Professional voice-over": "Professional voice-over (optional)",
+    "سيناريو وستوري بورد وتعليق صوتي في الاحترافية": MOTION_SERVICE.highlights.ar[2],
+    "Script, storyboard and voice-over in Professional": MOTION_SERVICE.highlights.en[2],
+  };
+  const lines = (v: { ar: string[]; en: string[] }) => ({ ar: v.ar.map((x) => now[x] ?? x), en: v.en.map((x) => now[x] ?? x) });
+  const description = {
+    ar: motion.description.ar.replace("ثم نحرّك ونسجّل الصوت حتى الإخراج النهائي.", "ثم نحرّك المقطع حتى الإخراج النهائي، مع تعليق صوتي إذا رغبت."),
+    en: motion.description.en.replace("then animate it and record the voice, through to the final film.", "then animate it through to the final film, with a voice-over if you want one."),
+  };
+  const packages = motion.packages.map((k) => ({ ...k, features: lines(k.features) }));
+  await putDoc(c, "service", motion.id, null, { ...motion, description, highlights: lines(motion.highlights), packages });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */

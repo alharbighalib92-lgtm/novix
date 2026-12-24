@@ -14,13 +14,13 @@ export const MOTION_SERVICE: Service = {
   name: l("موشن جرافيكس", "Motion Graphics"),
   tagline: l("نحوّل فكرتك إلى مقطع يشد الانتباه.", "We turn your idea into a video people stop for."),
   description: l(
-    "في NOVIX، نصمم مقاطع موشن جرافيكس تشرح خدمتك أو منتجك في وقت قصير، بنصوص وعناصر متحركة وموسيقى ومؤثرات صوتية، وبمقاس يناسب المنصة التي تنشر عليها.\n\nاختر الباقة الأساسية إذا كان النص جاهزاً وتحتاج مقطعاً احترافياً مدته 30 ثانية. واختر الاحترافية إذا كنت تريد إنتاجاً إعلانياً متكاملاً: نبدأ من الفكرة، ونكتب السيناريو، ونرسم الستوري بورد، ثم نحرّك ونسجّل الصوت حتى الإخراج النهائي.",
-    "At NOVIX, we design motion graphics videos that explain your service or product in a short time, with moving text and visuals, music and sound effects, in the size your platform needs.\n\nChoose Basic if your text is ready and you need a professional 30-second video. Choose Professional for a complete ad production: we start from the idea, write the script and draw the storyboard, then animate it and record the voice, through to the final film.",
+    "في NOVIX، نصمم مقاطع موشن جرافيكس تشرح خدمتك أو منتجك في وقت قصير، بنصوص وعناصر متحركة وموسيقى ومؤثرات صوتية، وبمقاس يناسب المنصة التي تنشر عليها.\n\nاختر الباقة الأساسية إذا كان النص جاهزاً وتحتاج مقطعاً احترافياً مدته 30 ثانية. واختر الاحترافية إذا كنت تريد إنتاجاً إعلانياً متكاملاً: نبدأ من الفكرة، ونكتب السيناريو، ونرسم الستوري بورد، ثم نحرّك المقطع حتى الإخراج النهائي، مع تعليق صوتي إذا رغبت.",
+    "At NOVIX, we design motion graphics videos that explain your service or product in a short time, with moving text and visuals, music and sound effects, in the size your platform needs.\n\nChoose Basic if your text is ready and you need a professional 30-second video. Choose Professional for a complete ad production: we start from the idea, write the script and draw the storyboard, then animate it through to the final film, with a voice-over if you want one.",
   ),
   highlights: list(
     ["تحريك النصوص والعناصر البصرية", "Animated text and visuals"],
     ["موسيقى ومؤثرات صوتية", "Music and sound effects"],
-    ["سيناريو وستوري بورد وتعليق صوتي في الاحترافية", "Script, storyboard and voice-over in Professional"],
+    ["سيناريو وستوري بورد في الاحترافية، والتعليق الصوتي اختياري", "Script and storyboard in Professional, with optional voice-over"],
     ["جودة تصل إلى 4K", "Up to 4K quality"],
   ),
   packages: [
@@ -59,7 +59,7 @@ export const MOTION_SERVICE: Service = {
         ["رسوم توضيحية وتحريكات متقدمة", "Illustrations and advanced animation"],
         ["تحريك شخصيات وعناصر ثلاثية الأبعاد عند الحاجة", "Character and 3D animation where the project needs it"],
         ["مؤثرات بصرية وسينمائية متقدمة", "Advanced visual and cinematic effects"],
-        ["تعليق صوتي احترافي", "Professional voice-over"],
+        ["تعليق صوتي احترافي (اختياري)", "Professional voice-over (optional)"],
         ["مزامنة التعليق الصوتي مع الحركة", "Voice-over timed to the motion"],
         ["موسيقى ومؤثرات صوتية مرخصة", "Licensed music and sound effects"],
         ["مقدمة وخاتمة تحمل الهوية التجارية", "Intro and outro in your brand identity"],
@@ -77,7 +77,7 @@ export const MOTION_COMPARE: { name: L; cells: [boolean | L, boolean | L] }[] = 
   { name: l("مدة المقطع", "Video length"), cells: [l("30 ثانية", "30 seconds"), l("حتى 3 دقائق", "Up to 3 minutes")] },
   { name: l("السيناريو", "Script"), cells: [false, true] },
   { name: l("الستوري بورد", "Storyboard"), cells: [false, true] },
-  { name: l("التعليق الصوتي", "Voice-over"), cells: [l("اختياري", "Optional"), true] },
+  { name: l("التعليق الصوتي", "Voice-over"), cells: [false, l("اختياري", "Optional")] },
   { name: l("تحريك 3D", "3D animation"), cells: [false, l("حسب المشروع", "Depends on the project")] },
   { name: l("الجودة", "Quality"), cells: [l("Full HD", "Full HD"), l("4K", "4K")] },
   { name: l("المقاسات", "Sizes"), cells: [l("مقاس واحد", "One"), l("مقاسان", "Two")] },
@@ -90,6 +90,6 @@ export const MOTION_STEPS: { name: L; text: L }[] = [
   { name: l("السيناريو", "Script"), text: l("نكتب النص الإعلاني كاملاً وتعتمده.", "We write the full ad script and you approve it.") },
   { name: l("الستوري بورد", "Storyboard"), text: l("تشوف كل لقطة مرسومة قبل ما نبدأ التحريك.", "You see every shot drawn before we animate it.") },
   { name: l("التصميم والتحريك", "Design and animation"), text: l("نصمم المشاهد والشخصيات ونحركها.", "We design the scenes and characters and bring them to life.") },
-  { name: l("الصوت", "Sound"), text: l("تعليق صوتي متزامن مع الحركة، وموسيقى ومؤثرات مرخصة.", "Voice-over timed to the motion, with licensed music and effects.") },
+  { name: l("الصوت", "Sound"), text: l("موسيقى ومؤثرات مرخصة، وتعليق صوتي متزامن مع الحركة إذا رغبت.", "Licensed music and effects, plus a voice-over timed to the motion if you want one.") },
   { name: l("الإخراج النهائي", "Final film"), text: l("نسخة 4K بمقاسين، ونسخة بدون موسيقى.", "A 4K version in two sizes, and one without music.") },
 ];

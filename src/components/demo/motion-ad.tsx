@@ -125,7 +125,7 @@ export default function MotionAdDemo() {
           {[false, true].map((v) => <button key={String(v)} type="button" aria-pressed={pro === v} onClick={() => choose(v)} className={cx("h-11 flex-1 rounded-xl text-[15.5px] font-semibold transition-colors", pro === v ? "bg-violet text-white" : "text-ink")}>{v ? tr("الاحترافية", "Professional") : tr("الأساسية", "Basic")}</button>)}
         </div>
         <p className="mt-3 text-[14.5px] leading-relaxed text-black/75">
-          {pro ? tr("سيناريو وستوري بورد ثم إعلان ثلاثي الأبعاد بمقدمة وخاتمة. التعليق الصوتي نسجّله لمشروعك.", "A script and storyboard, then a 3D ad with an intro and outro. We record the voice-over for your project.") : tr("نصّك الجاهز يتحرك مع موسيقى ومؤثرات، بمقاس واحد. هذه عينة 10 ثواني، ومقطعك 30.", "Your own text, animated with music and effects, in one size. This sample is 10 seconds; yours is 30.")}
+          {pro ? tr("سيناريو وستوري بورد ثم إعلان ثلاثي الأبعاد بمقدمة وخاتمة. والتعليق الصوتي اختياري لمشروعك.", "A script and storyboard, then a 3D ad with an intro and outro. Voice-over is optional for your project.") : tr("نصّك الجاهز يتحرك مع موسيقى ومؤثرات، بمقاس واحد. هذه عينة 10 ثواني، ومقطعك 30.", "Your own text, animated with music and effects, in one size. This sample is 10 seconds; yours is 30.")}
         </p>
 
         <div className="mt-5 flex items-center justify-between gap-3">
