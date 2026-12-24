@@ -53,6 +53,10 @@
 #slate .z{display:flex;justify-content:space-between;padding-top:34px}#slate .z b{font-size:80px;line-height:1.3;font-weight:600;display:block}
 #stick{width:1380px;height:150px;background:repeating-linear-gradient(118deg,#f7f5fb 0 115px,#141118 115px 230px,#6b2cf5 230px 345px,#141118 345px 460px)}#stickb{width:1380px;height:150px;background:repeating-linear-gradient(62deg,#f7f5fb 0 115px,#141118 115px 230px,#6b2cf5 230px 345px,#141118 345px 460px)}
 #reel{width:3000px;height:640px;background:#141118;direction:ltr;display:flex;align-items:center;gap:20px;padding:0 10px}#reel:before,#reel:after{content:"";position:absolute;inset-inline:0;height:34px;background:repeating-linear-gradient(90deg,#0000 0 14px,#e9e2ff 14px 48px,#0000 48px 62px)}#reel:before{top:20px}#reel:after{bottom:20px}#reel i{flex:1;height:480px;border-radius:12px;background:center/cover}
+
+/* the rings of the code lock */
+.ring{direction:ltr;background:#fbfaff;color:#121017;font-family:U}.ring div{display:grid;place-items:center;border-top:2px solid #e3dff0}
+.ringd{width:460px}.ringd div{height:565px;font-size:400px;line-height:1}
 </style>
 <svg width=0 height=0 style="position:absolute"><filter id=pencil x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type=fractalNoise baseFrequency=.02 numOctaves=2 seed=8 result=n /><feDisplacementMap in=SourceGraphic in2=n scale=9 result=d /><feTurbulence type=fractalNoise baseFrequency=.9 numOctaves=2 result=g /><feColorMatrix in=g values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 1.9" result=m /><feComposite in=d in2=m operator=in /></filter></svg>
 
@@ -82,3 +86,5 @@
 <div class=s id=stick></div><div class=s id=stickb></div>
 <div class=s id=reel><i style="background-image:url(tex/reel1.jpg)"></i><i style="background-image:url(tex/reel2.jpg)"></i><i style="background-image:url(tex/reel3.jpg)"></i><i style="background-image:url(tex/reel4.jpg)"></i><i style="background-image:url(tex/reel5.jpg)"></i><i style="background-image:url(tex/reel6.jpg)"></i><i style="background-image:url(tex/reel7.jpg)"></i><i style="background-image:url(tex/reel8.jpg)"></i></div>
 <script>let x=0,s='',r=7;while(x<640){r=(r*73+41)%97;const w=3+r%4*3;s+=`<rect x=${x} width=${w} height=104 fill="#141218"/>`;x+=w+3+r%3*3}bc.innerHTML=s</script>
+<div class="s ring ringd" id=ringd0><div>0</div><div>1</div><div>2</div><div>3</div><div>4</div></div>
+<div class="s ring ringd" id=ringd1><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div></div>

@@ -45,7 +45,7 @@ export async function newChatId() {
 }
 
 /** Counts one use from this connection in the current hour. Keeps a hash that changes daily, not the address. */
-async function underLimit(what: "chat" | "file", most: number) {
+export async function underLimit(what: "chat" | "file" | "code" | "reset", most: number) {
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || "local";
   const day = new Date().toISOString().slice(0, 10);

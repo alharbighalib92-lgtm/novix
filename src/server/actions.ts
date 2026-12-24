@@ -1,10 +1,10 @@
 "use server";
 
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { dropPhoneKey, hasPhoneKey, newPhoneKey } from "./phone";
 import { id, isEmail, mailGate, now, opt, siteOrigin, str, userById } from "./util";
-import { botConfig, publicBot, visitorChat } from "./site-chat";
+import { botConfig, publicBot, underLimit, visitorChat } from "./site-chat";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import {
   currentUser,
@@ -25,7 +25,8 @@ import {
 } from "./auth";
 import { createTapCharge, tapConfig } from "./tap";
 import { settleTapCharge } from "./settle";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
@@ -231,6 +232,83 @@ export async function updateProfile(patch: { name?: string; phone?: string; comp
     opt(patch?.company, 120) ?? null,
   ]);
   return getSnapshot();
+}
+
+/* ---------------- forgotten password ---------------- */
+
+const CODE_MIN = 10;
+const CODE_TRIES = 5;
+const CODES_A_DAY = 8;
+type PasswordCode = { hash: string; until: number; tries: number };
+
+/** Digits typed with an Arabic keyboard count too. */
+const digits = (v: unknown) => str(v, 40).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, "");
+
+/**
+ * Emails a six-digit code to set a new password. The answer is the same whether or not the email has an account,
+ * and the work runs after it, so neither the words nor the timing tell which emails are registered.
+ */
+export async function requestPasswordCode(input: string): Promise<{ ok: true } | { error: "invalid" | "off" | "slow" }> {
+  await ensureSchema();
+  const email = str(input, 200).toLowerCase();
+  if (!isEmail(email)) return { error: "invalid" };
+  if (!mailConfig().enabled) return { error: "off" };
+  if (!(await underLimit("code", 12))) return { error: "slow" };
+  after(async () => {
+    const r = await db().query("select * from users where lower(email) = $1", [email]);
+    if (!r.rows[0]) return;
+    const user = rowToUser(r.rows[0]);
+    if (!(await mailGate(`mail:pw:${user.id}`, 0.9))) return;
+    const day = now().slice(0, 10);
+    const sent = await db().query(
+      `insert into meta(key, value) values ($1, $2) on conflict (key) do update
+       set value = case when split_part(meta.value, ' ', 1) = $3 then $3 || ' ' || (split_part(meta.value, ' ', 2)::int + 1) else $2 end
+       returning split_part(value, ' ', 2)::int as n`,
+      [`pwday:${user.id}`, `${day} 1`, day],
+    );
+    if (sent.rows[0].n > CODES_A_DAY) return;
+    const code = String(randomInt(1_000_000)).padStart(6, "0");
+    const saved: PasswordCode = { hash: await hashPassword(code), until: Date.now() + CODE_MIN * 60_000, tries: 0 };
+    await db().query("insert into meta(key, value) values ($1, $2) on conflict (key) do update set value = excluded.value", [`pwcode:${user.id}`, JSON.stringify(saved)]);
+    await mailPasswordCode({ user, code, minutes: CODE_MIN });
+  });
+  return { ok: true };
+}
+
+/** Sets a new password with the emailed code, signs every other device out and signs this one in. */
+export async function resetPassword(input: { email: string; code: string; password: string }): Promise<{ error: "invalid" | "short" | "slow" } | { snapshot: Snapshot }> {
+  await ensureSchema();
+  const email = str(input?.email, 200).toLowerCase();
+  const code = digits(input?.code);
+  const password = String(input?.password ?? "");
+  if (password.length < 6 || password.length > 200) return { error: "short" };
+  if (!(await underLimit("reset", 40))) return { error: "slow" };
+  const row = (await db().query("select * from users where lower(email) = $1", [email])).rows[0];
+  const key = `pwcode:${row?.id ?? ""}`;
+  // The try is counted before the code is checked, so guesses sent at the same moment each use one up.
+  const saved = await tx(async (q) => {
+    const r = await q.query("select value from meta where key = $1 for update", [key]);
+    if (!r.rows[0]) return null;
+    const c = JSON.parse(r.rows[0].value) as PasswordCode;
+    if (c.until < Date.now() || c.tries >= CODE_TRIES) return null;
+    await q.query("update meta set value = $2 where key = $1", [key, JSON.stringify({ ...c, tries: c.tries + 1 })]);
+    return c;
+  });
+  const ok = saved ? await verifyPassword(code, saved.hash) : (await hashPassword("x"), false);
+  if (!row || !saved || !ok) return { error: "invalid" };
+  const hash = await hashPassword(password);
+  const done = await tx(async (q) => {
+    // Only the request that removes this very code may use it.
+    const used = await q.query("delete from meta where key = $1 and value::jsonb->>'hash' = $2", [key, saved.hash]);
+    if (!used.rowCount) return false;
+    await q.query("update users set password_hash = $2 where id = $1", [row.id, hash]);
+    await q.query("delete from sessions where user_id = $1", [row.id]);
+    return true;
+  });
+  if (!done) return { error: "invalid" };
+  await startSession(row.id);
+  // An admin still needs the dashboard PIN: an email code alone never opens the dashboard.
+  return { snapshot: await snapshotFor(withPin({ ...rowToUser(row), role: roleFor(row.email) === "admin" ? "admin" : row.role }, false)) };
 }
 
 /* ---------------- dashboard PIN ---------------- */

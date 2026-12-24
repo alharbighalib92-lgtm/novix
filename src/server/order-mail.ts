@@ -1,6 +1,6 @@
 import type { ChatLine, Inquiry, Message, Order, Package, Payment, Service, SiteChat, Stage, User } from "@/lib/types";
 import { BANK } from "@/lib/business";
-import { mailConfig, renderEmail, sendMail, trySend, type Email } from "./mail";
+import { mailConfig, renderCodeEmail, renderEmail, sendMail, trySend, type Email } from "./mail";
 
 /* All the emails NOVIX sends: to customers about their orders, and to the owner about new business. */
 
@@ -374,6 +374,11 @@ export async function mailWelcome(o: { user: User; origin: string }) {
     en: { title: "Welcome to NOVIX", lead: "Your account is ready. Order a service, follow your project step by step, and chat with our team." },
   });
 }
+
+/* ---------------- forgotten password ---------------- */
+
+export const mailPasswordCode = (o: { user: User; code: string; minutes: number }) =>
+  sendMail({ to: o.user.email, subject: "كود تغيير كلمة المرور 🔓", ...renderCodeEmail({ name: first(o.user.name), code: o.code, minutes: o.minutes }) });
 
 /* ---------------- test ---------------- */
 

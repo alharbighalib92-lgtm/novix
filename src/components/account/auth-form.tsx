@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Field, Input } from "../ui/field";
 import { Button } from "../ui/button";
+import { ForgotPassword } from "./forgot-password";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import type { User } from "@/lib/types";
@@ -21,7 +22,7 @@ export function AuthForm({
   const { t } = useT();
   const signIn = useStore((s) => s.signIn);
   const signUp = useStore((s) => s.signUp);
-  const [mode, setMode] = useState(initialMode);
+  const [mode, setMode] = useState<"in" | "up" | "forgot">(initialMode);
   const [f, setF] = useState({ name: "", email: "", password: "", company: "", phone: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,9 @@ export function AuthForm({
     }
   };
 
+  if (mode === "forgot")
+    return <ForgotPassword email={f.email} onBack={(email) => { setF((v) => ({ ...v, email, password: "" })); setErr(null); setMode("in"); }} onDone={onDone} />;
+
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {mode === "up" && (
@@ -68,6 +72,11 @@ export function AuthForm({
           <Input id={id} type="password" dir="ltr" value={f.password} onChange={set("password")} autoComplete={mode === "in" ? "current-password" : "new-password"} required />
         )}
       </Field>
+      {mode === "in" && (
+        <button type="button" className="-mt-2 min-h-8 self-start text-sm font-medium text-graphite underline underline-offset-4 hover:text-violet" onClick={() => setMode("forgot")}>
+          {t("forgot.link")}
+        </button>
+      )}
       {mode === "up" && (
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t("auth.company")}>{(id) => <Input id={id} value={f.company} onChange={set("company")} />}</Field>

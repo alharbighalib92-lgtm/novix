@@ -62,6 +62,8 @@ interface Actions {
   refresh: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<User | null>;
   signUp: (u: { name: string; email: string; password: string; company?: string; phone?: string }) => Promise<User | "exists" | "invalid">;
+  /** Sets a new password with the emailed code and signs in. */
+  resetPassword: (v: { email: string; code: string; password: string }) => Promise<User | "invalid" | "short" | "slow">;
   signOut: () => Promise<void>;
   /** Second admin sign-in step. Returns null when the PIN unlocked the dashboard. */
   enterPin: (pin: string) => Promise<api.PinError | null>;
@@ -166,6 +168,12 @@ export const useStore = create<State & Actions>()(
         },
         signUp: async (u) => {
           const r = await api.signUp(u);
+          if ("error" in r) return r.error;
+          apply(r.snapshot);
+          return r.snapshot.me!;
+        },
+        resetPassword: async (v) => {
+          const r = await api.resetPassword(v);
           if ("error" in r) return r.error;
           apply(r.snapshot);
           return r.snapshot.me!;

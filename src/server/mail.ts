@@ -1,6 +1,8 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { STAGES, type Stage } from "@/lib/types";
 import { FREELANCE_DOC } from "@/lib/business";
+import { lockPicture } from "./code-lock";
+import { LOCK } from "./code-lock-art";
 
 /**
  * Emails, sent from a Gmail account over SMTP.
@@ -23,7 +25,10 @@ export const assetBase = () => (process.env.SITE_URL || "https://novix-sa.vercel
 
 let transport: Transporter | null = null;
 
-export type Mail = { to: string; subject: string; html: string; text: string; replyTo?: string };
+export type Mail = { to: string; subject: string; html: string; text: string; replyTo?: string; attachments?: Attachment[] };
+
+/** A picture inside the email itself, shown with src="cid:…". */
+type Attachment = { filename: string; content: Buffer; cid: string; contentType: string; contentDisposition: "inline" };
 
 /** Sends one email. Never throws: a failed email must not break an order. */
 export async function sendMail(m: Mail): Promise<boolean> {
@@ -50,6 +55,7 @@ export async function trySend(m: Mail): Promise<{ ok: boolean; error?: string }>
       subject: m.subject,
       html: m.html,
       text: m.text,
+      attachments: m.attachments,
       signal: AbortSignal.timeout(15_000),
     });
     return { ok: true };
@@ -124,6 +130,40 @@ function tracker(stage: Stage) {
 </div></td></tr>`;
 }
 
+/** The page around every email: logo, white card, footer. `card` is the card's table rows. */
+function page(title: string, preheader: string, card: string) {
+  const base = assetBase();
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#eeebf6;font-family:${FONT};-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eeebf6"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
+<tr><td align="center" style="padding:4px 0 20px"><img src="${base}/email/logo.png" width="112" alt="NOVIX" style="display:block;width:112px;height:auto;border:0"></td></tr>
+<tr><td style="background:#ffffff;border-radius:24px;box-shadow:0 20px 50px rgba(40,20,90,.10)">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="font-family:${FONT}">
+${card}
+</table></td></tr>
+<tr><td align="center" style="padding:24px 16px 8px;font-size:13px;color:#8d8b99;line-height:1.9">
+<div style="font-weight:700;color:#4a4858">تصميم. برمجة. أتمتة.</div>
+<div style="direction:ltr">Design. Develop. Automate.</div>
+<div style="margin-top:8px"><a href="${base}" style="color:${VIOLET};text-decoration:none;font-weight:600">novix-sa.vercel.app</a>
+&nbsp;·&nbsp;<span style="direction:ltr;unicode-bidi:embed">053 511 9090</span>
+&nbsp;·&nbsp;<a href="mailto:novix.ksa@gmail.com" style="color:#8d8b99;text-decoration:none">novix.ksa@gmail.com</a></div>
+<div style="margin-top:4px">وثيقة العمل الحر · Freelance document: <span style="direction:ltr;unicode-bidi:embed">${FREELANCE_DOC}</span></div>
+</td></tr>
+</table></td></tr></table>
+</body></html>`;
+}
+
+const enPart = (en: Email["en"]) => `<tr><td dir="ltr" style="padding:24px 32px 30px;text-align:left">
+<div style="background:#f7f7fa;border-radius:16px;padding:16px 18px">
+<div style="font-size:14.5px;font-weight:700;color:${INK};margin-bottom:4px">${esc(en.title)}</div>
+<div style="font-size:13.5px;line-height:1.65;color:${MUTED}">${esc(en.lead)}</div></div>
+</td></tr>`;
+
+const TEXT_FOOT = ["NOVIX · 053 511 9090 · novix.ksa@gmail.com", `وثيقة العمل الحر / Freelance document: ${FREELANCE_DOC}`];
+
 /** One branded email, Arabic first (right to left) with a short English part under it. */
 export function renderEmail(e: Email) {
   const base = assetBase();
@@ -164,16 +204,7 @@ ${rows
 عندك سؤال؟ رد على هذا الإيميل، أو كلمنا واتساب على
 <a href="https://wa.me/966535119090" style="color:${VIOLET};font-weight:700;text-decoration:none;direction:ltr;unicode-bidi:embed">053 511 9090</a></div></td></tr>`;
 
-  const html = `<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(e.title)}</title></head>
-<body style="margin:0;padding:0;background:#eeebf6;font-family:${FONT};-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(e.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eeebf6"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">
-<tr><td align="center" style="padding:4px 0 20px"><img src="${base}/email/logo.png" width="112" alt="NOVIX" style="display:block;width:112px;height:auto;border:0"></td></tr>
-<tr><td style="background:#ffffff;border-radius:24px;box-shadow:0 20px 50px rgba(40,20,90,.10)">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="font-family:${FONT}">
-${hero}
+  const html = page(e.title, e.preheader, `${hero}
 <tr><td dir="rtl" style="padding:30px 32px 0;text-align:right">
 ${tag}
 <h1 style="margin:0 0 12px;font-size:27px;line-height:1.45;color:${INK};font-weight:800">${esc(e.title)}</h1>
@@ -185,22 +216,7 @@ ${next}
 ${table}
 ${button}
 ${help}
-<tr><td dir="ltr" style="padding:24px 32px 30px;text-align:left">
-<div style="background:#f7f7fa;border-radius:16px;padding:16px 18px">
-<div style="font-size:14.5px;font-weight:700;color:${INK};margin-bottom:4px">${esc(e.en.title)}</div>
-<div style="font-size:13.5px;line-height:1.65;color:${MUTED}">${esc(e.en.lead)}</div></div>
-</td></tr>
-</table></td></tr>
-<tr><td align="center" style="padding:24px 16px 8px;font-size:13px;color:#8d8b99;line-height:1.9">
-<div style="font-weight:700;color:#4a4858">تصميم. برمجة. أتمتة.</div>
-<div style="direction:ltr">Design. Develop. Automate.</div>
-<div style="margin-top:8px"><a href="${base}" style="color:${VIOLET};text-decoration:none;font-weight:600">novix-sa.vercel.app</a>
-&nbsp;·&nbsp;<span style="direction:ltr;unicode-bidi:embed">053 511 9090</span>
-&nbsp;·&nbsp;<a href="mailto:novix.ksa@gmail.com" style="color:#8d8b99;text-decoration:none">novix.ksa@gmail.com</a></div>
-<div style="margin-top:4px">وثيقة العمل الحر · Freelance document: <span style="direction:ltr;unicode-bidi:embed">${FREELANCE_DOC}</span></div>
-</td></tr>
-</table></td></tr></table>
-</body></html>`;
+${enPart(e.en)}`);
 
   const text = [
     e.title,
@@ -215,10 +231,38 @@ ${help}
     e.en.title,
     e.en.lead,
     "",
-    "NOVIX · 053 511 9090 · novix.ksa@gmail.com",
-    `وثيقة العمل الحر / Freelance document: ${FREELANCE_DOC}`,
+    ...TEXT_FOOT,
   ]
     .filter((x) => x !== "")
     .join("\n");
   return { html, text };
+}
+
+/** The email with a password code: the customer's code on the rings of a 3D padlock that has just opened. */
+export function renderCodeEmail({ name, code, minutes }: { name: string; code: string; minutes: number }): Pick<Mail, "html" | "text" | "attachments"> {
+  const title = `كودك وصل يا ${name}!`;
+  const lead = "اكتب الكود في صفحة نوفكس، وحط كلمة مرورك الجديدة.";
+  const valid = `صالح لمدة ${minutes} دقائق، ويشتغل مرة واحدة.`;
+  const safe = "ما طلبت تغيير كلمة المرور؟ تجاهل هذا الإيميل وما راح يتغير شي في حسابك. ولا تعطي الكود لأي أحد، حتى لو قال إنه من نوفكس.";
+  const en = {
+    title: "Your NOVIX password code",
+    lead: `Enter this code on the NOVIX page and choose a new password. It works once, for ${minutes} minutes. Didn't ask for it? Ignore this email, and never share the code.`,
+  };
+  const html = page(
+    title,
+    `افتح الإيميل وانسخ الكود. ${valid}`,
+    `<tr><td dir="rtl" align="center" bgcolor="${LOCK.floor}" style="background-color:${LOCK.floor};border-radius:24px 24px 0 0;padding:0 0 34px;text-align:center"><img src="cid:code@novix" width="600" alt="${code}" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:24px 24px 0 0;font-family:${FONT};font-size:40px;line-height:1.6;color:${INK};text-align:center">
+<h1 style="margin:10px 28px 8px;font-size:30px;line-height:1.4;color:${INK};font-weight:800">${esc(title)}</h1>
+<p style="margin:0 28px 22px;font-size:16px;line-height:1.8;color:#2a2340">${esc(lead)}</p>
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td dir="ltr" align="center" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:18px;padding:14px 26px 14px 34px;font-family:'Segoe UI',Arial,sans-serif;font-size:34px;line-height:1.25;font-weight:800;letter-spacing:8px;color:${INK};box-shadow:0 14px 30px rgba(60,20,160,.22)">${code}</td></tr></table>
+<p style="margin:18px 28px 0;font-size:14px;line-height:1.7;color:#2a2340">${esc(valid)}</p>
+</td></tr>
+<tr><td dir="rtl" style="padding:26px 32px 0;text-align:right;font-size:14.5px;line-height:1.9;color:#3b3a46">${esc(safe)}</td></tr>
+${enPart(en)}`,
+  );
+  return {
+    html,
+    text: [title, "", code, "", lead, valid, "", safe, "", "—", en.title, en.lead, "", ...TEXT_FOOT].join("\n"),
+    attachments: [{ filename: "novix-code.png", content: lockPicture(code), cid: "code@novix", contentType: "image/png", contentDisposition: "inline" }],
+  };
 }
