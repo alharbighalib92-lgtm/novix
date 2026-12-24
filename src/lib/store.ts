@@ -26,6 +26,7 @@ import type {
   Wallet,
   WalletTxKind,
   VisitStats,
+  CartItem,
   ShortItem,
 } from "./types";
 
@@ -57,11 +58,16 @@ interface State {
   chats: SiteChat[];
   bot: BotConfig;
   visits: VisitStats | null;
+  /** Newest first, one line per service. Kept in the browser. */
+  cart: CartItem[];
 }
 
 interface Actions {
   setLocale: (l: Locale) => void;
   refresh: () => Promise<void>;
+  /** Adds a service to the cart, or updates its line; what isn't given stays as it was. */
+  putCart: (i: { serviceId: string; packageId?: string; addonIds?: string[] }) => void;
+  dropCart: (serviceId: string) => void;
   signIn: (email: string, password: string) => Promise<User | null>;
   signUp: (u: { name: string; email: string; password: string; company?: string; phone?: string }) => Promise<User | "exists" | "invalid">;
   /** Sets a new password with the emailed code and signs in. */
@@ -158,8 +164,16 @@ export const useStore = create<State & Actions>()(
         chats: [],
         bot: BOT_DEFAULT,
         visits: null,
+        cart: [],
 
         setLocale: (locale) => set({ locale }),
+        putCart: (i) =>
+          set((st) => {
+            const old = st.cart.find((x) => x.serviceId === i.serviceId);
+            const next = { serviceId: i.serviceId, packageId: i.packageId ?? old?.packageId, addonIds: i.addonIds ?? old?.addonIds ?? [] };
+            return { cart: old ? st.cart.map((x) => (x === old ? next : x)) : [next, ...st.cart] };
+          }),
+        dropCart: (serviceId) => set((st) => ({ cart: st.cart.filter((x) => x.serviceId !== serviceId) })),
         refresh: async () => {
           apply(await api.getSnapshot());
         },
@@ -272,8 +286,8 @@ export const useStore = create<State & Actions>()(
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       version: 4,
-      // Only the language choice lives in the browser; all business data comes from the server.
-      partialize: (s) => ({ locale: s.locale }),
+      // Only the language choice and the cart live in the browser; all business data comes from the server.
+      partialize: (s) => ({ locale: s.locale, cart: s.cart }),
       migrate: (persisted) => ({ locale: (persisted as Partial<State>)?.locale ?? "ar" }) as State & Actions,
     },
   ),

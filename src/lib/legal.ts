@@ -338,7 +338,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "ملفات تعريف الارتباط",
           p: [
-            "نستخدم ملفات تعريف ارتباط ضرورية فقط: واحد لإبقائك مسجّلاً، وواحد لحفظ محادثتك إذا بدأتها. ويُحفظ تفضيل اللغة في متصفحك. لا نستخدم أدوات تتبّع إعلانية.",
+            "نستخدم ملفات تعريف ارتباط ضرورية فقط: واحد لإبقائك مسجّلاً، وواحد لحفظ محادثتك إذا بدأتها. ويُحفظ تفضيل اللغة وسلتك في متصفحك. لا نستخدم أدوات تتبّع إعلانية.",
             "نعدّ زوار الموقع بأنفسنا لمعرفة عددهم فقط، برمز مجهول يتغيّر كل يوم ونحذفه بعده. لا نحفظ عنوان جهازك ولا نربط الزيارة باسمك.",
           ],
         },
@@ -406,7 +406,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Cookies",
           p: [
-            "We use only essential cookies: one to keep you signed in, and one to keep your chat if you start one. Your language preference is stored in your browser. We use no advertising trackers.",
+            "We use only essential cookies: one to keep you signed in, and one to keep your chat if you start one. Your language preference and your cart are stored in your browser. We use no advertising trackers.",
             "We count visitors ourselves, only to know how many there are, with an anonymous code that changes every day and is deleted afterwards. We don't store your address or link a visit to your name.",
           ],
         },

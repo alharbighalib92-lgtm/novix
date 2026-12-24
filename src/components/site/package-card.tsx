@@ -64,6 +64,7 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         )}
       </ul>
       <OrderButton
+        item={{ serviceId: service.id, packageId: pkg.id }}
         href={`/checkout?service=${service.slug}&package=${pkg.id}`}
         label={t(service.openPrice ? "open.go" : "services.choose")}
         done={t("svc.added")}

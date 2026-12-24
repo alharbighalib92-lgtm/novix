@@ -73,6 +73,13 @@ export interface VisitStats {
   days: { day: string; people: number; views: number }[];
 }
 
+/** A service the visitor started to order, kept in their browser until they order or remove it. */
+export interface CartItem {
+  serviceId: string;
+  packageId?: string;
+  addonIds: string[];
+}
+
 export interface Addon {
   id: string;
   name: L;

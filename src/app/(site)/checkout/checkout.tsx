@@ -29,7 +29,9 @@ const ease = [0.16, 1, 0.3, 1] as const;
 /** Waits for the catalogue, so the service and package in the link can be picked. */
 export function Checkout() {
   const loaded = useStore((s) => s.loaded);
-  return loaded ? <CheckoutSteps /> : <div className="wrap py-32 text-graphite">…</div>;
+  // Opening another service from the cart starts its own steps.
+  const link = useSearchParams().toString();
+  return loaded ? <CheckoutSteps key={link} /> : <div className="wrap py-32 text-graphite">…</div>;
 }
 
 function CheckoutSteps() {
@@ -39,6 +41,9 @@ function CheckoutSteps() {
   const all = useStore((s) => s.services);
   const addons = useStore((s) => s.addons);
   const placeOrder = useStore((s) => s.placeOrder);
+  const cart = useStore((s) => s.cart);
+  const putCart = useStore((s) => s.putCart);
+  const dropCart = useStore((s) => s.dropCart);
   const checkCoupon = useStore((s) => s.checkCoupon);
   const online = useStore((s) => s.pay.online);
   const walletBal = useStore((s) => s.wallets.find((w) => w.userId === s.sessionUserId)?.balance ?? 0);
@@ -64,7 +69,12 @@ function CheckoutSteps() {
   const [dir, setDir] = useState(1);
   const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "both" });
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => addons.some((a) => a.id === x)));
+  // A service opened from a link, or one whose package was picked here, stays in the cart if the visitor leaves.
+  const [keep, setKeep] = useState(!!initSvc);
+  useEffect(() => {
+    if (keep && serviceId) putCart({ serviceId, packageId, addonIds: chosen });
+  }, [keep, serviceId, packageId, chosen, putCart]);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
@@ -130,6 +140,7 @@ function CheckoutSteps() {
         couponCode: validCoupon?.code,
         method,
       });
+      dropCart(svc.id);
       if (method === "transfer") {
         setTimeout(() => {
           setDone(o);
@@ -251,6 +262,7 @@ function CheckoutSteps() {
                             className="sr-only"
                             checked={s.id === svc.id}
                             onChange={() => {
+                              setKeep(false);
                               setServiceId(s.id);
                               setPackageId(s.packages.length === 1 ? s.packages[0].id : undefined);
                             }}
@@ -268,7 +280,7 @@ function CheckoutSteps() {
                     <div className={cx("mt-5 grid gap-3", svc.packages.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
                       {svc.packages.map((k) => (
                         <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg?.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setNeedPkg(false); }} />
+                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setNeedPkg(false); setKeep(true); }} />
                           <span className="flex items-center justify-between">
                             <span className="font-semibold">{p(k.name)}</span>
                             <span className={cx("flex h-5 w-5 items-center justify-center rounded-full border", k.id === pkg?.id ? "border-violet bg-violet text-paper" : "border-line")}>
@@ -292,7 +304,7 @@ function CheckoutSteps() {
                     </div>
                   </fieldset>
                   <div>
-                    <Button size="lg" onClick={() => (pkg ? go(1) : (setNeedPkg(true), packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })))}>{t("co.continue")} <ArrowIcon /></Button>
+                    <Button size="lg" onClick={() => (pkg ? (setKeep(true), go(1)) : (setNeedPkg(true), packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })))}>{t("co.continue")} <ArrowIcon /></Button>
                     <p id="need-pkg" role="alert" className="mt-3 text-[14.5px] text-bad empty:hidden">{needPkg && !pkg ? t("co.err.package") : ""}</p>
                   </div>
                 </div>

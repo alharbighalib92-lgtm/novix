@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useT } from "@/lib/use-t";
+import { cx } from "@/lib/format";
 
-export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode }) {
+export function Drawer({ open, onClose, title, children, footer, className }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode; className?: string }) {
   const { locale } = useT();
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,7 +33,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="absolute inset-y-0 end-0 flex w-full max-w-2xl flex-col bg-paper shadow-2xl"
+            className={cx("absolute inset-y-0 end-0 flex w-full flex-col bg-paper shadow-2xl", className ?? "max-w-2xl")}
             initial={{ x: from }}
             animate={{ x: 0 }}
             exit={{ x: from }}
@@ -40,7 +41,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
           >
             <div className="flex items-center justify-between border-b border-line px-7 py-5">
               <h2 className="text-[19px] font-semibold">{title}</h2>
-              <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-mist" aria-label="Close">
+              <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-mist" aria-label={locale === "ar" ? "إغلاق" : "Close"}>
                 <X size={18} />
               </button>
             </div>

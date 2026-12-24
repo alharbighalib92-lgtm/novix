@@ -113,6 +113,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
           </p>
           {service.packages.length > 0 && (
             <OrderButton
+              item={{ serviceId: service.id }}
               href={`/checkout?service=${service.slug}`}
               label={t("svc.order")}
               done={t("svc.added")}

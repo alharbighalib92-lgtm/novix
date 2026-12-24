@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/
 import { Menu, X, UserRound, Languages } from "lucide-react";
 import { Logo } from "./logo";
 import { ArrowIcon } from "./arrow";
+import { CartButton } from "./cart";
 import { StoreIcons } from "../three";
 import { minPrice } from "./service-card";
 import { ButtonLink } from "../ui/button";
@@ -104,6 +105,7 @@ export function Header() {
               <Languages size={16} strokeWidth={1.8} />
               <span className={locale === "en" ? "font-[family-name:var(--font-plex-ar)]" : ""}>{t("nav.lang")}</span>
             </button>
+            <CartButton />
             <Link
               href={accountHref}
               className={cx(open && "max-lg:!hidden", "hidden sm:inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}

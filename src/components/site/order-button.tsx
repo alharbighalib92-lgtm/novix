@@ -3,14 +3,16 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
+import { useStore } from "@/lib/store";
 import { cx } from "@/lib/format";
 
 /**
  * "Order now" with a little scene: the label slips away, a cart rolls in, a NOVIX box drops into it,
- * and the cart rolls off before the page moves to checkout.
+ * and the cart rolls off before the page moves to checkout. The service stays in the header's cart.
  */
-export function OrderButton({ href, label, done, tone = "ink", className }: { href: string; label: string; done: string; tone?: "ink" | "violet" | "paper"; className?: string }) {
+export function OrderButton({ item, href, label, done, tone = "ink", className }: { item: { serviceId: string; packageId?: string }; href: string; label: string; done: string; tone?: "ink" | "violet" | "paper"; className?: string }) {
   const router = useRouter();
+  const putCart = useStore((s) => s.putCart);
   const reduce = useReducedMotion();
   const [state, setState] = useState<"idle" | "run" | "done">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -19,6 +21,7 @@ export function OrderButton({ href, label, done, tone = "ink", className }: { hr
     e.preventDefault();
     e.stopPropagation();
     if (state !== "idle") return;
+    putCart(item);
     router.prefetch(href);
     if (reduce) return router.push(href);
     setState("run");
@@ -70,7 +73,7 @@ export function OrderButton({ href, label, done, tone = "ink", className }: { hr
   );
 }
 
-function CartIcon({ className }: { className?: string }) {
+export function CartIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 26" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M1.5 2h4l3.4 14.2a2 2 0 0 0 2 1.5h13.4a2 2 0 0 0 1.9-1.4L29.5 7H7.3" />
