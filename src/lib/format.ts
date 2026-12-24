@@ -24,6 +24,15 @@ export const dayCount = (n: number, locale: Locale) => {
   return `${n} ${n === 1 ? "day" : "days"}`;
 };
 
+/** "Ordered 12 times", with the Arabic forms of مرة. */
+export const timesOrdered = (n: number, locale: Locale) => {
+  const x = new Intl.NumberFormat("en-US").format(n);
+  if (locale === "en") return n === 1 ? "Ordered once" : `Ordered ${x} times`;
+  if (n === 1) return "طُلبت مرة واحدة";
+  if (n === 2) return "طُلبت مرتين";
+  return `طُلبت ${x} ${n % 100 >= 3 && n % 100 <= 10 ? "مرات" : "مرة"}`;
+};
+
 export function cx(...a: (string | false | null | undefined)[]) {
   return a.filter(Boolean).join(" ");
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Crown, Eye, EyeOff, Flame, Pencil, Plus, Sparkles, Star, Trash2, X, Zap } from "lucide-react";
+import { Crown, Eye, EyeOff, Flame, Pencil, Plus, ShoppingBag, Sparkles, Star, Trash2, X, Zap } from "lucide-react";
 import { useStore, uid } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
@@ -58,6 +58,7 @@ export default function AdminServices() {
       <AdminHead title={a("services")}>
         <Button onClick={() => setEdit(blankService(services.length + 1))}><Plus size={17} />{a("newService")}</Button>
       </AdminHead>
+      <p className="mb-4 max-w-2xl text-[14px] text-graphite">{a("soldLead")}</p>
       <div className="grid gap-3">
         {sorted.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-[26px] glass p-5">
@@ -79,6 +80,7 @@ export default function AdminServices() {
               <IconBtn label={a("edit")} onClick={() => setEdit(structuredClone(s))}><Pencil size={17} /></IconBtn>
               <IconBtn label={a("delete")} onClick={() => setToDelete(s)} danger><Trash2 size={17} /></IconBtn>
             </div>
+            <SoldRow key={s.soldBefore ?? 0} service={s} onSave={upsert} />
           </div>
         ))}
       </div>
@@ -92,6 +94,38 @@ export default function AdminServices() {
       {edit && <ServiceEditor key={edit.id} initial={edit} onClose={() => setEdit(null)} onSave={(s) => { upsert(s); setEdit(null); }} />}
       <Confirm open={!!toDelete} title={a("deleteService")} body={a("deleteServiceQ")} confirm={a("deleteService")} cancel={a("cancel")} onConfirm={() => toDelete && del(toDelete.id)} onClose={() => setToDelete(null)} />
     </>
+  );
+}
+
+/** The number of orders customers see: what was paid on the site, plus what the owner delivered before it. */
+function SoldRow({ service, onSave }: { service: Service; onSave: (s: Service) => Promise<void> }) {
+  const { a } = useT();
+  const saved = service.soldBefore ?? 0;
+  const site = (service.sold ?? 0) - saved;
+  const [v, setV] = useState(String(saved));
+  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  const n = Math.min(1_000_000, Math.max(0, Math.floor(Number(v) || 0)));
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    try {
+      await onSave({ ...service, soldBefore: n });
+      setState("idle");
+    } catch {
+      setState("error");
+    }
+  };
+  return (
+    <form onSubmit={save} className="flex basis-full flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4 text-[13.5px]">
+      <span className="inline-flex items-center gap-1.5 text-graphite"><ShoppingBag size={15} className="text-violet" />{a("soldSite").replace("{n}", String(site))}</span>
+      <label className="inline-flex items-center gap-2.5">
+        {a("soldBefore")}
+        <Input className="num !h-10 !w-24 text-center" type="number" inputMode="numeric" min={0} max={1000000} value={v} onChange={(e) => setV(e.target.value)} />
+      </label>
+      <Button size="sm" type="submit" disabled={n === saved || state === "busy"}>{a("save")}</Button>
+      <span className="font-medium">{a("soldTotal").replace("{n}", String(site + n))}</span>
+      {state === "error" && <span role="alert" className="text-bad">{a("soldErr")}</span>}
+    </form>
   );
 }
 

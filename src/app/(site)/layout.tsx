@@ -1,5 +1,6 @@
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
+import { VisitPing } from "@/components/site/visit-ping";
 import { ChatWidget } from "@/components/chat/widget";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -11,6 +12,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       </main>
       <Footer />
       <ChatWidget />
+      <VisitPing />
     </>
   );
 }

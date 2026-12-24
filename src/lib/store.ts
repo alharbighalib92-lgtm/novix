@@ -25,6 +25,7 @@ import type {
   User,
   Wallet,
   WalletTxKind,
+  VisitStats,
   ShortItem,
 } from "./types";
 
@@ -55,6 +56,7 @@ interface State {
   chat: SiteChat | null;
   chats: SiteChat[];
   bot: BotConfig;
+  visits: VisitStats | null;
 }
 
 interface Actions {
@@ -126,6 +128,7 @@ const fromSnapshot = (s: Snapshot) => ({
   chat: s.chat,
   chats: s.chats,
   bot: s.bot,
+  visits: s.visits ?? null,
 });
 
 export const useStore = create<State & Actions>()(
@@ -154,6 +157,7 @@ export const useStore = create<State & Actions>()(
         chat: null,
         chats: [],
         bot: BOT_DEFAULT,
+        visits: null,
 
         setLocale: (locale) => set({ locale }),
         refresh: async () => {

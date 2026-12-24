@@ -11,6 +11,7 @@ import { stageKey, type DictKey } from "@/lib/i18n";
 import { Panel } from "@/components/admin/shell";
 import { Glass, Stagger } from "@/components/admin/glass";
 import { Odometer } from "@/components/admin/odometer";
+import { VisitorsCard } from "@/components/admin/visitors";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { OrderStatusBadge, OrderTotal } from "@/components/account/status";
 import { awaitingPrice } from "@/lib/pricing";
@@ -134,6 +135,8 @@ export default function AdminHome() {
             </div>
           </div>
         </Glass>
+
+        <VisitorsCard />
 
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-[1.1fr_1fr_0.8fr]">
           {/* people */}

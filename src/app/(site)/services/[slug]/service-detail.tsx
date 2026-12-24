@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Play } from "lucide-react";
+import { Check, Play, ShoppingBag } from "lucide-react";
 import { PackageCard } from "@/components/site/package-card";
 import { OpenPriceSteps } from "@/components/site/open-price";
 import { Sequence, productFor } from "@/components/site/object";
@@ -20,7 +20,7 @@ import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
-import { cx } from "@/lib/format";
+import { cx, timesOrdered } from "@/lib/format";
 import { BRAND_SERVICES } from "@/lib/brand";
 import { FIX_SERVICES } from "@/lib/fixing";
 import { LANDING_SERVICES } from "@/lib/landing";
@@ -60,6 +60,11 @@ export function ServiceDetail({ slug }: { slug: string }) {
             </span>
             <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(svc.name)}</h1>
             <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(svc.tagline)}</p>
+            {!!svc.sold && (
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-lav px-4 py-1.5 text-[14.5px] font-medium text-violet-deep">
+                <ShoppingBag size={16} className="text-violet" /> {timesOrdered(svc.sold, locale)}
+              </p>
+            )}
             <p className="mt-5 max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-graphite">{p(svc.description)}</p>
             {demosFor(svc.slug).length > 0 && (
               <ButtonLink href={`/demo/${svc.slug}`} variant="accent" size="lg" className="mt-8"><Play size={17} fill="currentColor" /> {t("demo.open")}</ButtonLink>

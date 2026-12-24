@@ -57,6 +57,20 @@ export interface Service {
   openPrice?: boolean;
   active: boolean;
   sort: number;
+  /** Orders the studio really delivered before the site opened, entered by the owner. */
+  soldBefore?: number;
+  /** Paid orders on the site plus `soldBefore`. Worked out for each snapshot, never stored. */
+  sold?: number;
+}
+
+/** Real visits to the public site, by day in Riyadh. The owner's own visits aren't counted. */
+export interface VisitStats {
+  /** Visitors in the last five minutes. */
+  now: number;
+  /** Every day added up: someone who comes back on another day counts again. */
+  total: number;
+  /** The last 30 days, oldest first, with quiet days as zero. */
+  days: { day: string; people: number; views: number }[];
 }
 
 export interface Addon {
@@ -279,6 +293,8 @@ export interface Snapshot {
   /** Every site chat, for the dashboard. */
   chats: SiteChat[];
   bot: BotConfig;
+  /** Only for the dashboard. */
+  visits: VisitStats | null;
 }
 
 /** One line of a site chat. Prepared lines carry both languages; what a person typed has only `text`. */

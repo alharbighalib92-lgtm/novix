@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { Clock3, Layers } from "lucide-react";
+import { Clock3, Layers, ShoppingBag } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import type { Service } from "@/lib/types";
-import { cx, dayCount } from "@/lib/format";
+import { cx, dayCount, timesOrdered } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
 import { OrderButton } from "./order-button";
@@ -99,6 +99,11 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
           </Link>
         </H>
         <p className="mt-1.5 text-[15px] leading-relaxed text-graphite">{p(service.tagline)}</p>
+        {!!service.sold && (
+          <p className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-violet-deep">
+            <ShoppingBag size={15} className="text-violet" /> {timesOrdered(service.sold, locale)}
+          </p>
+        )}
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
           <p className="leading-tight">

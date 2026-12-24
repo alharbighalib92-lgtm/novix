@@ -52,6 +52,8 @@ create table if not exists docs (
 create index if not exists docs_owner on docs(kind, owner_id);
 create table if not exists meta (key text primary key, value text not null);
 create table if not exists file_data (id text primary key, data bytea not null);
+create table if not exists visits (day date not null, visitor text not null, last_at timestamptz not null default now(), primary key (day, visitor));
+create table if not exists visit_days (day date primary key, people int not null default 0, views int not null default 0);
 create sequence if not exists order_seq start 260145;
 create table if not exists short_chunks (short_id text not null, idx int not null, data bytea not null, primary key (short_id, idx));
 `;

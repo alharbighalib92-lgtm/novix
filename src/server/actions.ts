@@ -29,6 +29,7 @@ import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPa
 import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
+import { paidOrders, visitStats } from "./stats";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
 import { STAGES } from "@/lib/types";
 import type {
@@ -106,16 +107,18 @@ async function walletDemoOn() {
 async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
   await ensureSchema();
   const q = db();
-  const [services, addons, coupons] = await Promise.all([
+  const [stored, paid, addons, coupons] = await Promise.all([
     listDocs<Service>(q, "service"),
+    paidOrders(),
     listDocs<Addon>(q, "addon"),
     listDocs<Coupon>(q, "coupon"),
   ]);
+  const services = stored.map((s) => ({ ...s, sold: (paid[s.id] ?? 0) + (s.soldBefore ?? 0) }));
   const online = tapConfig().enabled;
   const pay = { online, walletDemo: !online && (await walletDemoOn()) };
   const shorts = await listShorts(me?.role === "admin");
   const [bot, chat] = await Promise.all([botConfig(), visitorChat(me)]);
-  const base = { services, addons: addons.reverse(), pay, shorts, chat, chats: [] as SiteChat[], bot: publicBot(bot) };
+  const base = { services, addons: addons.reverse(), pay, shorts, chat, chats: [] as SiteChat[], bot: publicBot(bot), visits: null };
 
   if (!me) {
     return {
@@ -131,7 +134,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     };
   }
   if (me.role === "admin") {
-    const [users, orders, payments, notices, inquiries, wallets, chats] = await Promise.all([
+    const [users, orders, payments, notices, inquiries, wallets, chats, visits] = await Promise.all([
       q.query("select * from users order by created_at desc").then((r) => r.rows.map(rowToUser)),
       listDocs<Order>(q, "order"),
       listDocs<Payment>(q, "payment"),
@@ -139,8 +142,9 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
       listDocs<Inquiry>(q, "inquiry"),
       listDocs<Wallet>(q, "wallet"),
       listDocs<SiteChat>(q, "chat"),
+      visitStats(),
     ]);
-    return { ...base, bot, chats, me, coupons, users, orders, payments, notices, inquiries, wallets };
+    return { ...base, bot, chats, visits, me, coupons, users, orders, payments, notices, inquiries, wallets };
   }
   const [orders, payments, notices, wallet] = await Promise.all([
     listDocs<Order>(q, "order", me.id),
@@ -378,7 +382,10 @@ export async function saveService(s: Service): Promise<Snapshot> {
   if (!s || typeof s.id !== "string" || !/^[\w-]{1,60}$/.test(s.id) || !Array.isArray(s.packages)) throw new Error("Invalid service");
   if (!/^[a-z0-9-]{1,80}$/.test(s.slug)) throw new Error("Invalid slug");
   for (const k of s.packages) if (!(k.price >= 0) || !(k.deliveryDays >= 0)) throw new Error("Invalid package");
-  await putDoc(db(), "service", s.id, null, { ...s, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
+  const before = Math.floor(Number(s.soldBefore) || 0);
+  if (before < 0 || before > 1_000_000) throw new Error("Invalid count");
+  // `sold` is worked out for each snapshot, so it is dropped here.
+  await putDoc(db(), "service", s.id, null, { ...s, sold: undefined, soldBefore: before || undefined, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
   return getSnapshot();
 }
 
