@@ -1,9 +1,10 @@
 "use server";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { headers } from "next/headers";
 import { after } from "next/server";
 import { dropPhoneKey, hasPhoneKey, newPhoneKey } from "./phone";
+import { id, isEmail, mailGate, now, opt, siteOrigin, str, userById } from "./util";
+import { botConfig, publicBot, visitorChat } from "./site-chat";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import {
   currentUser,
@@ -43,6 +44,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
   Service,
+  SiteChat,
   BadgeIcon,
   BadgeLook,
   ProductBadge,
@@ -54,21 +56,6 @@ import type {
 } from "@/lib/types";
 
 /* ---------------- helpers ---------------- */
-
-const id = (p: string) => p + randomBytes(6).toString("hex");
-const now = () => new Date().toISOString();
-
-function str(v: unknown, max = 500, required = false): string {
-  if (typeof v !== "string") {
-    if (required) throw new Error("Invalid input");
-    return "";
-  }
-  const s = v.trim().slice(0, max);
-  if (required && !s) throw new Error("Invalid input");
-  return s;
-}
-const opt = (v: unknown, max = 200) => str(v, max) || undefined;
-const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
 
 const STAGE_TITLES: Record<Stage, L> = {
   received: { en: "Order received", ar: "تم استلام طلبك" },
@@ -126,7 +113,8 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
   const online = tapConfig().enabled;
   const pay = { online, walletDemo: !online && (await walletDemoOn()) };
   const shorts = await listShorts(me?.role === "admin");
-  const base = { services, addons: addons.reverse(), pay, shorts };
+  const [bot, chat] = await Promise.all([botConfig(), visitorChat(me)]);
+  const base = { services, addons: addons.reverse(), pay, shorts, chat, chats: [] as SiteChat[], bot: publicBot(bot) };
 
   if (!me) {
     return {
@@ -142,15 +130,16 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     };
   }
   if (me.role === "admin") {
-    const [users, orders, payments, notices, inquiries, wallets] = await Promise.all([
+    const [users, orders, payments, notices, inquiries, wallets, chats] = await Promise.all([
       q.query("select * from users order by created_at desc").then((r) => r.rows.map(rowToUser)),
       listDocs<Order>(q, "order"),
       listDocs<Payment>(q, "payment"),
       listDocs<Notice>(q, "notice"),
       listDocs<Inquiry>(q, "inquiry"),
       listDocs<Wallet>(q, "wallet"),
+      listDocs<SiteChat>(q, "chat"),
     ]);
-    return { ...base, me, coupons, users, orders, payments, notices, inquiries, wallets };
+    return { ...base, bot, chats, me, coupons, users, orders, payments, notices, inquiries, wallets };
   }
   const [orders, payments, notices, wallet] = await Promise.all([
     listDocs<Order>(q, "order", me.id),
@@ -713,30 +702,6 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
   await deleteDoc(db(), "short", sid);
   await dropChunks(sid);
   return getSnapshot();
-}
-
-/** True at most once per `minutes` for a key, so bursts of activity send one email. */
-async function mailGate(key: string, minutes: number) {
-  const r = await db().query(
-    `insert into meta(key, value) values ($1, $2)
-     on conflict (key) do update set value = excluded.value where meta.value < $3 returning key`,
-    [key, now(), new Date(Date.now() - minutes * 60_000).toISOString()],
-  );
-  return (r.rowCount ?? 0) > 0;
-}
-
-async function userById(userId: string | null) {
-  if (!userId) return null;
-  const r = await db().query("select * from users where id = $1", [userId]);
-  return r.rows[0] ? rowToUser(r.rows[0]) : null;
-}
-
-async function siteOrigin() {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
 }
 
 /** Called when Tap sends the customer back with ?tap_id=chg_… */

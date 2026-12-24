@@ -273,6 +273,63 @@ export interface Snapshot {
   wallets: Wallet[];
   shorts: ShortItem[];
   pay: PayConfig;
+  /** This visitor's own site chat, if they started one. */
+  chat: SiteChat | null;
+  /** Every site chat, for the dashboard. */
+  chats: SiteChat[];
+  bot: BotConfig;
+}
+
+/** One line of a site chat. Prepared lines carry both languages; what a person typed has only `text`. */
+export interface ChatLine {
+  id: string;
+  from: "client" | "bot" | "team";
+  text: string;
+  l?: L;
+  link?: { href: string; l: L };
+  at: string;
+}
+
+/** A visitor's chat with the site's bot, and with the team once the bot hands it over. */
+export interface SiteChat {
+  id: string;
+  /** Set when the visitor was signed in; otherwise name and phone are what they chose to leave. */
+  userId?: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  /** "bot": the bot answers. "human": it stays silent and the team answers. "closed": ended by the team. */
+  state: "bot" | "human" | "closed";
+  /** Prepared answers given since the bot took over. */
+  answers: number;
+  messages: ChatLine[];
+  seen?: { client?: string; team?: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One prepared answer: the bot uses it when a question holds one of its words. */
+export interface BotReply {
+  id: string;
+  q: L;
+  /** Words or short phrases, separated by commas. */
+  words: string;
+  a: L;
+  link?: { href: string; l: L };
+  /** Shown to the visitor as a question to tap. */
+  chip?: boolean;
+  /** "weak" gives way when the question names a service; "small" is small talk and counts as no answer. */
+  rank?: "weak" | "small";
+}
+
+export interface BotConfig {
+  /** Off: the bot says only that it's passing the visitor to the team. */
+  on: boolean;
+  hello: L;
+  handoff: L;
+  replies: BotReply[];
+  /** The team's one-tap replies in the dashboard. */
+  quick: L[];
 }
 
 /** One video in the Shorts feed. Built-in ones live in /public/shorts; uploaded ones in the database. */

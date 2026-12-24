@@ -57,22 +57,7 @@ export function GoodArt({ good, sizes = "400px", className }: { good: Good; size
   return <Image src={productStill(good)} alt="" fill sizes={sizes} className={cx("object-cover", className)} />;
 }
 
-/** Words that point to each service, by slug, already folded the way the bots fold a question. */
-export const SERVICE_WORDS: Record<string, string[]> = {
-  "website-fixing": ["اصلاح", "تصليح", "اصلح", "تصلح", "خربان", "عطلان", "fix", "fixing", "repair"],
-  "website-maintenance": ["صيانه", "maintenance"],
-  "salla-store": ["سله", "salla"],
-  "zid-store": ["زد", "zid"],
-  "shopify-store": ["شوبيفاي", "شوبي", "shopify"],
-  "ecommerce-development": ["متجر", "متاجر", "store", "shop", "ecommerce"],
-  "website-development": ["موقع", "مواقع", "website", "site"],
-  "ai-automation": ["اتمته", "automation", "automate", "workflow"],
-  "ai-solutions": ["ذكاء", "شات بوت", "بوت", "مساعد", "ai", "chatbot", "assistant"],
-  "ui-ux-design": ["واجهات", "واجهه", "تطبيق", "ui", "ux", "app"],
-  "brand-identity": ["هويه", "شعار", "لوقو", "logo", "brand"],
-  "landing-pages": ["هبوط", "landing"],
-};
-export const hasWord = (q: string, words: string[]) => words.some((w) => (w.length <= 3 ? ` ${q} `.includes(` ${w} `) || (/[\u0600-\u06FF]/.test(w) && ` ${q} `.includes(` ال${w} `)) : q.includes(w)));
+export { hasWord, SERVICE_WORDS } from "@/lib/words";
 
 /** A short message that drops in over the demo, then leaves. */
 export function useToast() {

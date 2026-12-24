@@ -3,9 +3,11 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { seedProjects } from "./seed";
+import { BOT_DEFAULT } from "./site-bot";
 import * as api from "@/server/actions";
 import type {
   Addon,
+  BotConfig,
   Coupon,
   Inquiry,
   L,
@@ -17,6 +19,7 @@ import type {
   PaymentStatus,
   Project,
   Service,
+  SiteChat,
   Snapshot,
   Stage,
   User,
@@ -49,6 +52,9 @@ interface State {
   shorts: ShortItem[];
   projects: Project[];
   pay: PayConfig;
+  chat: SiteChat | null;
+  chats: SiteChat[];
+  bot: BotConfig;
 }
 
 interface Actions {
@@ -115,6 +121,9 @@ const fromSnapshot = (s: Snapshot) => ({
   wallets: s.wallets ?? [],
   shorts: s.shorts ?? [],
   pay: s.pay,
+  chat: s.chat,
+  chats: s.chats,
+  bot: s.bot,
 });
 
 export const useStore = create<State & Actions>()(
@@ -140,6 +149,9 @@ export const useStore = create<State & Actions>()(
         shorts: [],
         projects: seedProjects,
         pay: { online: false, walletDemo: false },
+        chat: null,
+        chats: [],
+        bot: BOT_DEFAULT,
 
         setLocale: (locale) => set({ locale }),
         refresh: async () => {

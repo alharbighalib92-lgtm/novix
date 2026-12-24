@@ -9,7 +9,7 @@ export interface LegalDoc {
 }
 
 /** Date the policies were last changed (ISO). Update it with every edit. */
-export const LEGAL_UPDATED = "2026-12-19";
+export const LEGAL_UPDATED = "2026-12-24";
 
 export const LEGAL_ORDER: LegalSlug[] = ["terms", "refund", "privacy"];
 
@@ -317,7 +317,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
             "بيانات الحساب: الاسم، البريد الإلكتروني، رقم الجوال، واسم الشركة إن وُجد.",
             "بيانات الطلب: وصف المشروع، الرسائل المتبادلة، والملفات والروابط التي ترسلها لنا.",
             "بيانات الدفع: حالة الدفع ورقم العملية وآخر أربعة أرقام من البطاقة. أما رقم البطاقة كاملاً فيُدخل في صفحة Tap Payments مباشرة ولا يصل إلينا.",
-            "رسائل نموذج التواصل التي ترسلها من الموقع.",
+            "رسائل نموذج التواصل ومحادثة الموقع، والاسم ورقم الجوال إن تركتهما في المحادثة. الردود الأولى في المحادثة آلية.",
           ],
         },
         {
@@ -338,7 +338,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "ملفات تعريف الارتباط",
           p: [
-            "نستخدم ملف تعريف ارتباط واحداً ضرورياً لإبقائك مسجّلاً، ويُحفظ تفضيل اللغة في متصفحك. لا نستخدم أدوات تتبّع إعلانية.",
+            "نستخدم ملفات تعريف ارتباط ضرورية فقط: واحد لإبقائك مسجّلاً، وواحد لحفظ محادثتك إذا بدأتها. ويُحفظ تفضيل اللغة في متصفحك. لا نستخدم أدوات تتبّع إعلانية.",
           ],
         },
         {
@@ -384,7 +384,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
             "Account details: name, email address, mobile number and company name if given.",
             "Order details: your project brief, the messages we exchange, and files and links you send us.",
             "Payment details: payment status, transaction number and the last four digits of the card. Your full card number is entered on Tap Payments' page and never reaches us.",
-            "Messages you send through the contact form.",
+            "Messages you send through the contact form and the site chat, and your name and mobile number if you leave them in the chat. The first replies in the chat are automated.",
           ],
         },
         {
@@ -405,7 +405,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Cookies",
           p: [
-            "We use one essential cookie to keep you signed in, and your language preference is stored in your browser. We use no advertising trackers.",
+            "We use only essential cookies: one to keep you signed in, and one to keep your chat if you start one. Your language preference is stored in your browser. We use no advertising trackers.",
           ],
         },
         {

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { BarChart3, Bell, Blocks, Clapperboard, WalletCards, CreditCard, Inbox, Languages, LayoutGrid, LogOut, Package, Settings, Tag, Users, ExternalLink } from "lucide-react";
+import { BarChart3, Bell, Blocks, Clapperboard, WalletCards, CreditCard, Inbox, Languages, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tag, Users, ExternalLink } from "lucide-react";
 import { Logo, Mark } from "../site/logo";
 import { AuthForm } from "../account/auth-form";
 import { PinForm } from "./pin-form";
 import { unreadCount } from "@/lib/chat";
+import { needsTeam } from "@/lib/site-bot";
 import { useLiveRefresh } from "@/lib/use-live";
 import { Glass } from "./glass";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -22,6 +23,7 @@ const NAV: { href: string; key: AdminKey; icon: Icon; exact?: boolean }[] = [
   { href: "/admin9090", key: "overview", icon: BarChart3, exact: true },
   { href: "/admin9090/widgets", key: "widgets", icon: Blocks },
   { href: "/admin9090/orders", key: "orders", icon: Package },
+  { href: "/admin9090/chats", key: "chats", icon: MessagesSquare },
   { href: "/admin9090/services", key: "services", icon: LayoutGrid },
   { href: "/admin9090/customers", key: "customers", icon: Users },
   { href: "/admin9090/payments", key: "payments", icon: CreditCard },
@@ -76,6 +78,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const setLocale = useStore((s) => s.setLocale);
   const inquiries = useStore((s) => s.inquiries);
   const orders = useStore((s) => s.orders);
+  const chats = useStore((s) => s.chats);
   useLiveRefresh(20000);
   const [phase, setPhase] = useState<Phase>(() => (wantsIntro() ? "center" : "done"));
   const [geo] = useState(() => ({ w: window.innerWidth, h: window.innerHeight, lg: window.innerWidth >= 1024 }));
@@ -94,6 +97,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
   const counts: Partial<Record<AdminKey, number>> = {
     orders: orders.filter((o) => (o.stage === "received" && o.status === "active") || unreadCount(o, "team") > 0).length,
     inquiries: inquiries.filter((i) => !i.handled).length,
+    chats: chats.filter(needsTeam).length,
   };
 
   // Reveal grows from where the logo sits: the rail on desktop, the top bar on mobile.
@@ -116,7 +120,7 @@ function Workspace({ children }: { children: React.ReactNode }) {
           <Mark className="h-[26px] w-[26px]" />
           <span className="sr-only">NOVIX {a("title")}</span>
         </Link>
-        <nav aria-label={a("title")} className="mt-9 flex flex-col items-center gap-2 [@media(max-height:940px)]:mt-5 [@media(max-height:940px)]:gap-1">
+        <nav aria-label={a("title")} className="mt-9 flex flex-col items-center gap-2 [@media(max-height:940px)]:mt-5 [@media(max-height:940px)]:gap-1 [@media(max-height:850px)]:!mt-4">
           {NAV.map((n) => (
             <RailItem key={n.href} href={n.href} label={a(n.key)} icon={n.icon} count={counts[n.key]} on={n.exact ? path === n.href : path.startsWith(n.href)} group="rail" />
           ))}
@@ -228,8 +232,8 @@ function RailItem({ href, onClick, label, icon: I, count, on = false, small = fa
   const cls = cx(
     "group relative grid shrink-0 place-items-center rounded-full transition-colors",
     small ? "h-10 w-10" : "h-11 w-11",
-    // One more item than a laptop screen has room for at full size
-    rail && (small ? "[@media(max-height:940px)]:h-8" : "[@media(max-height:940px)]:h-10"),
+    // More items than a laptop screen has room for at full size
+    rail && (small ? "[@media(max-height:940px)]:h-8" : "[@media(max-height:940px)]:h-10 [@media(max-height:850px)]:!h-8"),
     on ? "text-ink" : "text-paper/60 hover:bg-paper/8 hover:text-paper",
   );
   if (href) {

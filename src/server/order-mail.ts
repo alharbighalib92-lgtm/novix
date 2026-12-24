@@ -1,4 +1,4 @@
-import type { Inquiry, Message, Order, Package, Payment, Service, Stage, User } from "@/lib/types";
+import type { ChatLine, Inquiry, Message, Order, Package, Payment, Service, SiteChat, Stage, User } from "@/lib/types";
 import { BANK } from "@/lib/business";
 import { mailConfig, renderEmail, sendMail, trySend, type Email } from "./mail";
 
@@ -280,6 +280,44 @@ export async function mailMessage(o: { order: Order; message: Message; customer:
       c.email,
     );
   }
+}
+
+/* ---------------- site chat ---------------- */
+
+/** The bot handed a chat over, or a visitor wrote again while nobody was looking. */
+export async function mailChatForTeam(o: { chat: SiteChat; origin: string }) {
+  const { chat: c, origin } = o;
+  const who = c.name ?? "زائر";
+  const last = c.messages.filter((m) => m.from === "client").slice(-4).map((m) => m.text).join("\n");
+  await toOwner(
+    `💬 ${who} ينتظر ردك في محادثة الموقع`,
+    {
+      preheader: cut(last, 120),
+      title: `${who} ينتظر ردك`,
+      lead: "حوّل لك البوت محادثة من الموقع. افتحها ورد عليه من لوحة التحكم.",
+      quote: { label: who, text: cut(last, 1200) },
+      rows: [
+        ["الجوال", c.phone ?? ""],
+        ["الإيميل", c.email ?? ""],
+      ],
+      button: { href: `${origin}/admin9090/chats?id=${c.id}`, label: "افتح المحادثة" },
+      en: { title: `${c.name ?? "A visitor"} is waiting for your reply`, lead: "The bot passed you a chat from the site." },
+    },
+    c.email,
+  );
+}
+
+export async function mailChatReply(o: { line: ChatLine; customer: User; origin: string }) {
+  const { line, customer: c, origin } = o;
+  const text = cut(line.l?.ar ?? line.text);
+  await toCustomer(c, "رد من خدمة عملاء نوفكس", {
+    preheader: cut(text, 120),
+    title: "رد عليك فريق نوفكس",
+    lead: "هذا رد خدمة العملاء على محادثتك في الموقع.",
+    quote: { label: "فريق نوفكس", text },
+    button: { href: `${origin}/?chat=1`, label: "كمّل المحادثة" },
+    en: { title: "NOVIX customer service replied", lead: cut(line.l?.en ?? line.text, 200) },
+  });
 }
 
 /* ---------------- contact form ---------------- */
