@@ -1,3 +1,4 @@
+import { PAY_ADDON } from "./requirements";
 import { AI_COPY, AI_PACKAGE } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
@@ -296,6 +297,7 @@ export const seedAddons: Addon[] = [
   { id: "add-host", name: { en: "Hosting & domain setup (1 year)", ar: "استضافة ونطاق (سنة)" }, price: 750, days: 1 },
   { id: "add-train", name: { en: "Team training session", ar: "جلسة تدريب للفريق" }, price: 600, days: 1 },
   ...NEW_ADDONS,
+  PAY_ADDON,
 ];
 
 export const seedCoupons: Coupon[] = [

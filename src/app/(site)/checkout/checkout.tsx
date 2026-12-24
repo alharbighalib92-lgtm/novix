@@ -20,7 +20,7 @@ import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
-import { termsFor } from "@/lib/requirements";
+import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -71,7 +71,7 @@ function CheckoutSteps() {
   const [dir, setDir] = useState(1);
   const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "both" });
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
-  const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => addons.some((a) => a.id === x)));
+  const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
   // A service opened from a link, or one whose package was picked here, stays in the cart if the visitor leaves.
   const [keep, setKeep] = useState(!!initSvc);
   useEffect(() => {
@@ -83,6 +83,7 @@ function CheckoutSteps() {
   const [needMore, setNeedMore] = useState(false);
   const needsRef = useRef<HTMLDivElement>(null);
   const terms = termsFor(svc, pkg?.id);
+  const fromAnswers = needAddons(terms, (x) => answers[x]?.v);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
@@ -92,7 +93,7 @@ function CheckoutSteps() {
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
 
-  const chosenAddons = addons.filter((a) => chosen.includes(a.id));
+  const chosenAddons = addons.filter((a) => chosen.includes(a.id) || fromAnswers.includes(a.id));
   const base = (pkg?.price ?? 0) + chosenAddons.reduce((n, a) => n + a.price, 0);
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
@@ -149,7 +150,7 @@ function CheckoutSteps() {
       const o = await placeOrder({
         serviceId: svc.id,
         packageId: pkg!.id,
-        addonIds: chosen,
+        addonIds: chosenAddons.map((a) => a.id),
         brief,
         needs: terms.needs.flatMap((n) => (answers[n.id] ? [{ id: n.id, ...answers[n.id] }] : [])),
         accepted: agreed,
@@ -369,7 +370,7 @@ function CheckoutSteps() {
                     <h2 className="text-[20px] font-semibold">{t("co.extras")}</h2>
                     <p className="mt-1 text-[15px] text-graphite">{t("co.extrasD")}</p>
                     <div className="mt-5 flex flex-col gap-3">
-                      {addons.map((a) => {
+                      {addons.filter((a) => a.id !== PAY_ADDON.id).map((a) => {
                         const on = chosen.includes(a.id);
                         return (
                           <label key={a.id} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-colors", on ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
@@ -399,6 +400,7 @@ function CheckoutSteps() {
                   </div>
                   <NeedsForm
                     terms={terms}
+                    addons={addons}
                     answers={answers}
                     onAnswer={(id, a) => setAnswers((x) => ({ ...x, [id]: a }))}
                     agreed={agreed}

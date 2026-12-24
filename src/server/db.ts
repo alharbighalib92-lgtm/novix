@@ -1,12 +1,13 @@
 import { Pool, type PoolClient } from "pg";
 import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY, AI_PACKAGE } from "@/lib/ai";
-import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES } from "@/lib/packages";
+import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES, PAY_FREE, PAY_FREE_PACKAGE } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
 import { MOTION_SERVICE } from "@/lib/motion-graphics";
 import { APP_SERVICE } from "@/lib/mobile-app";
+import { PAY_ADDON } from "@/lib/requirements";
 import { withSallaPlan } from "@/lib/salla";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
@@ -88,6 +89,7 @@ export function ensureSchema(): Promise<void> {
     await motionThird(c);
     await addApp(c, !!first.rowCount);
     await sallaPlan(c);
+    await addPay(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -243,6 +245,20 @@ async function sallaPlan(c: PoolClient) {
   if (!claim.rowCount) return;
   const s = await getDoc<Service>(c, "service", "svc-salla", true);
   if (s) await putDoc(c, "service", s.id, null, { ...s, packages: s.packages.map(withSallaPlan) });
+}
+
+/** Adds the online payment extra to an existing catalogue, and says it's free in the top website package. Once. */
+async function addPay(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('add:pay-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  if (!(await getDoc(c, "addon", PAY_ADDON.id))) await putDoc(c, "addon", PAY_ADDON.id, null, PAY_ADDON);
+  const web = await getDoc<Service>(c, "service", "svc-web", true);
+  if (!web) return;
+  const add = (rows: string[], line: string) => (rows.includes(line) ? rows : [...rows.slice(0, 2), line, ...rows.slice(2)]);
+  const packages = web.packages.map((k) =>
+    k.id === PAY_FREE_PACKAGE ? { ...k, features: { ar: add(k.features.ar, PAY_FREE.ar), en: add(k.features.en, PAY_FREE.en) } } : k,
+  );
+  await putDoc(c, "service", web.id, null, { ...web, packages });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */

@@ -4,7 +4,7 @@ import { Check, ExternalLink } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import { Field, Input } from "@/components/ui/field";
 import { needRows, type Guide, type Need, type ServiceTerms } from "@/lib/requirements";
-import type { NeedAnswer, Order, Service } from "@/lib/types";
+import type { Addon, NeedAnswer, Order, Service } from "@/lib/types";
 import { cx } from "@/lib/format";
 
 /** How to open an account, in the order it happens. */
@@ -39,8 +39,9 @@ const picked = (need: Need, answers: NeedAnswers) => need.options.find((o) => o.
 export const needsDone = (terms: ServiceTerms, answers: NeedAnswers) => terms.needs.every((n) => picked(n, answers));
 
 /** What the service needs from the customer, then its conditions. */
-export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }: {
+export function NeedsForm({ terms, addons, answers, onAnswer, agreed, onAgree, missing }: {
   terms: ServiceTerms;
+  addons: Addon[];
   answers: NeedAnswers;
   onAnswer: (id: string, a: { v: NeedAnswer; note?: string }) => void;
   agreed: boolean;
@@ -48,17 +49,20 @@ export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }
   /** Marks what's left after the customer tried to go on. */
   missing: boolean;
 }) {
-  const { t, p } = useT();
+  const { t, p, m } = useT();
   return (
     <div className="flex flex-col gap-4">
       {terms.needs.map((n) => {
         const now = picked(n, answers);
         const bad = missing && !now;
+        const extra = n.addon && addons.find((a) => a.id === n.addon);
         return (
           <fieldset key={n.id} data-missing={bad || undefined} className={cx("min-w-0 scroll-mt-28 rounded-[var(--radius-card)] border p-5 sm:p-6", bad ? "border-bad" : "border-line")}>
             <legend className="sr-only">{p(n.title)}</legend>
             <p aria-hidden className="text-[18px] font-semibold">{p(n.title)}</p>
             <p className="mt-1 text-[14.5px] leading-relaxed text-graphite">{p(n.why)}</p>
+            {n.free && <p className="mt-2 text-[14.5px] font-medium text-violet">{p(n.free)}</p>}
+            {extra && extra.price > 0 && <p className="num mt-2 text-[14.5px] font-medium text-violet">{t("needs.extra").replace("{x}", m(extra.price))}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               {n.options.map((o) => (
                 <label

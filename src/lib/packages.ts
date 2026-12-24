@@ -7,6 +7,10 @@ const copy = (name: string, about: L, rows: [en: string, ar: string][]): Copy =>
   features: { en: rows.map((r) => r[0]), ar: rows.map((r) => r[1]) },
 });
 
+/** Online payment is an extra on the website packages, and free with the top one. */
+export const PAY_FREE_PACKAGE = "web-x";
+export const PAY_FREE: L = { en: "Online payment setup, free", ar: "تركيب الدفع الإلكتروني مجاناً" };
+
 /** The owner's price list for the two services whose wording was already in place. */
 const tier = (name: string, price: number): Pick<Package, "name" | "price"> => ({ name: { en: `NOVIX ${name}`, ar: `NOVIX ${name}` }, price });
 export const PRICE_LIST: Record<"svc-web" | "svc-shop", Record<string, Pick<Package, "name" | "price">>> = {
@@ -76,6 +80,7 @@ export const WEB_PACKAGES: Record<"web-s" | "web-g" | "web-x", Copy> = {
     [
       ["Everything in GROWTH", "جميع مميزات GROWTH"],
       ["Exclusive: Dynamic Shorts with TikTok and YouTube Shorts", "ميزة حصرية: Dynamic Shorts مع TikTok وYouTube Shorts"],
+      [PAY_FREE.en, PAY_FREE.ar],
       ["Dynamic 3D animations", "حركات 3D ديناميكية"],
       ["Advanced 3D elements", "عناصر 3D متقدمة"],
       ["Interactive 3D experiences", "تجارب 3D تفاعلية"],
@@ -106,6 +111,7 @@ export const NEW_ADDONS: Addon[] = [
 
 type Cell = boolean | L;
 const basic: L = { en: "Basic", ar: "أساسي" };
+const extra: L = { en: "Extra", ar: "إضافة" };
 const advanced: L = { en: "Advanced", ar: "متقدم" };
 
 /** The side-by-side table on the website service, in the order STARTER, GROWTH, ULTIMATE. */
@@ -118,6 +124,7 @@ export const WEB_COMPARE: { ids: (keyof typeof WEB_PACKAGES)[]; rows: { name: L;
     { name: { en: "3D email", ar: "بريد إلكتروني 3D" }, cells: [false, true, true] },
     { name: { en: "Dashboard", ar: "لوحة تحكم" }, cells: [false, true, { en: "Advanced", ar: "متقدمة" }] },
     { name: { en: "Live chat", ar: "محادثة مباشرة" }, cells: [false, true, true] },
+    { name: { en: "Online payment setup", ar: "تركيب الدفع الإلكتروني" }, cells: [extra, extra, { en: "Free", ar: "مجاناً" }] },
     { name: { en: "Dynamic 3D", ar: "3D ديناميكي" }, cells: [false, false, true] },
     { name: { en: "AI auto-reply", ar: "رد آلي ذكي" }, cells: [false, false, true] },
     { name: { en: "Advanced chat", ar: "محادثة متقدمة" }, cells: [false, false, true] },

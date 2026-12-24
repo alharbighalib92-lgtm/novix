@@ -31,7 +31,7 @@ import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./f
 import { dropChunks, listShorts } from "./shorts";
 import { paidOrders, visitStats } from "./stats";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
-import { termsFor } from "@/lib/requirements";
+import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
 import type {
   ShortItem,
@@ -474,6 +474,17 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     if (svc.openPrice) method = "transfer";
     const allAddons = await listDocs<Addon>(q, "addon");
     const addonIds = Array.isArray(input.addonIds) ? input.addonIds.filter((x) => typeof x === "string") : [];
+    const terms = termsFor(svc, pk.id);
+    const needs = terms.needs.flatMap((n) => {
+      const said = Array.isArray(input.needs) ? input.needs.find((x) => x?.id === n.id) : undefined;
+      const option = n.options.find((o) => o.v === said?.v);
+      if (!option) return [];
+      const note = option.ask ? str(said?.note, 160) : "";
+      return [{ id: n.id, v: option.v, ...(note ? { note } : {}) }];
+    });
+    // Online payment is priced from the answer. The two must agree, so nobody pays anything but the total they saw.
+    const wantsPay = needAddons(terms, (x) => needs.find((n) => n.id === x)?.v).includes(PAY_ADDON.id);
+    if (addonIds.includes(PAY_ADDON.id) !== (wantsPay && allAddons.some((a) => a.id === PAY_ADDON.id))) throw new Error("The price has changed");
     const addons = allAddons.filter((a) => addonIds.includes(a.id));
     const base = pk.price + addons.reduce((n, a) => n + a.price, 0);
 
@@ -489,13 +500,6 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     const seq = (await q.query("select nextval('order_seq') as n")).rows[0].n;
     const orderId = `NVX-${seq}`;
     const createdAt = now();
-    const needs = termsFor(svc, pk.id).needs.flatMap((n) => {
-      const said = Array.isArray(input.needs) ? input.needs.find((x) => x?.id === n.id) : undefined;
-      const option = n.options.find((o) => o.v === said?.v);
-      if (!option) return [];
-      const note = option.ask ? str(said?.note, 160) : "";
-      return [{ id: n.id, v: option.v, ...(note ? { note } : {}) }];
-    });
     const days =
       pk.deliveryDays +
       addons.reduce((n, a) => n + a.days, 0) -

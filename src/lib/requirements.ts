@@ -1,7 +1,11 @@
+import { PAY_FREE_PACKAGE } from "./packages";
 import { SALLA_PRO_PACKAGE } from "./salla";
-import type { L, NeedAnswer, Order, Service } from "./types";
+import type { Addon, L, NeedAnswer, Order, Service } from "./types";
 
 const l = (ar: string, en: string): L => ({ ar, en });
+
+/** Setting up online payment on a website. The price is the owner's; it's edited with the other extras in the dashboard. */
+export const PAY_ADDON: Addon = { id: "add-pay", name: l("تركيب الدفع الإلكتروني في موقعك", "Online payment setup on your site"), price: 100, days: 1 };
 
 /** How to open an account the customer doesn't have yet. */
 export interface Guide {
@@ -26,6 +30,10 @@ export interface Need {
   title: L;
   why: L;
   options: NeedOption[];
+  /** The extra this need adds to the price, unless the customer answers that it's not needed. */
+  addon?: string;
+  /** Said in place of the extra's price where the package includes it. */
+  free?: L;
 }
 
 export interface ServiceTerms {
@@ -106,8 +114,9 @@ const SHOPIFY: Guide = {
 
 /* ---------------- what a service can need ---------------- */
 
-const payment = (optional?: L): Need => ({
+const payment = (optional?: L, addon?: string): Need => ({
   id: "payment",
+  addon,
   title: l("بوابة دفع إلكتروني", "Payment gateway"),
   why: l("عشان عملاؤك يدفعون بمدى وApple Pay والبطاقات، والمبلغ يوصل حسابك أنت.", "So your customers can pay by mada, Apple Pay and card, straight into your own account."),
   options: [
@@ -272,8 +281,8 @@ const SITE_CONTENT = content(
 
 const BY_SLUG: Record<string, ServiceTerms> = {
   "website-development": {
-    needs: [payment(l("تمام، نبني موقعك بدون دفع إلكتروني. وتقدر تضيفه بعدين.", "Fine, we'll build your site without online payment. You can add it later.")), DOMAIN, SITE_CONTENT],
-    terms: [l("إذا احتاج موقعك دفع إلكتروني، نتفق معك على تفاصيل الربط قبل التنفيذ.", "If your site needs online payment, we agree on the details of connecting it before we build."), OWN, START, RIGHTS],
+    needs: [payment(l("تمام، نبني موقعك بدون دفع إلكتروني. وتقدر تضيفه بعدين.", "Fine, we'll build your site without online payment. You can add it later."), PAY_ADDON.id), DOMAIN, SITE_CONTENT],
+    terms: [l("تركيب الدفع الإلكتروني إضافة على سعر الباقة، وتنحسب فقط إذا طلبتها.", "Setting up online payment is an extra on top of the package price, charged only if you ask for it."), OWN, START, RIGHTS],
   },
   "ecommerce-development": {
     needs: [payment(), DOMAIN, PRODUCTS],
@@ -403,11 +412,25 @@ const BY_SLUG: Record<string, ServiceTerms> = {
   "shopify-store": store(l("Shopify", "Shopify"), SHOPIFY),
 };
 
+/** The extras that the answers add to the price. */
+export const needAddons = (terms: ServiceTerms, answer: (id: string) => NeedAnswer | undefined): string[] =>
+  terms.needs.flatMap((n) => {
+    const v = answer(n.id);
+    return n.addon && v && v !== "skip" ? [n.addon] : [];
+  });
+
 /** For a service the owner adds later from the dashboard. */
 const ANY: ServiceTerms = { needs: [LOGO, SITE_CONTENT], terms: [OWN, START, RIGHTS, EXTRA] };
 
+const WEB = BY_SLUG["website-development"];
+/** The top website package, with online payment set up for free. */
+const WEB_TOP: ServiceTerms = {
+  needs: WEB.needs.map((n) => (n.id === "payment" ? { ...n, addon: undefined, free: l("تركيب الدفع مجاناً مع باقتك.", "Payment setup is free with your package.") } : n)),
+  terms: [l("تركيب الدفع الإلكتروني ضمن سعر باقتك.", "Setting up online payment is included in your package."), ...WEB.terms.slice(1)],
+};
+
 export const termsFor = (service?: Pick<Service, "slug">, packageId?: string): ServiceTerms =>
-  service?.slug === "salla-store" && packageId === SALLA_PRO_PACKAGE ? SALLA_PRO : (service && BY_SLUG[service.slug]) || ANY;
+  service?.slug === "salla-store" && packageId === SALLA_PRO_PACKAGE ? SALLA_PRO : service?.slug === "website-development" && packageId === PAY_FREE_PACKAGE ? WEB_TOP : (service && BY_SLUG[service.slug]) || ANY;
 
 export interface NeedRow {
   need: Need;
