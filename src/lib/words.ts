@@ -19,11 +19,12 @@ export const SERVICE_WORDS: Record<string, string[]> = {
   "salla-store": ["سله", "salla"],
   "zid-store": ["زد", "zid"],
   "shopify-store": ["شوبيفاي", "شوبي", "shopify"],
+  "ui-ux-design": ["واجهات", "واجهه", "ui", "ux"],
+  "mobile-app-development": ["تطبيق", "app", "apps", "ios", "android", "اندرويد"],
   "ecommerce-development": ["متجر", "متاجر", "store", "shop", "ecommerce"],
   "website-development": ["موقع", "مواقع", "website", "site"],
   "ai-automation": ["اتمته", "automation", "automate", "workflow"],
   "ai-solutions": ["ذكاء", "شات بوت", "بوت", "مساعد", "ai", "chatbot", "assistant"],
-  "ui-ux-design": ["واجهات", "واجهه", "تطبيق", "ui", "ux", "app"],
   "brand-identity": ["هويه", "شعار", "لوقو", "logo", "brand"],
   "landing-pages": ["هبوط", "landing"],
 };

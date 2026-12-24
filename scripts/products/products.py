@@ -543,6 +543,53 @@ def slate(q):
     return anim
 
 
+def layer(img, w, h, r, d, loc, parent, edge="#dcd6ee", emit=0.85):
+    """A piece of a screen as a thin solid, its picture on top."""
+    g = group(loc, parent=parent)
+    pts = [(sx * (w / 2 - r) + r * cos(rad(a0 + 6 * i)), sy * (h / 2 - r) + r * sin(rad(a0 + 6 * i))) for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for i in range(16)]
+    n = len(pts)
+    side = bpy.data.meshes.new("side"); side.from_pydata([(x, y, z) for z in (0, d) for x, y in pts], [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n))[::-1]])
+    soft(side); add("side", side, mat(edge, edge, 0.4), parent=g)
+    pts = [(x, y, d) for x, y in pts]
+    me = bpy.data.meshes.new("layer"); me.from_pydata(pts, [], [tuple(range(len(pts)))])
+    uv = me.uv_layers.new()
+    for l in me.loops:
+        x, y, _ = pts[l.vertex_index]; uv.data[l.index].uv = (x / w + 0.5, y / h + 0.5)
+    add("layer", me, mat(img, img=img + ".png", rough=0.25, emit=emit), parent=g)
+    return g
+
+
+def app(q):
+    """Our own app coming together: every part of its screen settles onto the phone. Behind it, the same app on a second phone."""
+    studio(*q, sweep="#a386f7", sun=3.0, fill=0.55, az=-50, el=42)
+    K, T = 1.62, 52
+    hold = group((-0.62, -0.10, 0.77 * K * sin(rad(T)) + 0.05), (T, 0, 14)); hold.scale = (K,) * 3
+    phone("app-base.png", hold, e=0.9)
+    # the wedge it rests on
+    box((0.5 * K, 0.4, 0.9), mat("plinth", "#1a181f", 0.6), (-0.80, 0.62, 0.45), (0, 0, 14))
+    # places on the screen, measured on the running app: 360 x 805
+    W, H = 0.72 - 0.056, 1.54 - 0.056
+    s = W / 360
+    at = lambda x, y, w, h: ((x + w / 2) * s - W / 2, H / 2 - (y + h / 2) * H / 805, w * s, h * H / 805)
+    parts = []
+    for i, (name, box_, r) in enumerate([(f"app-row{i}", (24, 272.5 + 78 * i, 312, 68), 20) for i in range(4)] + [("app-nav", (20, 713, 320, 72), 36), ("app-plus", (152, 721, 56, 56), 28)]):
+        x, y, w, h = at(*box_)
+        parts.append((layer(name, w, h, min(r * s, h / 2 - 0.0002), 0.016, (x, y, 0), hold, {4: "#0c0b0f", 5: "#4d18c4"}.get(i, "#dcd6ee")), x, y, i))
+    standing_phone("app-stats.png", (1.12, 0.66, 0), -14, 12, e=1.0).scale = (1.5,) * 3
+    # its icon, as it sits on the home screen
+    ic = group((0.66, -0.86, 0), (0, 0, -22)); tile = group((0, 0, 0.30), (78, 0, 0), ic)
+    slab(0.58, 0.58, 0.135, 0.13, mat("icon", "#6b2cf5", 0.28), (0, 0, 0), bevel=0.02, parent=tile)
+    logo_x(0.25, 0.03, mat("iconx", "#ffffff", 0.35), mat("iconx2", "#cbb8ff", 0.35), tile, (0, 0, 0.064))
+    c = Camera((0.18, 0.05, 1.08), 9.6, 2, 15, 85, 11, (-0.5, -0.2, 1.0))
+    def anim(u):
+        for g, x, y, i in parts:
+            o = (5, 4, 3, 2, 0, 1)[i]                       # from the bar at the bottom to the top row
+            k = 1 - ease(u, 0.08 * o, 0.52 + 0.08 * o)
+            g.location = (x, y, 0.0425 + 0.44 * k + (0.017 + 0.10 * k if i == 5 else 0))
+        c.turn(-9 + 18 * u)
+    return anim
+
+
 def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, **k):
     """The product, and its page in the store."""
     def shot(q):
@@ -566,7 +613,7 @@ def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
 
 PRODUCTS = {
     "website-development": web, "ecommerce-development": shop, "ai-assistant": night, "ai-automation": dominoes,
-    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw, "website-fixing": puzzle, "motion-graphics": slate,
+    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw, "website-fixing": puzzle, "motion-graphics": slate, "mobile-app": app,
     "salla": pair(oud, "salla.png", "#d9d2c6", scale=1.15), "zid": pair(coffee, "zid.png", "#c7b6f5", x=-0.66), "shopify": pair(candle, "shopify.png", "#dfe0d8", x=-0.64, scale=1.12, tilt=19),
 }
 PARTS = {"p_oud": alone(oud), "p_coffee": alone(coffee, "#e6e0f0", 0.8, 5.6), "p_candle": alone(candle, "#e9e6df", 0.5, 4.2)}

@@ -47,6 +47,7 @@ const BY_SERVICE: Record<string, string[]> = {
   "ui-ux-design": ["app", "wallet", "store", "company", "chatbot", "system"],
   "brand-identity": ["brand-coffee", "brand-scent", "brand-tech", "brand-motion"],
   "motion-graphics": ["motion-ad"],
+  "mobile-app-development": ["app", "wallet"],
   "landing-pages": ["landing-a", "landing-b"],
   "website-fixing": ["fix"],
   "website-maintenance": ["care"],

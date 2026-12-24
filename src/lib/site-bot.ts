@@ -26,7 +26,7 @@ export const BOT_DEFAULT: BotConfig = {
     { id: "track", chip: true, q: l("وين وصل طلبي؟", "Where is my order?"), words: "طلبي, وين وصل, تتبع, اتابع, متابعه, حاله الطلب, track, my order, order status",
       a: l("ادخل حسابك ثم «طلباتي»: تشوف مرحلة مشروعك ونسبة الإنجاز، وتكلم الفريق من محادثة الطلب.", "Open your account, then My orders. You'll see your project's stage and progress, and you can message the team there."), link: { href: "/account/orders", l: l("طلباتي", "My orders") } },
     { id: "services", rank: "weak", q: l("وش خدماتكم؟", "What do you offer?"), words: "خدماتكم, خدمات, وش عندكم, وش تقدمون, وش تسوون, ايش تقدمون, services, what do you do, what do you offer",
-      a: l("نصمم ونطور المواقع والمتاجر، ونسوي الهوية البصرية وواجهات التطبيقات وصفحات الهبوط، ونبني حلول الذكاء الاصطناعي والأتمتة، ونصلح المواقع ونصينها.", "We design and build websites and stores, create brand identities, app interfaces and landing pages, build AI and automation, and fix and maintain websites."), link: { href: "/services", l: l("كل الخدمات", "All services") } },
+      a: l("نصمم ونطور المواقع والمتاجر وتطبيقات الجوال، ونسوي الهوية البصرية وواجهات التطبيقات وصفحات الهبوط، ونبني حلول الذكاء الاصطناعي والأتمتة، ونصلح المواقع ونصينها.", "We design and build websites, stores and mobile apps, create brand identities, app interfaces and landing pages, build AI and automation, and fix and maintain websites."), link: { href: "/services", l: l("كل الخدمات", "All services") } },
     { id: "vat", q: l("السعر شامل الضريبة؟", "Is VAT included?"), words: "ضريبه, الضريبه, vat, tax",
       a: l("نعم، كل الأسعار في الموقع شاملة ضريبة القيمة المضافة.", "Yes, every price on the site includes VAT.") },
     { id: "offer", q: l("فيه خصم؟", "Do you have a discount?"), words: "خصم, تخفيض, كوبون, كود, عرض, عروض, discount, coupon, promo, offer",
@@ -73,6 +73,8 @@ export type Prepared = Pick<ChatLine, "text" | "l" | "link">;
 export interface BotContext { services: Service[]; online: boolean }
 
 const monthly = (s: Service) => s.slug === "website-maintenance";
+/** One package at a fixed price: nothing to say "from" about. */
+const single = (s: Service) => s.packages.length === 1 && !s.openPrice;
 const from = (s: Service) => Math.min(...s.packages.map((k) => k.price));
 const days = (s: Service) => Math.min(...s.packages.map((k) => k.deliveryDays));
 
@@ -80,7 +82,7 @@ const days = (s: Service) => Math.min(...s.packages.map((k) => k.deliveryDays));
 function fill(text: string, locale: "ar" | "en", { services, online }: BotContext) {
   const ar = locale === "ar";
   const live = services.filter((s) => s.active && s.packages.length).sort((a, b) => a.sort - b.sort);
-  const price = (s: Service) => `• ${s.name[locale]}: ${ar ? "من" : "from"}\u00a0${money(from(s), locale).replace(/ /g, "\u00a0")}${monthly(s) ? (ar ? " شهرياً" : " a month") : ""}${s.openPrice ? (ar ? "، حسب المشروع" : ", by project") : ""}`;
+  const price = (s: Service) => `• ${s.name[locale]}: ${single(s) ? "" : ar ? "من\u00a0" : "from\u00a0"}${money(from(s), locale).replace(/ /g, "\u00a0")}${monthly(s) ? (ar ? " شهرياً" : " a month") : ""}${s.openPrice ? (ar ? "، حسب المشروع" : ", by project") : ""}`;
   const time = (s: Service) => `• ${s.name[locale]}: ${ar ? "من" : "from"} ${dayCount(days(s), locale)}`;
   const pay = ar
     ? `${online ? "مدى والبطاقات الائتمانية وApple Pay و" : ""}التحويل البنكي ومحفظة نوفكس`
@@ -98,9 +100,10 @@ const say = (r: BotReply, c: BotContext): Prepared => {
 
 const aboutService = (s: Service): Prepared => {
   const n = days(s);
+  const one = single(s);
   const both = {
-    ar: `${s.name.ar}: السعر من ${money(from(s), "ar")}${monthly(s) ? " شهرياً" : `، والتسليم من ${dayCount(n, "ar")}`}.${s.openPrice ? " السعر النهائي نحدده بعد ما نراجع فكرتك، وما تدفع شي قبلها." : ""}\n${s.tagline.ar}`,
-    en: `${s.name.en} starts at ${money(from(s), "en")}${monthly(s) ? " a month" : `, with delivery from ${dayCount(n, "en")}`}.${s.openPrice ? " We set the final price after reviewing your idea, and you pay nothing before that." : ""}\n${s.tagline.en}`,
+    ar: `${s.name.ar}: السعر ${one ? "" : "من "}${money(from(s), "ar")}${monthly(s) ? " شهرياً" : `، والتسليم ${one ? "خلال" : "من"} ${dayCount(n, "ar")}`}.${s.openPrice ? " السعر النهائي نحدده بعد ما نراجع فكرتك، وما تدفع شي قبلها." : ""}\n${s.tagline.ar}`,
+    en: `${s.name.en} ${one ? "is" : "starts at"} ${money(from(s), "en")}${monthly(s) ? " a month" : `, with delivery ${one ? "in" : "from"} ${dayCount(n, "en")}`}.${s.openPrice ? " We set the final price after reviewing your idea, and you pay nothing before that." : ""}\n${s.tagline.en}`,
   };
   return { text: both.ar, l: both, link: { href: `/services/${s.slug}`, l: { ar: "شوف الباقات", en: "See the packages" } } };
 };

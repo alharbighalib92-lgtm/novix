@@ -14,8 +14,8 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
   const hi = !!pkg.popular;
   const [all, setAll] = useState(false);
   const features = pkg.features[locale].length ? pkg.features[locale] : pkg.features.en;
-  // A long list starts folded; hiding one or two rows wouldn't be worth a button.
-  const folded = features.length > 11 && !all;
+  // A long list starts folded beside other packages; hiding one or two rows wouldn't be worth a button.
+  const folded = service.packages.length > 1 && features.length > 11 && !all;
   return (
     <div
       className={cx(

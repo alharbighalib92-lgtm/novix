@@ -1,4 +1,4 @@
-import { Globe, ShoppingBag, Sparkles, Workflow, LayoutTemplate, PenTool, Rocket, Wrench, Puzzle, Clapperboard, type LucideProps } from "lucide-react";
+import { Globe, ShoppingBag, Sparkles, Workflow, LayoutTemplate, PenTool, Rocket, Wrench, Puzzle, Clapperboard, Smartphone, type LucideProps } from "lucide-react";
 import type { IconName } from "@/lib/types";
 
 const map = {
@@ -12,6 +12,7 @@ const map = {
   wrench: Wrench,
   puzzle: Puzzle,
   film: Clapperboard,
+  phone: Smartphone,
 } satisfies Record<IconName, React.ComponentType<LucideProps>>;
 
 export const ICON_NAMES = Object.keys(map) as IconName[];

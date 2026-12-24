@@ -6,6 +6,7 @@ import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
 import { MOTION_SERVICE } from "@/lib/motion-graphics";
+import { APP_SERVICE } from "@/lib/mobile-app";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
@@ -84,6 +85,7 @@ export function ensureSchema(): Promise<void> {
     await motionDays(c);
     await motionVoice(c);
     await motionThird(c);
+    await addApp(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -220,6 +222,17 @@ async function motionThird(c: PoolClient) {
   if (!motion || !shop) return;
   const next = Math.min(...rest.filter((s) => s.sort > shop.sort).map((s) => s.sort));
   await putDoc(c, "service", motion.id, null, { ...motion, sort: Number.isFinite(next) ? (shop.sort + next) / 2 : shop.sort + 1 });
+}
+
+/** Adds the Mobile App service to an existing catalogue, right after Motion Graphics, once. */
+async function addApp(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('add:app-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh || (await getDoc(c, "service", APP_SERVICE.id))) return;
+  const all = (await c.query("select data from docs where kind = 'service'")).rows.map((r) => r.data as Service);
+  const before = all.find((s) => s.id === MOTION_SERVICE.id)?.sort;
+  const next = before === undefined ? Infinity : Math.min(...all.filter((s) => s.sort > before).map((s) => s.sort));
+  const sort = before === undefined ? APP_SERVICE.sort : Number.isFinite(next) ? (before + next) / 2 : before + 1;
+  await putDoc(c, "service", APP_SERVICE.id, null, { ...APP_SERVICE, sort });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */

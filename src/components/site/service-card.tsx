@@ -21,11 +21,12 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
   const badged = !!service.badge && !!badgeText(service.badge, locale);
   const box = useRef<HTMLElement>(null);
   const monthly = service.slug === "website-maintenance";
+  const one = service.packages.length === 1 && !service.openPrice;
   const fastest = service.packages.length ? Math.min(...service.packages.map((k) => k.deliveryDays)) : 0;
 
   const fast = !monthly && fastest > 0 && (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-ink shadow-lg">
-      <Clock3 size={13} className="text-violet" /> {t("svc.fast").replace("{d}", dayCount(fastest, locale))}
+      <Clock3 size={13} className="text-violet" /> {t(one ? "svc.in" : "svc.fast").replace("{d}", dayCount(fastest, locale))}
     </span>
   );
 
@@ -73,7 +74,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
         {/* chips; on the store design the delivery time sits at the bottom */}
         <div className="absolute start-3.5 top-3.5 flex flex-wrap items-center gap-1.5 pe-14">
           <span className={cx("inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[12px] text-white/90 backdrop-blur-md", service.platform ? "bg-white/10" : "bg-black/45")}>
-            <Layers size={13} /> {service.openPrice ? t("open.chip") : service.packages.length === 2 ? t("svc.pkgs2") : t("svc.pkgs").replace("{x}", String(service.packages.length))}
+            <Layers size={13} /> {service.openPrice ? t("open.chip") : service.packages.length === 1 ? t("svc.pkgs1") : service.packages.length === 2 ? t("svc.pkgs2") : t("svc.pkgs").replace("{x}", String(service.packages.length))}
           </span>
           {!service.platform && fast}
         </div>
@@ -107,7 +108,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
           <p className="leading-tight">
-            <span className="block text-[12.5px] text-graphite">{t("home.from")}</span>
+            <span className="block text-[12.5px] text-graphite">{t(one ? "svc.price" : "home.from")}</span>
             <span className="display num text-[26px] font-semibold">{m(minPrice(service))}</span>
             {monthly && <span className="text-[13px] text-graphite"> / {t("services.monthly")}</span>}
           </p>

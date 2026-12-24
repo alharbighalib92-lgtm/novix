@@ -6,7 +6,7 @@ import { Plus, Tag } from "lucide-react";
 import { PageHead } from "@/components/site/page-head";
 import { Art } from "@/components/three";
 import { PackageCard } from "@/components/site/package-card";
-import { OpenPriceSteps } from "@/components/site/open-price";
+import { PackageSteps } from "@/components/site/package-steps";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
@@ -69,11 +69,11 @@ export function Pricing() {
               className="mt-10"
             >
               <p className="max-w-2xl text-lg text-graphite">{p(svc.tagline)}</p>
-              <div className={cx("mt-8 grid gap-4", svc.packages.length === 2 || svc.openPrice ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
+              <div className={cx("mt-8 grid gap-4", svc.packages.length < 3 ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
                 {svc.packages.map((k) => (
                   <PackageCard key={k.id} service={svc} pkg={k} as="h2" />
                 ))}
-                {svc.openPrice && <OpenPriceSteps />}
+                <PackageSteps service={svc} />
               </div>
             </motion.div>
           </AnimatePresence>

@@ -26,7 +26,8 @@ export function Reveal({
       className={className}
       initial={reduce ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
+      // Counted in pixels, not as a share of the element: a tall group on a phone never has a quarter of itself on screen.
+      viewport={{ once: true, amount: "some", margin: "0px 0px -60px 0px" }}
       transition={{ duration: 0.9, delay, ease }}
     >
       {children}

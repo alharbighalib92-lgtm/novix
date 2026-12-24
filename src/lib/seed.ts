@@ -3,6 +3,7 @@ import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
 import { FIX_SERVICE } from "./fixing";
 import { MOTION_SERVICE } from "./motion-graphics";
+import { APP_SERVICE } from "./mobile-app";
 import { LANDING_COPY, LANDING_PACKAGES } from "./landing";
 import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
@@ -237,6 +238,7 @@ export const seedServices: Service[] = [
     ],
   },
   MOTION_SERVICE,
+  APP_SERVICE,
   {
     id: "svc-landing",
     slug: "landing-pages",
