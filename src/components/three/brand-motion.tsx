@@ -35,7 +35,7 @@ const MARKS: { d: string; main: boolean; turn?: number }[][] = [
 export const NOVIX_MARK = MARKS.length - 1;
 
 /** One solid per piece, two units tall in all, centred on the mark. */
-function solids(mark: number) {
+export function solids(mark: number) {
   return MARKS[mark].map((piece, i) => {
     const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${piece.d}"/></svg>`);
     const g = new THREE.ExtrudeGeometry(paths.flatMap((p) => SVGLoader.createShapes(p)), { depth: mark === NOVIX_MARK && i ? 13 : 11, bevelEnabled: true, bevelThickness: 2, bevelSize: 1.2, bevelOffset: -1.2, bevelSegments: 5, curveSegments: 28 });

@@ -502,6 +502,47 @@ def puzzle(q):
     return anim
 
 
+def slate(q):
+    """The clap that starts a take, the reel of our own films, and the button that plays them."""
+    studio(*q, sweep="#cbbcf7", sun=3.1, fill=0.55, az=-50, el=42)
+    W, H, D, S = 2.42, 1.578, 0.10, 0.263
+    body, edge = mat("slateb", "#141118", 0.5), mat("sticke", "#1b1722", 0.45)
+    g = group((-0.42, 0.42, 0), (0, 0, 13))
+    t = group((0, 0, 0.02), (-9, 0, 0), g)
+    box((W, D, H), body, (0, 0, H / 2), bevel=0.022, parent=t)
+    face(W - 0.05, (W - 0.05) * 900 / 1380, mat("slatef", img="slate.png", rough=0.55, grain=0.05, scale=120), (0, -D / 2 - 0.002, H / 2), (90, 0, 0), t)
+    box((0.5, 0.5, 0.9), edge, (0, 0.42, 0.45), parent=g)
+    def stick(img, z, parent):
+        box((W, D, S), edge, (W / 2, 0, z + S / 2), bevel=0.012, parent=parent)
+        face(W - 0.03, S - 0.03, mat(img, img=img + ".png", rough=0.4), (W / 2, -D / 2 - 0.002, z + S / 2), (90, 0, 0), parent)
+    low = group((-W / 2, 0, H + 0.012), parent=t); stick("stick", 0, low)
+    top = group((-W / 2 + 0.07, 0, H + 0.012 + S + 0.012), parent=t); arm = group((-0.07, 0, 0), parent=top); stick("stickb", 0, arm)
+    for x, z in ((0.10, H + 0.012 + S * 0.5), (0.10, H - 0.12)):
+        lathe(rounded([(0, 0), (0.05, 0), (0.05, 0.022), (0, 0.022)], 0.008), steel(), (-W / 2 + x, -D / 2 - 0.002, z), (90, 0, 0), t)
+    # a play button, solid
+    r, k, pts = 0.13, 0.40, []
+    for a0 in (0, 120, 240):
+        c0 = Vector((cos(rad(a0)), sin(rad(a0)))) * k
+        pts += [(c0.x + r * cos(rad(a0 - 60 + 10 * i)), c0.y + r * sin(rad(a0 - 60 + 10 * i)), 0, 1) for i in range(13)]
+    c = bpy.data.curves.new("play", "CURVE"); c.dimensions, c.fill_mode = "2D", "BOTH"
+    c.extrude, c.bevel_depth, c.bevel_resolution = 0.10, 0.05, 6
+    s = c.splines.new("POLY"); s.points.add(len(pts) - 1); s.points.foreach_set("co", np.array(pts).ravel()); s.use_cyclic_u = True
+    pg = group((1.42, -0.12, 0.53), (0, 0, -20)); play = add("play", c, mat("playv", "#6b2cf5", 0.26, vary=0.05, scale=5), (0, 0, 0), (90, 0, 0), pg)
+    # the reel, unrolled across the table and lifting at both ends
+    L, w = 5.0, 5.0 * 640 / 3000
+    def strip(u, v):
+        x = (u - 0.5) * L
+        return (x, -1.18 + 0.10 * sin(x * 1.3) + (v - 0.5) * w, 0.012 + 0.05 * (1 + sin(x * 2.6 + 0.8)) + 0.05 * max(0, abs(x) - 1.5) ** 2)
+    grid(strip, 200, 6, mat("reel", img="reel.png", rough=0.28), thick=0.006, rot=(0, 0, 5))
+    cam = Camera((0.12, 0.0, 0.90), 12.5, 0, 19, 85, 11, (0, -0.3, 0.6))
+    def anim(u):
+        shut = ease(u, 0.08, 0.5) ** 2
+        top.rotation_euler = (0, -rad(27 * (1 - shut) + 3.2 * sin(pi * ease(u, 0.5, 0.72))), 0)
+        play.rotation_euler = (rad(90), rad(0), rad(0)); pg.rotation_euler = (0, 0, rad(-34 + 34 * u))
+        cam.turn(-8 + 16 * u)
+    return anim
+
+
 def pair(item, img, sweep, x=-0.62, scale=1.0, tilt=11, **k):
     """The product, and its page in the store."""
     def shot(q):
@@ -525,7 +566,7 @@ def alone(item, sweep="#e8e5ec", z=0.62, dist=4.9, scale=1.0):
 
 PRODUCTS = {
     "website-development": web, "ecommerce-development": shop, "ai-assistant": night, "ai-automation": dominoes,
-    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw, "website-fixing": puzzle,
+    "ui-ux-design": wire, "brand-identity": cards, "landing-pages": sheet, "website-maintenance": screw, "website-fixing": puzzle, "motion-graphics": slate,
     "salla": pair(oud, "salla.png", "#d9d2c6", scale=1.15), "zid": pair(coffee, "zid.png", "#c7b6f5", x=-0.66), "shopify": pair(candle, "shopify.png", "#dfe0d8", x=-0.64, scale=1.12, tilt=19),
 }
 PARTS = {"p_oud": alone(oud), "p_coffee": alone(coffee, "#e6e0f0", 0.8, 5.6), "p_candle": alone(candle, "#e9e6df", 0.5, 4.2)}

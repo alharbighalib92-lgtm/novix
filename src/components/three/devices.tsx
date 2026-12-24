@@ -37,7 +37,7 @@ export default function Devices({
   );
 }
 
-function useShot(src: string) {
+export function useShot(src: string) {
   return useMemo(() => {
     const t = new THREE.TextureLoader().load(src);
     t.colorSpace = THREE.SRGBColorSpace;
@@ -47,7 +47,7 @@ function useShot(src: string) {
 }
 
 /** A rectangle with rounded corners whose UVs run 0..1 across it. */
-function roundedRect(w: number, h: number, r: number) {
+export function roundedRect(w: number, h: number, r: number) {
   const s = new THREE.Shape();
   const x = -w / 2;
   const y = -h / 2;
@@ -118,7 +118,7 @@ function Blob() {
   return <meshBasicMaterial map={tex} transparent depthWrite={false} />;
 }
 
-function Laptop({ shot }: { shot: string }) {
+export function Laptop({ shot, lid }: { shot: string; lid?: React.Ref<THREE.Group> }) {
   const tex = useShot(shot);
   // 16:10 screen
   const W = 3.4;
@@ -140,7 +140,7 @@ function Laptop({ shot }: { shot: string }) {
         <meshStandardMaterial color="#95959d" metalness={0.05} roughness={0.5} envMapIntensity={0.3} />
       </mesh>
       {/* lid, hinged at the back edge */}
-      <group position={[0, 0, -1.1]} rotation-x={-0.22}>
+      <group ref={lid} position={[0, 0, -1.1]} rotation-x={-0.22}>
         <RoundedBox args={[W, H, 0.07]} radius={0.05} smoothness={4} position={[0, H / 2, 0]}>
           <meshPhysicalMaterial color={DARK} metalness={0.3} roughness={0.4} />
         </RoundedBox>
@@ -152,11 +152,10 @@ function Laptop({ shot }: { shot: string }) {
   );
 }
 
-function Phone({ shot }: { shot: string }) {
+export function Phone({ shot, ratio = 1992 / 1170 }: { shot: string; /** height over width of the screenshot */ ratio?: number }) {
   const tex = useShot(shot);
-  // screenshot is 1170 x 1992
   const w = 1.02;
-  const h = w * (1992 / 1170);
+  const h = w * ratio;
   const screen = useMemo(() => roundedRect(w, h, 0.1), [h]);
   return (
     <group>

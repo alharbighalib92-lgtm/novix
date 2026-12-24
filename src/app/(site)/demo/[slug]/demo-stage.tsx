@@ -34,6 +34,7 @@ const System = dynamic(() => import("@/components/demo/system"), { ssr: false, l
 const Brand = dynamic(() => import("@/components/demo/brand"), { ssr: false, loading: Opening });
 const BrandMotion = dynamic(() => import("@/components/demo/brand-motion"), { ssr: false, loading: Opening });
 const Landing = dynamic(() => import("@/components/demo/landing"), { ssr: false, loading: Opening });
+const MotionAd = dynamic(() => import("@/components/demo/motion-ad"), { ssr: false, loading: Opening });
 const Fix = dynamic(() => import("@/components/demo/fix"), { ssr: false, loading: Opening });
 const Care = dynamic(() => import("@/components/demo/care"), { ssr: false, loading: Opening });
 
@@ -60,6 +61,7 @@ function Model({ id }: { id: string }) {
     case "brand-motion": return <BrandMotion />;
     case "landing-a": return <Landing variant="a" />;
     case "landing-b": return <Landing variant="b" />;
+    case "motion-ad": return <MotionAd />;
     case "fix": return <Fix />;
     case "care": return <Care />;
     default: return null;

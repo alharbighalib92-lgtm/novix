@@ -15,6 +15,7 @@ import { ArrowIcon } from "@/components/site/arrow";
 import { AiCost, AiFeatures } from "./ai-extras";
 import { BrandMotionBand } from "./brand-motion-band";
 import { DesignServices, DesignWhy } from "./design-extras";
+import { MotionCompare, MotionMaking } from "./motion-extras";
 import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
 import { useStore } from "@/lib/store";
@@ -95,6 +96,8 @@ export function ServiceDetail({ slug }: { slug: string }) {
       {svc.slug === "landing-pages" && <DesignServices slug={svc.slug} title="brand.services" rows={LANDING_SERVICES} />}
       {svc.slug === "website-fixing" && <DesignServices slug={svc.slug} title="brand.services" rows={FIX_SERVICES} />}
 
+      {svc.slug === "motion-graphics" && <MotionMaking />}
+
       <section className="wrap pb-24" aria-labelledby="pk-h">
         <h2 id="pk-h" className="display text-[clamp(30px,3.6vw,48px)] font-semibold">{t("services.packages")}</h2>
         <div className={cx("mt-10 grid gap-4", svc.packages.length === 2 || svc.openPrice ? "lg:grid-cols-2" : "lg:grid-cols-3")}>
@@ -111,6 +114,12 @@ export function ServiceDetail({ slug }: { slug: string }) {
       {svc.slug === "ui-ux-design" && <DesignWhy why="ux.whyD" notes={["ux.noteD"]} />}
       {svc.slug === "landing-pages" && <DesignWhy why="landing.whyD" notes={["landing.n1", "landing.n2", "landing.n3"]} />}
       {svc.slug === "website-fixing" && <DesignWhy why="fix.whyD" notes={["fix.n1", "fix.n2", "fix.n3", "fix.n4"]} />}
+      {svc.slug === "motion-graphics" && (
+        <>
+          <MotionCompare service={svc} />
+          <DesignWhy why="mg.whyD" notes={["mg.n1", "mg.n2", "mg.n3"]} />
+        </>
+      )}
       {svc.slug === "brand-identity" && (
         <>
           <BrandMotionBand slug={svc.slug} />

@@ -14,7 +14,8 @@ export type IconName =
   | "pen"
   | "rocket"
   | "wrench"
-  | "puzzle";
+  | "puzzle"
+  | "film";
 
 export interface Package {
   id: string;

@@ -5,6 +5,7 @@ import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES } from "@/lib/packag
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
 import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
+import { MOTION_SERVICE } from "@/lib/motion-graphics";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
 import type { Service } from "@/lib/types";
@@ -77,6 +78,7 @@ export function ensureSchema(): Promise<void> {
     await addFixing(c, !!first.rowCount);
     await priceList(c, !!first.rowCount);
     await aiOpenPrice(c, !!first.rowCount);
+    await addMotion(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -158,6 +160,14 @@ async function addFixing(c: PoolClient, fresh: boolean) {
   if (!claim.rowCount || fresh || (await getDoc(c, "service", FIX_SERVICE.id))) return;
   const care = await getDoc<Service>(c, "service", "svc-care");
   await putDoc(c, "service", FIX_SERVICE.id, null, { ...FIX_SERVICE, sort: care ? care.sort - 0.5 : FIX_SERVICE.sort });
+}
+
+/** Adds Motion Graphics, once, right after Brand Identity in the owner's own order. */
+async function addMotion(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('add:motion-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh || (await getDoc(c, "service", MOTION_SERVICE.id))) return;
+  const brand = await getDoc<Service>(c, "service", "svc-brand");
+  await putDoc(c, "service", MOTION_SERVICE.id, null, { ...MOTION_SERVICE, sort: brand ? brand.sort + 0.5 : MOTION_SERVICE.sort });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */

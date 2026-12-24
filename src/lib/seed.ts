@@ -2,6 +2,7 @@ import { AI_COPY, AI_PACKAGE } from "./ai";
 import { NEW_ADDONS, STORE_WALLET, WEB_PACKAGES } from "./packages";
 import { BRAND_COPY, BRAND_PACKAGES } from "./brand";
 import { FIX_SERVICE } from "./fixing";
+import { MOTION_SERVICE } from "./motion-graphics";
 import { LANDING_COPY, LANDING_PACKAGES } from "./landing";
 import { UX_COPY, UX_PACKAGES } from "./uiux";
 import type { Addon, Coupon, Project, Service } from "./types";
@@ -235,6 +236,7 @@ export const seedServices: Service[] = [
       { id: "brand-x", deliveryDays: 25, ...BRAND_PACKAGES["brand-x"] },
     ],
   },
+  MOTION_SERVICE,
   {
     id: "svc-landing",
     slug: "landing-pages",
