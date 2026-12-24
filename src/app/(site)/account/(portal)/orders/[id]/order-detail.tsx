@@ -8,6 +8,7 @@ import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, OrderTotal, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
 import { Empty } from "@/components/account/empty";
 import { BankDetails } from "@/components/site/bank-details";
+import { NeedsAnswers } from "@/components/site/needs";
 import { ArrowIcon } from "@/components/site/arrow";
 import { ButtonLink } from "@/components/ui/button";
 import { stageDescKey, stageKey, type DictKey } from "@/lib/i18n";
@@ -99,6 +100,7 @@ export function OrderDetail({ id }: { id: string }) {
               {t("acc.extras")}: {addons.filter((a) => order.addonIds.includes(a.id)).map((a) => p(a.name)).join("، ")}
             </p>
           )}
+          <NeedsAnswers order={order} service={svc} guides className="mt-6 border-t border-line pt-5" />
         </section>
         <section className="rounded-[var(--radius-card)] border border-line p-7">
           <div className="flex items-center justify-between">

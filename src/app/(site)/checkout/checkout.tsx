@@ -19,11 +19,13 @@ import { PlatformLogo } from "@/components/site/platform-logo";
 import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
+import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
+import { termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
 
-const STEPS = ["package", "brief", "extras", "payment"] as const;
+const STEPS = ["package", "brief", "extras", "terms", "payment"] as const;
 const ease = [0.16, 1, 0.3, 1] as const;
 
 /** Waits for the catalogue, so the service and package in the link can be picked. */
@@ -75,6 +77,12 @@ function CheckoutSteps() {
   useEffect(() => {
     if (keep && serviceId) putCart({ serviceId, packageId, addonIds: chosen });
   }, [keep, serviceId, packageId, chosen, putCart]);
+  // What the customer has of what this service needs, and whether they accepted its conditions.
+  const [answers, setAnswers] = useState<NeedAnswers>({});
+  const [agreed, setAgreed] = useState(false);
+  const [needMore, setNeedMore] = useState(false);
+  const needsRef = useRef<HTMLDivElement>(null);
+  const terms = termsFor(svc);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
@@ -113,6 +121,12 @@ function CheckoutSteps() {
     if (!Object.keys(e).length) go(2);
   };
 
+  const nextFromTerms = () => {
+    if (needsDone(terms, answers) && agreed) return go(4);
+    setNeedMore(true);
+    requestAnimationFrame(() => needsRef.current?.querySelector("[data-missing]")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+
   const applyCode = async () => {
     if (!code.trim() || checking) return;
     setChecking(true);
@@ -137,6 +151,8 @@ function CheckoutSteps() {
         packageId: pkg!.id,
         addonIds: chosen,
         brief,
+        needs: terms.needs.flatMap((n) => (answers[n.id] ? [{ id: n.id, ...answers[n.id] }] : [])),
+        accepted: agreed,
         couponCode: validCoupon?.code,
         method,
       });
@@ -264,6 +280,9 @@ function CheckoutSteps() {
                             onChange={() => {
                               setKeep(false);
                               setServiceId(s.id);
+                              setAnswers({});
+                              setAgreed(false);
+                              setNeedMore(false);
                               setPackageId(s.packages.length === 1 ? s.packages[0].id : undefined);
                             }}
                           />
@@ -372,7 +391,31 @@ function CheckoutSteps() {
                 </div>
               )}
 
-              {step === 3 && pkg && (
+              {step === 3 && (
+                <div ref={needsRef} className="flex flex-col gap-6">
+                  <div>
+                    <h2 className="text-[24px] font-semibold">{t("needs.title")}</h2>
+                    <p className="mt-1.5 text-[15.5px] leading-relaxed text-graphite">{t("needs.lead").replace("{x}", p(svc.name))}</p>
+                  </div>
+                  <NeedsForm
+                    terms={terms}
+                    answers={answers}
+                    onAnswer={(id, a) => setAnswers((x) => ({ ...x, [id]: a }))}
+                    agreed={agreed}
+                    onAgree={setAgreed}
+                    missing={needMore}
+                  />
+                  <div>
+                    <div className="flex gap-3">
+                      <Button variant="outline" size="lg" onClick={() => go(2)}>{t("co.back")}</Button>
+                      <Button size="lg" onClick={nextFromTerms}>{t("co.continue")} <ArrowIcon /></Button>
+                    </div>
+                    <p role="alert" className="mt-3 text-[14.5px] text-bad empty:hidden">{needMore && !(needsDone(terms, answers) && agreed) ? t("needs.err") : ""}</p>
+                  </div>
+                </div>
+              )}
+
+              {step === 4 && pkg && (
                 <div className="flex flex-col gap-8">
                   {!hydrated ? null : !user ? (
                     <div className="rounded-[var(--radius-card)] border border-line p-8">
@@ -452,7 +495,7 @@ function CheckoutSteps() {
                           doneLabel={t("co.paidOk")}
                           onDone={pay}
                         />
-                        <button type="button" onClick={() => go(2)} disabled={busy} className="self-center text-[14px] text-graphite underline-offset-4 hover:text-ink hover:underline">{t("co.back")}</button>
+                        <button type="button" onClick={() => go(3)} disabled={busy} className="self-center text-[14px] text-graphite underline-offset-4 hover:text-ink hover:underline">{t("co.back")}</button>
                       </div>
                       <p className="text-[13px] leading-relaxed text-graphite">
                         {t("co.agree.pre")}

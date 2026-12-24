@@ -170,6 +170,8 @@ export interface StageEvent {
   note?: string;
 }
 
+export type NeedAnswer = "have" | "none" | "skip";
+
 export interface Order {
   id: string;
   userId: string;
@@ -183,6 +185,9 @@ export interface Order {
     deadline: string;
     language: "en" | "ar" | "both";
   };
+  /** What the customer said they have of what the service needs, and when they accepted its conditions. */
+  needs?: { id: string; v: NeedAnswer; note?: string }[];
+  termsAt?: string;
   subtotal: number;
   discount: number;
   vat: number;

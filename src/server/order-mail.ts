@@ -1,5 +1,6 @@
 import type { ChatLine, Inquiry, Message, Order, Package, Payment, Service, SiteChat, Stage, User } from "@/lib/types";
 import { BANK } from "@/lib/business";
+import { needRows } from "@/lib/requirements";
 import { mailConfig, renderCodeEmail, renderEmail, sendMail, trySend, type Email } from "./mail";
 
 /* All the emails NOVIX sends: to customers about their orders, and to the owner about new business. */
@@ -56,6 +57,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
           ["وصف المشروع", cut(order.brief.description, 1500)],
           ["روابط ومراجع", order.brief.links ?? ""],
           ["الموعد المطلوب", order.brief.deadline ?? ""],
+          ...needRows(service, order.needs).map((r): [string, string] => [r.need.title.ar, r.note ? `${r.option.label.ar}: ${r.note}` : r.option.label.ar]),
           ["كود الخصم", order.couponCode ?? ""],
         ],
         button: { href: adminLink(origin, order.id), label: "افتح الطلب في لوحة التحكم" },

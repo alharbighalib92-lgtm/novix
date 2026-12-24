@@ -12,6 +12,7 @@ import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, OrderTotal, PaymentBadge } from "@/components/account/status";
 import { Button } from "@/components/ui/button";
 import { PriceSetter } from "@/components/admin/price-setter";
+import { NeedsAnswers } from "@/components/site/needs";
 import { DeleteWarnings } from "@/components/admin/delete-warn";
 import { ArrowIcon } from "@/components/site/arrow";
 import { stageKey, type DictKey } from "@/lib/i18n";
@@ -135,6 +136,7 @@ export function AdminOrder({ id }: { id: string }) {
               {order.brief.deadline && <div><dt className="text-graphite">{t("co.deadline")}</dt><dd className="num">{order.brief.deadline}</dd></div>}
               {order.addonIds.length > 0 && <div className="col-span-2"><dt className="text-graphite">{t("acc.extras")}</dt><dd>{addons.filter((x) => order.addonIds.includes(x.id)).map((x) => p(x.name)).join(", ")}</dd></div>}
             </dl>
+            <NeedsAnswers order={order} service={svc} className="mt-5 border-t border-line pt-4" />
           </Panel>
           <Panel title={a("orderStatus")}>
             {order.status === "cancelled" ? (

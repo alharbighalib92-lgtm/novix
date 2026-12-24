@@ -31,6 +31,7 @@ import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./f
 import { dropChunks, listShorts } from "./shorts";
 import { paidOrders, visitStats } from "./stats";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
+import { termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
 import type {
   ShortItem,
@@ -446,6 +447,8 @@ export interface PlaceOrderInput {
   packageId: string;
   addonIds: string[];
   brief: Order["brief"];
+  needs?: Order["needs"];
+  accepted?: boolean;
   couponCode?: string;
   method: PaymentMethod;
 }
@@ -486,6 +489,13 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     const seq = (await q.query("select nextval('order_seq') as n")).rows[0].n;
     const orderId = `NVX-${seq}`;
     const createdAt = now();
+    const needs = termsFor(svc).needs.flatMap((n) => {
+      const said = Array.isArray(input.needs) ? input.needs.find((x) => x?.id === n.id) : undefined;
+      const option = n.options.find((o) => o.v === said?.v);
+      if (!option) return [];
+      const note = option.ask ? str(said?.note, 160) : "";
+      return [{ id: n.id, v: option.v, ...(note ? { note } : {}) }];
+    });
     const days =
       pk.deliveryDays +
       addons.reduce((n, a) => n + a.days, 0) -
@@ -508,6 +518,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       packageId: pk.id,
       addonIds: addons.map((a) => a.id),
       brief,
+      ...(needs.length ? { needs } : {}),
+      ...(input.accepted === true ? { termsAt: createdAt } : {}),
       subtotal: t.subtotal,
       discount: t.discount,
       vat: t.vat,
