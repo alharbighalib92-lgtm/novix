@@ -185,14 +185,16 @@ async function motionDays(c: PoolClient) {
   await putDoc(c, "service", motion.id, null, { ...motion, packages });
 }
 
-/** Voice-over is an option of the Professional package. Changes the lines that said it was included, once; the owner's own edits stay. */
+/** Voice-over is an option of the Professional package, at no extra cost. Puts that in the lines that name it, once; the owner's own edits stay. */
 async function motionVoice(c: PoolClient) {
-  const claim = await c.query("insert into meta(key, value) values ('copy:motion-voice-1', '1') on conflict do nothing returning key");
+  const claim = await c.query("insert into meta(key, value) values ('copy:motion-voice-2', '1') on conflict do nothing returning key");
   const motion = claim.rowCount ? await getDoc<Service>(c, "service", MOTION_SERVICE.id, true) : null;
   if (!motion) return;
   const now: Record<string, string> = {
-    "تعليق صوتي احترافي": "تعليق صوتي احترافي (اختياري)",
-    "Professional voice-over": "Professional voice-over (optional)",
+    "تعليق صوتي احترافي": "تعليق صوتي احترافي (اختياري، ضمن السعر)",
+    "تعليق صوتي احترافي (اختياري)": "تعليق صوتي احترافي (اختياري، ضمن السعر)",
+    "Professional voice-over": "Professional voice-over (optional, included in the price)",
+    "Professional voice-over (optional)": "Professional voice-over (optional, included in the price)",
     "سيناريو وستوري بورد وتعليق صوتي في الاحترافية": MOTION_SERVICE.highlights.ar[2],
     "Script, storyboard and voice-over in Professional": MOTION_SERVICE.highlights.en[2],
   };
