@@ -9,7 +9,7 @@ export const MOTION_SERVICE: Service = {
   slug: "motion-graphics",
   category: "brand",
   icon: "film",
-  sort: 6.5,
+  sort: 2.5,
   active: true,
   name: l("موشن جرافيكس", "Motion Graphics"),
   tagline: l("نحوّل فكرتك إلى مقطع يشد الانتباه.", "We turn your idea into a video people stop for."),

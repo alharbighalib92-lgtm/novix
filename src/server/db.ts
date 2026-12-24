@@ -81,6 +81,7 @@ export function ensureSchema(): Promise<void> {
     await addMotion(c, !!first.rowCount);
     await motionDays(c);
     await motionVoice(c);
+    await motionThird(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -205,6 +206,18 @@ async function motionVoice(c: PoolClient) {
   };
   const packages = motion.packages.map((k) => ({ ...k, features: lines(k.features) }));
   await putDoc(c, "service", motion.id, null, { ...motion, description, highlights: lines(motion.highlights), packages });
+}
+
+/** Moves Motion Graphics, once, to right after E-commerce Development: third on the site, before AI Solutions. */
+async function motionThird(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('order:motion-3', '1') on conflict do nothing returning key");
+  if (!claim.rowCount) return;
+  const rest = (await c.query("select data from docs where kind = 'service' and id <> $1", [MOTION_SERVICE.id])).rows.map((r) => r.data as Service);
+  const motion = await getDoc<Service>(c, "service", MOTION_SERVICE.id, true);
+  const shop = rest.find((s) => s.id === "svc-shop");
+  if (!motion || !shop) return;
+  const next = Math.min(...rest.filter((s) => s.sort > shop.sort).map((s) => s.sort));
+  await putDoc(c, "service", motion.id, null, { ...motion, sort: Number.isFinite(next) ? (shop.sort + next) / 2 : shop.sort + 1 });
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */
