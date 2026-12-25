@@ -34,3 +34,6 @@ export function quoteTotals(o: Pick<Order, "quote" | "subtotal" | "discount">, p
   const off = coupon ?? { kind: "fixed", value: o.discount };
   return computeTotals(base, [], off as Coupon);
 }
+
+/** What a price goes back to when the launch offer ends: 99 at 30% off is 141. For display; orders never use it. */
+export const regularPrice = (price: number, off: number) => Math.round(price / (1 - off / 100));

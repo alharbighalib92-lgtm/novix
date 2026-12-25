@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { ProductBadge } from "./product-badge";
+import { regularPrice } from "@/lib/pricing";
 import { OffTag } from "./off-tag";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
@@ -37,7 +38,8 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
       {!!service.off && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
           <OffTag off={service.off} />
-          <span className={cx("text-[14px]", hi ? "text-paper/70" : "text-graphite")}>{t("off.after")}</span>
+          <span className="text-[14px] font-medium">{t("off.launch")}</span>
+          <span className={cx("num basis-full text-[14px]", hi ? "text-paper/70" : "text-graphite")}>{t("off.then").replace("{x}", m(regularPrice(pkg.price, service.off)))}</span>
         </p>
       )}
       <dl className={cx("mt-6 grid grid-cols-2 gap-4 border-y py-5 text-sm", hi ? "border-paper/15" : "border-line")}>

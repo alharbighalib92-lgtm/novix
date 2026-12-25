@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Crown, Eye, EyeOff, Flame, Pencil, Plus, ShoppingBag, Sparkles, Star, Trash2, X, Zap } from "lucide-react";
 import { useStore, uid } from "@/lib/store";
 import { useT } from "@/lib/use-t";
+import { regularPrice } from "@/lib/pricing";
 import { AdminHead, Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +100,7 @@ export default function AdminServices() {
 
 /** The number of orders customers see (paid on the site, plus delivered before it), and the discount shown beside the prices. */
 function SoldRow({ service, onSave }: { service: Service; onSave: (s: Service) => Promise<void> }) {
-  const { a } = useT();
+  const { a, m } = useT();
   const saved = service.soldBefore ?? 0;
   const site = (service.sold ?? 0) - saved;
   const [v, setV] = useState(String(saved));
@@ -130,6 +131,7 @@ function SoldRow({ service, onSave }: { service: Service; onSave: (s: Service) =
       </label>
       <Button size="sm" type="submit" disabled={(n === saved && off === (service.off ?? 0)) || state === "busy"}>{a("save")}</Button>
       <span className="font-medium">{a("soldTotal").replace("{n}", String(site + n))}</span>
+      {off > 0 && <span className="num text-graphite">{a("offThen").replace("{x}", service.packages.map((k) => m(regularPrice(k.price, off))).join(" / "))}</span>}
       {state === "error" && <span role="alert" className="text-bad">{a("soldErr")}</span>}
     </form>
   );

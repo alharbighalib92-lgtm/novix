@@ -30,7 +30,7 @@ export const BOT_DEFAULT: BotConfig = {
     { id: "vat", q: l("السعر شامل الضريبة؟", "Is VAT included?"), words: "ضريبه, الضريبه, vat, tax",
       a: l("نعم، كل الأسعار في الموقع شاملة ضريبة القيمة المضافة.", "Yes, every price on the site includes VAT.") },
     { id: "offer", q: l("فيه خصم؟", "Do you have a discount?"), words: "خصم, تخفيض, كوبون, كود, عرض, عروض, discount, coupon, promo, offer",
-      a: l("إذا على الخدمة خصم تلقاه مكتوب جنب سعرها، والسعر الظاهر هو السعر بعد الخصم. وإذا معك كود تكتبه في صفحة إتمام الطلب.", "If a service is discounted, it says so beside the price, and the price you see is after the discount. If you have a code, enter it at checkout."), link: { href: "/pricing", l: l("صفحة الأسعار", "Pricing") } },
+      a: l("إذا على الخدمة عرض افتتاح تلقى نسبة الخصم جنب سعرها، والسعر الظاهر هو اللي تدفعه. وإذا معك كود تكتبه في صفحة إتمام الطلب.", "If a service has a launch offer, the discount is beside its price, and the price you see is the price you pay. If you have a code, enter it at checkout."), link: { href: "/pricing", l: l("صفحة الأسعار", "Pricing") } },
     { id: "revisions", q: l("كم تعديل لي؟", "How many revisions do I get?"), words: "تعديل, تعديلات, اعدل, revision, revisions, changes",
       a: l("عدد التعديلات مكتوب في كل باقة. التعديل الواحد يعني قائمة ملاحظات تجمعها وترسلها مرة وحدة.", "Each package lists its revisions. One revision is a list of notes you send together.") },
     { id: "need", q: l("وش تحتاجون مني؟", "What do you need from me?"), words: "وش تحتاجون, ايش تحتاجون, وش المطلوب, تحتاجون مني, what do you need, requirements",

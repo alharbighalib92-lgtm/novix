@@ -9,7 +9,7 @@ import { useStore, useSessionUser } from "@/lib/store";
 import { OffTag } from "@/components/site/off-tag";
 import { ProductBadge } from "@/components/site/product-badge";
 import { useT, useHydrated } from "@/lib/use-t";
-import { computeTotals, couponError } from "@/lib/pricing";
+import { computeTotals, couponError, regularPrice } from "@/lib/pricing";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { ServiceIcon } from "@/components/ui/icon";
@@ -311,6 +311,7 @@ function CheckoutSteps() {
                           {open && <span className="mt-4 text-[13px] text-graphite">{t("open.starts")}</span>}
                           <span className={cx("display num text-[24px] font-medium", !open && "mt-4")}>{m(k.price)}</span>
                           {!!svc.off && <OffTag off={svc.off} className="my-1.5 self-start" />}
+                          {!!svc.off && <span className="num text-[13px] text-graphite">{t("off.then").replace("{x}", m(regularPrice(k.price, svc.off)))}</span>}
                           <span className="mt-1 text-[13px] text-graphite">
                             {monthly ? t("services.monthly") : dayCount(k.deliveryDays, locale)}{open && ` ${t("open.more")}`}
                           </span>
@@ -534,7 +535,7 @@ function CheckoutSteps() {
             </div>
             <dl className="mt-6 flex flex-col gap-3 border-t border-paper/10 pt-5 text-[14.5px]">
               {pkg && <Row label={p(pkg.name)} value={m(pkg.price)} />}
-              {pkg && !!svc.off && <Row label={t("off.after")} value={t("off.tag").replace("{n}", String(svc.off))} accent />}
+              {pkg && !!svc.off && <Row label={t("off.launch")} value={t("off.tag").replace("{n}", String(svc.off))} accent />}
               {chosenAddons.map((a) => <Row key={a.id} label={p(a.name)} value={`+${m(a.price)}`} muted />)}
               {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={`−${m(totals.discount)}`} accent />}
               <Row label={t("co.vat")} value={m(totals.vat)} muted />
