@@ -58,7 +58,7 @@ export default function AdminServices() {
       <AdminHead title={a("services")}>
         <Button onClick={() => setEdit(blankService(services.length + 1))}><Plus size={17} />{a("newService")}</Button>
       </AdminHead>
-      <p className="mb-4 max-w-2xl text-[14px] text-graphite">{a("soldLead")}</p>
+      <p className="mb-4 max-w-2xl text-[14px] text-graphite">{a("soldLead")} {a("offLead")}</p>
       <div className="grid gap-3">
         {sorted.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-4 rounded-[26px] glass p-5">
@@ -80,7 +80,7 @@ export default function AdminServices() {
               <IconBtn label={a("edit")} onClick={() => setEdit(structuredClone(s))}><Pencil size={17} /></IconBtn>
               <IconBtn label={a("delete")} onClick={() => setToDelete(s)} danger><Trash2 size={17} /></IconBtn>
             </div>
-            <SoldRow key={s.soldBefore ?? 0} service={s} onSave={upsert} />
+            <SoldRow key={`${s.soldBefore ?? 0}-${s.off ?? 0}`} service={s} onSave={upsert} />
           </div>
         ))}
       </div>
@@ -97,19 +97,21 @@ export default function AdminServices() {
   );
 }
 
-/** The number of orders customers see: what was paid on the site, plus what the owner delivered before it. */
+/** The number of orders customers see (paid on the site, plus delivered before it), and the discount shown beside the prices. */
 function SoldRow({ service, onSave }: { service: Service; onSave: (s: Service) => Promise<void> }) {
   const { a } = useT();
   const saved = service.soldBefore ?? 0;
   const site = (service.sold ?? 0) - saved;
   const [v, setV] = useState(String(saved));
+  const [o, setO] = useState(String(service.off ?? 0));
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  const off = Math.min(90, Math.max(0, Math.floor(Number(o) || 0)));
   const n = Math.min(1_000_000, Math.max(0, Math.floor(Number(v) || 0)));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setState("busy");
     try {
-      await onSave({ ...service, soldBefore: n });
+      await onSave({ ...service, soldBefore: n, off });
       setState("idle");
     } catch {
       setState("error");
@@ -122,7 +124,11 @@ function SoldRow({ service, onSave }: { service: Service; onSave: (s: Service) =
         {a("soldBefore")}
         <Input className="num !h-10 !w-24 text-center" type="number" inputMode="numeric" min={0} max={1000000} value={v} onChange={(e) => setV(e.target.value)} />
       </label>
-      <Button size="sm" type="submit" disabled={n === saved || state === "busy"}>{a("save")}</Button>
+      <label className="inline-flex items-center gap-2.5">
+        {a("off")}
+        <Input className="num !h-10 !w-20 text-center" type="number" inputMode="numeric" min={0} max={90} value={o} onChange={(e) => setO(e.target.value)} />
+      </label>
+      <Button size="sm" type="submit" disabled={(n === saved && off === (service.off ?? 0)) || state === "busy"}>{a("save")}</Button>
       <span className="font-medium">{a("soldTotal").replace("{n}", String(site + n))}</span>
       {state === "error" && <span role="alert" className="text-bad">{a("soldErr")}</span>}
     </form>

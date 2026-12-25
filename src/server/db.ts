@@ -90,6 +90,7 @@ export function ensureSchema(): Promise<void> {
     await addApp(c, !!first.rowCount);
     await sallaPlan(c);
     await addPay(c, !!first.rowCount);
+    await showOff(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -245,6 +246,13 @@ async function sallaPlan(c: PoolClient) {
   if (!claim.rowCount) return;
   const s = await getDoc<Service>(c, "service", "svc-salla", true);
   if (s) await putDoc(c, "service", s.id, null, { ...s, packages: s.packages.map(withSallaPlan) });
+}
+
+/** The owner had already lowered the prices and asked for "30% off" beside every one of them. Prices stay as they are. Once. */
+async function showOff(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('off:30-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount) return;
+  await c.query("update docs set data = data || '{\"off\": 30}'::jsonb where kind = 'service'");
 }
 
 /** Adds the online payment extra to an existing catalogue, and says it's free in the top website package. Once. */

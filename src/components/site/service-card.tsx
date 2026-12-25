@@ -8,6 +8,7 @@ import type { Service } from "@/lib/types";
 import { cx, dayCount, timesOrdered } from "@/lib/format";
 import { ArrowIcon } from "./arrow";
 import { ProductShot, productFor } from "./object";
+import { OffTag } from "./off-tag";
 import { OrderButton } from "./order-button";
 import { ProductBadge, badgeText } from "./product-badge";
 import { StoreArt } from "./store-art";
@@ -108,6 +109,7 @@ export function ServiceCard({ service, large = false, as: H = "h3" }: { service:
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-6">
           <p className="leading-tight">
+            {!!service.off && <><OffTag off={service.off} className="mb-2.5" /><br /></>}
             <span className="block text-[12.5px] text-graphite">{t(one ? "svc.price" : "home.from")}</span>
             <span className="display num text-[26px] font-semibold">{m(minPrice(service))}</span>
             {monthly && <span className="text-[13px] text-graphite"> / {t("services.monthly")}</span>}

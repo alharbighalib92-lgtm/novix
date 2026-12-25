@@ -385,8 +385,10 @@ export async function saveService(s: Service): Promise<Snapshot> {
   for (const k of s.packages) if (!(k.price >= 0) || !(k.deliveryDays >= 0)) throw new Error("Invalid package");
   const before = Math.floor(Number(s.soldBefore) || 0);
   if (before < 0 || before > 1_000_000) throw new Error("Invalid count");
+  const off = Math.floor(Number(s.off) || 0);
+  if (off < 0 || off > 90) throw new Error("Invalid discount");
   // `sold` is worked out for each snapshot, so it is dropped here.
-  await putDoc(db(), "service", s.id, null, { ...s, sold: undefined, soldBefore: before || undefined, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
+  await putDoc(db(), "service", s.id, null, { ...s, sold: undefined, soldBefore: before || undefined, off: off || undefined, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
   return getSnapshot();
 }
 

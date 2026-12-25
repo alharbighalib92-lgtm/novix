@@ -54,6 +54,8 @@ export interface Service {
   highlights: LL;
   packages: Package[];
   badge?: ProductBadge;
+  /** The discount the owner has already taken off this service's prices, in percent. A label only: no total is worked out from it. */
+  off?: number;
   /** The package price is where it starts: the owner sets the final price of each order, and only then is it paid. */
   openPrice?: boolean;
   active: boolean;

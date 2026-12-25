@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { ProductBadge } from "./product-badge";
+import { OffTag } from "./off-tag";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
@@ -33,6 +34,12 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         <span className="display num text-[40px] font-medium">{m(pkg.price)}</span>
         {monthly && <span className={hi ? "text-paper/60" : "text-graphite"}>/ {t("services.monthly")}</span>}
       </p>
+      {!!service.off && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+          <OffTag off={service.off} />
+          <span className={cx("text-[14px]", hi ? "text-paper/70" : "text-graphite")}>{t("off.after")}</span>
+        </p>
+      )}
       <dl className={cx("mt-6 grid grid-cols-2 gap-4 border-y py-5 text-sm", hi ? "border-paper/15" : "border-line")}>
         <div>
           <dt className={hi ? "text-paper/50" : "text-graphite"}>{t("services.delivery")}</dt>
