@@ -4,7 +4,7 @@ import Link from "next/link";
 import { animate, useInView, useReducedMotion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/use-t";
-import { cx } from "@/lib/format";
+import { cx, RIYAL, plainMoney, riyal } from "@/lib/format";
 import type { L } from "@/lib/types";
 import css from "./widgets.module.css";
 
@@ -156,11 +156,11 @@ function Road({ title, sub, at, stop }: { title: string; sub: string; at: number
 /* ---------------- wallet ---------------- */
 
 export function WalletTile({ i, href, title, amount, pill }: { i: number; href: string; title: string; amount: number; pill: React.ReactNode }) {
-  const { m } = useT();
-  return <Tile area="wal" i={i} dark href={href} label={`${title}: ${m(amount)}`}><Wallet title={title} amount={amount} pill={pill} /></Tile>;
+  const { m, locale } = useT();
+  return <Tile area="wal" i={i} dark href={href} label={`${title}: ${plainMoney(m(amount), locale)}`}><Wallet title={title} amount={amount} pill={pill} /></Tile>;
 }
 function Wallet({ title, amount, pill }: { title: string; amount: number; pill: React.ReactNode }) {
-  const { p } = useT();
+  const { locale } = useT();
   const v = useRun(amount, 0.6, 1.1);
   const size = amount >= 100000 ? 92 : amount >= 10000 ? 108 : 122;
   return (
@@ -171,7 +171,7 @@ function Wallet({ title, amount, pill }: { title: string; amount: number; pill: 
       </div>
       <div className={cx(css.abs, css.fade)} style={{ insetInlineStart: u(62), top: u(232), display: "flex", alignItems: "baseline", gap: u(16), fontSize: u(size), lineHeight: 1.1, whiteSpace: "nowrap", ...delay(0.5) }}>
         <span className={css.num}>{count(v)}</span>
-        <span style={{ fontSize: u(46), color: "#a39dae" }}>{p({ ar: "ر.س", en: "SAR" })}</span>
+        <span style={{ fontSize: "0.62em", color: "#a39dae", order: locale === "en" ? -1 : 0 }}>{RIYAL}</span>
       </div>
       <div className={cx(css.abs, css.pop)} style={{ insetInlineStart: u(62), bottom: u(64), maxWidth: "80%", minHeight: u(98), borderRadius: u(32), background: "#6b2cf5", padding: `0 ${u(32)}`, display: "flex", alignItems: "center", gap: u(14), fontSize: u(44), fontWeight: 500, whiteSpace: "nowrap", ...delay(1.6) }}>{pill}</div>
     </>
@@ -225,8 +225,9 @@ function Chat({ name, sub, bubbles, unread }: { name: string; sub: string; bubbl
 const FRAMES = 24;
 
 export function LaunchTile({ i, href, title, value, unit, share, status, pill }: { i: number; href: string; title: string; value: number; unit: string; share: number; status: string; pill?: React.ReactNode }) {
+  const { locale } = useT();
   return (
-    <Tile area="web" i={i} dark href={href} label={`${title}: ${count(value)} ${unit}. ${status}`}>
+    <Tile area="web" i={i} dark href={href} label={plainMoney(`${title}: ${unit === RIYAL ? riyal(count(value)) : `${count(value)} ${unit}`}. ${status}`, locale)}>
       <Launch title={title} value={value} unit={unit} share={share} status={status} pill={pill} />
     </Tile>
   );
@@ -246,7 +247,7 @@ function Launch({ title, value, unit, share, status, pill }: { title: string; va
       </div>
       <div className={cx(css.abs, css.fade)} style={{ insetInlineStart: u(84), top: u(value >= 1000 ? 350 : 318), fontSize: u(value >= 100000 ? 100 : value >= 1000 ? 124 : 168), lineHeight: 1.1, ...delay(0.5) }}>
         <span className={unit === "%" ? css.num : undefined} style={{ display: "flex", alignItems: "baseline", gap: u(16), whiteSpace: "nowrap" }}>
-          <span className={css.num}>{count(v)}</span><span style={{ fontSize: u(62), opacity: 0.65 }}>{unit}</span>
+          <span className={css.num}>{count(v)}</span><span style={{ fontSize: unit === RIYAL ? "0.62em" : u(62), opacity: 0.65, order: unit === RIYAL && dir === "ltr" ? -1 : 0 }}>{unit}</span>
         </span>
       </div>
       <div className={cx(css.abs, css.fade)} style={{ insetInline: u(84), top: u(556), height: u(40), borderRadius: u(20), background: "#fff", overflow: "hidden", ...delay(0.45) }}>

@@ -12,7 +12,7 @@ export function useT() {
   const t = useCallback((k: DictKey) => dict[locale][k] ?? k, [locale]);
   const a = useCallback((k: AdminKey) => adminDict[locale][k] ?? k, [locale]);
   const p = useCallback((l: L | undefined) => pick(l, locale), [locale]);
-  const m = useCallback((n: number) => money(n, locale), [locale]);
+  const m = useCallback((n: number, sign?: string) => money(n, locale, sign), [locale]);
   const d = useCallback((iso: string, withTime = false) => date(iso, locale, withTime), [locale]);
   return { locale, t, a, p, m, d, dir: locale === "ar" ? "rtl" : "ltr" } as const;
 }

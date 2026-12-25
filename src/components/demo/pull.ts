@@ -22,7 +22,7 @@ const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥�
 const MONTH = "يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر|محرم|صفر|ربيع الأول|ربيع الآخر|ربيع الثاني|جمادى الأولى|جمادى الآخرة|رجب|شعبان|رمضان|شوال|ذو القعدة|ذو الحجة|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 const DATE = new RegExp(`(?<!\\d)(?:\\d{4}[/.-]\\d{1,2}[/.-]\\d{1,2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{4}|\\d{1,2}\\s+(?:${MONTH})\\s+\\d{4}|(?:${MONTH})\\s+\\d{1,2},?\\s+\\d{4})(?!\\d)`, "gi");
 const NUM = "\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?";
-const CUR = "ر\\.\\s?س\\.?|ريال(?: سعودي)?|﷼|SAR|SR|USD|\\$|AED|درهم";
+const CUR = "ر\\.\\s?س\\.?|ريال(?: سعودي)?|﷼|\u20c1|SAR|SR|USD|\\$|AED|درهم";
 const MONEY = new RegExp(`(?:(?:${CUR})\\s*(?:${NUM})|(?:${NUM})\\s*(?:${CUR}))`, "gi");
 const TOTAL = /(الإجمالي|الاجمالي|المجموع|الصافي|المبلغ المستحق|grand total|total due|amount due|\btotal\b)/i;
 const SUB = /(قبل الضريبة|الفرعي|غير شامل|subtotal|sub-total|excl)/i;

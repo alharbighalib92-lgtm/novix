@@ -3,6 +3,7 @@ import { STAGES, type Stage } from "@/lib/types";
 import { FREELANCE_DOC } from "@/lib/business";
 import { lockPicture } from "./code-lock";
 import { LOCK } from "./code-lock-art";
+import { plainMoney } from "@/lib/format";
 
 /**
  * Emails, sent from a Gmail account over SMTP.
@@ -52,9 +53,10 @@ export async function trySend(m: Mail): Promise<{ ok: boolean; error?: string }>
       from: { name: "NOVIX | نوفكس", address: cfg.user },
       to: m.to,
       replyTo: m.replyTo || (cfg.replyTo !== cfg.user ? cfg.replyTo : undefined),
-      subject: m.subject,
-      html: m.html,
-      text: m.text,
+      // Mail apps have no riyal symbol yet.
+      subject: plainMoney(m.subject, "ar"),
+      html: plainMoney(m.html, "ar"),
+      text: plainMoney(m.text, "ar"),
       attachments: m.attachments,
       signal: AbortSignal.timeout(15_000),
     });

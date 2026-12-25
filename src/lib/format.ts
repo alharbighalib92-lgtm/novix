@@ -1,12 +1,22 @@
 import type { Locale } from "./types";
 
-export function money(n: number, locale: Locale) {
+/** The Saudi riyal symbol. Only our own pages can draw it (the font is in app/layout.tsx); elsewhere use `plainMoney`. */
+export const RIYAL = "\u20c1";
+
+/** The symbol always sits to the left of the number, in Arabic too, so the pair keeps its own direction. */
+export const riyal = (num: string | number, sign = "") => `\u2066${sign}${RIYAL}\u00a0${num}\u2069`;
+
+export function money(n: number, locale: Locale, sign = n < 0 ? "−" : "") {
   const num = new Intl.NumberFormat(locale === "ar" ? "ar-SA-u-nu-latn" : "en-US", {
     maximumFractionDigits: n % 1 === 0 ? 0 : 2,
     minimumFractionDigits: n % 1 === 0 ? 0 : 2,
-  }).format(n);
-  return locale === "ar" ? `${num} ر.س` : `SAR ${num}`;
+  }).format(Math.abs(n));
+  return riyal(num, sign);
 }
+
+/** The same amounts in letters, for emails, tooltips and screen readers, which have no riyal symbol yet. */
+export const plainMoney = (text: string, locale: Locale) =>
+  text.replace(/\u2066([+−]?)\u20c1\u00a0([\d.,]+)\u2069/g, (_, sign, num) => (locale === "ar" ? `${sign}${num} ر.س` : `${sign}SAR ${num}`)).replaceAll(RIYAL, locale === "ar" ? "ر.س" : "SAR");
 
 export function date(iso: string, locale: Locale, withTime = false) {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", {

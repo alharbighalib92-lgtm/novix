@@ -1,6 +1,6 @@
 import { dict, pick } from "@/lib/i18n";
 import { adminDict } from "@/lib/i18n-admin";
-import { money } from "@/lib/format";
+import { money, RIYAL } from "@/lib/format";
 import { unreadCount } from "@/lib/chat";
 import { awaitingPrice } from "@/lib/pricing";
 import type { L, Locale, Order, Payment, User, Wallet } from "@/lib/types";
@@ -79,7 +79,7 @@ export function dashboardWidgets(
       href: "/admin9090/payments",
       title: p({ ar: `مبيعات ${monthName}`, en: `${monthName} sales` }),
       amount: collected,
-      unit: p({ ar: "ر.س", en: "SAR" }),
+      unit: RIYAL,
       share: collected + pending > 0 ? collected / (collected + pending) : 0,
       status: pending > 0 ? p({ ar: `بانتظار الدفع ${m(pending)}`, en: `${m(pending)} awaiting payment` }) : p({ ar: "لا توجد مبالغ معلّقة", en: "Nothing awaiting payment" }),
       pill: fresh > 0 ? p({ ar: fresh === 1 ? "طلب جديد" : fresh === 2 ? "طلبان جديدان" : `${fresh} ${fresh <= 10 ? "طلبات جديدة" : "طلباً جديداً"}`, en: fresh === 1 ? "1 new order" : `${fresh} new orders` }) : undefined,

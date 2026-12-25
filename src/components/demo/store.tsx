@@ -60,7 +60,7 @@ export default function StoreDemo() {
   const summary = (
     <dl className="flex flex-col gap-2 text-[14px]">
       <div className="flex justify-between"><dt>{tr("المجموع", "Subtotal")}</dt><dd className="num">{m(sub)}</dd></div>
-      {less > 0 && <div className="flex justify-between font-medium text-[#0b6b4b]"><dt>{tr("الخصم", "Discount")}</dt><dd className="num">−{m(less)}</dd></div>}
+      {less > 0 && <div className="flex justify-between font-medium text-[#0b6b4b]"><dt>{tr("الخصم", "Discount")}</dt><dd className="num">{m(less, "−")}</dd></div>}
       <div className="flex justify-between"><dt>{tr("التسليم", "Delivery")}</dt><dd>{tr("أونلاين", "Online")}</dd></div>
       <div className="flex justify-between border-t border-black/15 pt-2 text-[17px] font-semibold"><dt>{tr("الإجمالي", "Total")}</dt><dd className="num">{m(total)}</dd></div>
     </dl>

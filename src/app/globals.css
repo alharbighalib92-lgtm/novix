@@ -15,8 +15,8 @@
   --color-warn: #9a4508;
   --color-bad: #c2262e;
 
-  --font-display: var(--font-unbounded), var(--font-readex), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-geist), var(--font-plex-ar), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-riyal), var(--font-unbounded), var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-riyal), var(--font-geist), var(--font-plex-ar), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 28px;
   --radius-field: 14px;
@@ -25,8 +25,8 @@
 }
 
 html[lang="ar"] {
-  --font-display: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-plex-ar), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-riyal), var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-riyal), var(--font-plex-ar), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -159,8 +159,8 @@ html[dir="rtl"] .marquee-track {
 }
 
 /* Condensed showcase titles (store slider). Arabic falls back to Readex Pro. */
-.condensed { font-family: var(--font-bebas), var(--font-readex), sans-serif; letter-spacing: 0.01em; line-height: 0.9; }
-html[lang="ar"] .condensed { font-family: var(--font-readex), sans-serif; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
+.condensed { font-family: var(--font-riyal), var(--font-bebas), var(--font-readex), sans-serif; letter-spacing: 0.01em; line-height: 0.9; }
+html[lang="ar"] .condensed { font-family: var(--font-riyal), var(--font-readex), sans-serif; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
 
 /* Store showcase autoplay bar. Its duration survives the reduced-motion reset because
    autoplay only runs there after the visitor presses play. */

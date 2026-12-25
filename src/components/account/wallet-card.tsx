@@ -146,7 +146,7 @@ export function WalletCard({ balance, number, holder, since, labels, format, cla
             </div>
             <div>
               <p className="text-[11px] text-white/60" dir="auto">{labels.balance}</p>
-              <p className="num mt-0.5 font-[family-name:var(--font-unbounded)] text-[clamp(24px,6.4vw,36px)] font-semibold leading-none tracking-[-0.02em]" dir="auto">
+              <p className="num mt-0.5 [font-family:var(--font-riyal),var(--font-unbounded)] text-[clamp(24px,6.4vw,36px)] font-semibold leading-none tracking-[-0.02em]" dir="auto">
                 <Amount value={balance} format={format} />
               </p>
             </div>

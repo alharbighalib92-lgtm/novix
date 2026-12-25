@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { useT } from "@/lib/use-t";
+import { plainMoney } from "@/lib/format";
 
 /** Single-series pill columns on soft tracks; latest month emphasised, per-column tooltip, table view toggle. */
 export function RevenueChart({ data }: { data: { label: string; value: number }[] }) {
-  const { a, m } = useT();
+  const { a, m, locale } = useT();
   const [table, setTable] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...data.map((d) => d.value), 1);
@@ -57,7 +58,7 @@ export function RevenueChart({ data }: { data: { label: string; value: number }[
                 <div
                   key={d.label}
                   role="listitem"
-                  aria-label={`${d.label}: ${m(d.value)}`}
+                  aria-label={`${d.label}: ${plainMoney(m(d.value), locale)}`}
                   tabIndex={0}
                   className="group relative flex h-full flex-1 items-end justify-center outline-none"
                   onMouseEnter={() => setHover(i)}

@@ -112,7 +112,7 @@ export function OrderDetail({ id }: { id: string }) {
           </div>
           <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px]">
             <R k={t("co.subtotal")} v={m(order.subtotal)} />
-            {order.discount > 0 && <R k={`${t("co.discount")} (${order.couponCode})`} v={`−${m(order.discount)}`} />}
+            {order.discount > 0 && <R k={`${t("co.discount")} (${order.couponCode})`} v={m(order.discount, "−")} />}
             <R k={t("co.vat")} v={m(order.vat)} />
             <div className="my-1 border-t border-line" />
             <R k={waiting ? t("open.starts") : t("co.total")} v={m(order.total)} strong />

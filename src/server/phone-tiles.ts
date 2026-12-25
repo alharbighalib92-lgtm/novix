@@ -4,6 +4,7 @@ import { Resvg } from "@resvg/resvg-js";
 import type { DashboardWidgets } from "@/components/widgets/dashboard";
 import type { PhoneSize, PhoneTile } from "@/lib/phone-code";
 import type { Locale } from "@/lib/types";
+import { RIYAL } from "@/lib/format";
 
 /*
  * The dashboard's widgets as pictures for the iPhone's Home Screen: same shapes, colours and numbers as components/widgets/tiles.tsx,
@@ -87,6 +88,14 @@ function pen(W: number, rtl: boolean) {
 }
 type Pen = ReturnType<typeof pen>;
 
+/** The symbol is added to the readex files here, from the font in SAUDI-RIYAL-OFL.txt.
+ *  An amount with the riyal symbol to its left in both languages. */
+function sum(p: Pen, num: string, x: number, y: number, size: number, mark: number, gap: number, a: Partial<TextOpt>, b: Partial<TextOpt>) {
+  const nx = p.rtl ? x : x + width(RIYAL, mark, 400) + gap;
+  const mx = p.rtl ? x + width(num, size, 300) + gap : x;
+  return p.text(num, nx, y, { ...a, size }) + p.text(RIYAL, mx, y, { ...b, size: mark, w: 400 });
+}
+
 const BOLT = (c: string) => `<path fill="${c}" d="M13.6 1.5 4.2 13.4c-.4.5 0 1.1.6 1.1h5.6l-1.7 7.600c-.2.8.8 1.300 1.300.7l9.700-12.100c.4-.5 0-1.200-.6-1.200h-5.400l1.400-7.300c.1-.9-1-1.400-1.500-.7z"/>`;
 const n0 = (n: number) => Math.round(n).toLocaleString("en");
 const DARK = `<linearGradient id="bg" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#1a171f"/><stop offset=".45" stop-color="#121016"/><stop offset="1" stop-color="#0d0b10"/></linearGradient>`;
@@ -159,7 +168,7 @@ function wallet(p: Pen, lang: Locale, { wallet: w }: DashboardWidgets) {
   return `<defs>${DARK}</defs><rect width="640" height="640" fill="url(#bg)"/>
 ${p.text(w.title, 62, p.base(62, 56), { size: 56, w: 400, fill: "#f4f2f7", max: 400 })}
 ${p.icon(`<g fill="none" stroke="#a27bff" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7.500V17a3 3 0 0 0 3 3h11a2 2 0 0 0 2-2V9.500a2 2 0 0 0-2-2H5.500A1.700 1.700 0 0 1 5.500 4H17"/><circle cx="16.200" cy="13.700" r=".9" fill="#a27bff"/></g>`, 640 - 62 - 78, 60, 78)}
-${p.text(num, 62, y, { size, fill: "#f4f2f7" })}${p.text(lang === "ar" ? "ر.س" : "SAR", 62 + width(num, size, 300) + 22, y, { size: 48, w: 400, fill: "#a39dae" })}
+${sum(p, num, 62, y, size, size * 0.62, 22, { fill: "#f4f2f7" }, { fill: "#a39dae" })}
 ${p.box(62, 470, pw, 104, 34, "#6b2cf5")}${p.text(pill, 62 + pw / 2, p.base(470 + (104 - 62) / 2, 48), { size: 48, w: 500, side: "middle" })}`;
 }
 
@@ -204,7 +213,7 @@ function sales(p: Pen, _lang: Locale, { sales: s }: DashboardWidgets) {
 <rect width="${W}" height="770" fill="url(#glow)"/>
 <image href="${laptop(f)}" x="${p.rtl ? 50 : W - 50 - lw}" y="-6" width="${lw}" height="${lh}"/>
 ${wrap(s.title, 760, 80, 300, 2).map((l, i) => p.text(l, 84, p.base(66 + i * 104, 80), { size: 80 })).join("")}
-${p.text(num, 84, y, { size })}${p.text(s.unit, 84 + width(num, size, 300) + 24, y, { size: 66, opacity: 0.7 })}
+${sum(p, num, 84, y, size, size * 0.62, 24, {}, { opacity: 0.7 })}
 <rect x="84" y="548" width="${inner}" height="44" rx="22" fill="#fff"/>${s.share > 0 ? p.box(84, 548, Math.max(44, inner * s.share), 44, 22, "url(#bar)") : ""}
 ${p.text(s.status, 84, p.base(626, 50), { size: 50, w: 400, fill: "#d6cdec", max: inner - pw - 30 })}
 ${s.pill ? `${p.box(W - 84 - pw, 616, pw, 92, 32, "#fff", 'fill-opacity=".13"')}${p.icon(BOLT("#fff"), W - 84 - pw + 32, 640, 44)}${p.text(s.pill, W - 84 - pw + 92, p.base(631, 48), { size: 48, w: 400 })}` : ""}`;

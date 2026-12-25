@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTra
 import { Calendar, Check, CheckCheck, FileText, MapPin, Menu, Search, Send, ShoppingBag, Ticket, Truck } from "lucide-react";
 import { useT } from "@/lib/use-t";
 import type { Project } from "@/lib/types";
-import { cx } from "@/lib/format";
+import { cx, riyal } from "@/lib/format";
 
 /*
  * Code-built screen mockups for the portfolio. Each one is drawn on a fixed
@@ -165,7 +165,7 @@ function StoreMock({ c, on, tx }: MockProps) {
                 </div>
                 <p className="mt-2 text-[10.5px] font-semibold">{pr.n}</p>
                 <div className="mt-1 flex items-center justify-between">
-                  <span className="text-[10px] opacity-70">{tx("SAR", "ر.س")} {pr.p}</span>
+                  <span className="text-[10px] opacity-70">{riyal(pr.p)}</span>
                   <motion.span
                     className="rounded-full px-2 py-0.5 text-[9px] font-semibold text-white"
                     style={{ background: i === 0 ? c.accent : c.fg }}
@@ -185,7 +185,7 @@ function StoreMock({ c, on, tx }: MockProps) {
           <p className="text-[11px] font-bold">{tx("Checkout", "إتمام الطلب")}</p>
           <div className="mt-2.5 flex items-center gap-2 rounded-lg bg-white/80 p-2">
             <div className="h-8 w-6"><Bag hue={c.accent} label="" small /></div>
-            <div className="text-[8.5px]"><p className="font-semibold">{products[0].n}</p><p className="opacity-75">250g · {tx("SAR", "ر.س")} 68</p></div>
+            <div className="text-[8.5px]"><p className="font-semibold">{products[0].n}</p><p className="opacity-75">250g · {riyal(68)}</p></div>
           </div>
           <p className="mt-3 text-[8.5px] opacity-75">{tx("Pay with", "ادفع عبر")}</p>
           <div className="mt-1.5 flex flex-col gap-1.5">
@@ -534,7 +534,7 @@ function LandingMock({ c, on, tx }: MockProps) {
           <p className="text-[12px] font-semibold">{tx("Choose tickets", "اختر التذاكر")}</p>
           {[[tx("General", "عام"), "150", 2], [tx("VIP lounge", "صالة VIP"), "450", 0]].map(([n, p, q], i) => (
             <div key={i} className="mt-3 flex items-center justify-between rounded-xl border border-black/10 p-3">
-              <div><p className="text-[10.5px] font-semibold">{n}</p><p className="text-[9.5px] text-black/65">{tx("SAR", "ر.س")} {p}</p></div>
+              <div><p className="text-[10.5px] font-semibold">{n}</p><p className="text-[9.5px] text-black/65">{riyal(p)}</p></div>
               <div className="flex items-center gap-2 text-[11px]">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full border border-black/15">−</span>
                 <span className="w-3 text-center font-semibold">{q}</span>
@@ -543,7 +543,7 @@ function LandingMock({ c, on, tx }: MockProps) {
             </div>
           ))}
           <div className="mt-4 flex justify-between border-t border-black/10 pt-3 text-[10.5px]">
-            <span className="text-black/55">{tx("Total", "الإجمالي")}</span><span className="font-semibold">{tx("SAR", "ر.س")} 300</span>
+            <span className="text-black/55">{tx("Total", "الإجمالي")}</span><span className="font-semibold">{riyal(300)}</span>
           </div>
           <span className="mt-4 block rounded-full py-2.5 text-center text-[11px] font-semibold text-white" style={{ background: c.accent }}>{tx("Pay now", "ادفع الآن")}</span>
           <motion.div className="mt-4 rounded-xl p-3 text-white" style={{ background: c.bg }} initial={{ opacity: 0, y: 16 }} animate={on ? { opacity: 1, y: 0 } : {}} transition={{ delay: 1.2, duration: 0.5, ease }}>

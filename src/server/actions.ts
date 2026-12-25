@@ -34,6 +34,7 @@ import { GIFT_PACKAGE, giftUsed } from "@/lib/brand";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
 import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
+import { riyal } from "@/lib/format";
 import type {
   ShortItem,
   Addon,
@@ -697,13 +698,13 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
       amount > 0
         ? notice(
             userId,
-            { en: `${k.en}: ${amount} SAR in your wallet`, ar: `${k.ar}: ${amount} ر.س في محفظتك 🎉` },
-            { en: `${k.en}${on.en}: ${amount} SAR was added to your NOVIX wallet${why}. Your balance is now ${balance} SAR.`, ar: `${k.ar}${on.ar}: أُضيف ${amount} ر.س إلى محفظة NOVIX${why}. رصيدك الآن ${balance} ر.س.` },
+            { en: `${k.en}: ${riyal(amount)} in your wallet`, ar: `${k.ar}: ${riyal(amount)} في محفظتك 🎉` },
+            { en: `${k.en}${on.en}: ${riyal(amount)} was added to your NOVIX wallet${why}. Your balance is now ${riyal(balance)}.`, ar: `${k.ar}${on.ar}: أُضيف ${riyal(amount)} إلى محفظة NOVIX${why}. رصيدك الآن ${riyal(balance)}.` },
           )
         : notice(
             userId,
             { en: "Your wallet balance changed", ar: "تم تعديل رصيد محفظتك" },
-            { en: `${-amount} SAR was deducted from your NOVIX wallet: ${note}. Your balance is now ${balance} SAR.`, ar: `خُصم ${-amount} ر.س من محفظة NOVIX: ${note}. رصيدك الآن ${balance} ر.س.` },
+            { en: `${riyal(-amount)} was deducted from your NOVIX wallet: ${note}. Your balance is now ${riyal(balance)}.`, ar: `خُصم ${riyal(-amount)} من محفظة NOVIX: ${note}. رصيدك الآن ${riyal(balance)}.` },
           );
     await putDoc(q, "notice", n.id, userId, n);
   });
@@ -1031,7 +1032,7 @@ export async function setOrderPrice(input: { orderId: string; price: number; day
     const n = notice(
       order.userId,
       { en: "Your final price is ready", ar: "السعر النهائي لمشروعك جاهز" },
-      { en: `The final price for ${order.id} is SAR ${sum}. Pay from the order page and we'll start.`, ar: `السعر النهائي للطلب ${order.id} هو ${sum} ريال. ادفع من صفحة الطلب ونبدأ العمل.` },
+      { en: `The final price for ${order.id} is ${riyal(sum)}. Pay from the order page and we'll start.`, ar: `السعر النهائي للطلب ${order.id} هو ${riyal(sum)}. ادفع من صفحة الطلب ونبدأ العمل.` },
       order.id,
     );
     await putDoc(q, "notice", n.id, order.userId, n);

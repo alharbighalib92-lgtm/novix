@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleCheckBig, Clock3, Loader, Plus, Tag, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
-import { cx } from "@/lib/format";
+import { cx, plainMoney } from "@/lib/format";
 import { stageKey, type DictKey } from "@/lib/i18n";
 import { Panel } from "@/components/admin/shell";
 import { Glass, Stagger } from "@/components/admin/glass";
@@ -318,7 +318,7 @@ export default function AdminHome() {
 /* ---------------------------------------------------------------- */
 
 function Momentum({ prev, cur, pending, className }: { prev: number; cur: number; pending: number; className?: string }) {
-  const { a, m } = useT();
+  const { a, m, locale } = useT();
   const max = Math.max(prev, cur, pending, 1);
   const change = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null;
   const badge = change === null ? (cur > 0 ? a("newBadge") : "0%") : `${change > 0 ? "+" : ""}${change}%`;
@@ -332,7 +332,7 @@ function Momentum({ prev, cur, pending, className }: { prev: number; cur: number
       <h2 className="text-[13.5px] text-graphite">{a("momentum")}</h2>
       <ul className="mt-4 flex flex-1 items-end justify-center gap-3">
         {bars.map((b, i) => (
-          <li key={b.k} className="flex h-full min-h-[160px] flex-1 flex-col items-center justify-end" title={`${b.k}: ${m(b.v)}`}>
+          <li key={b.k} className="flex h-full min-h-[160px] flex-1 flex-col items-center justify-end" title={`${b.k}: ${plainMoney(m(b.v), locale)}`}>
             <div className="relative flex h-[130px] w-full max-w-[44px] items-end">
               <span className="absolute inset-0 rounded-full bg-ink/[0.04]" aria-hidden="true" />
               <motion.span

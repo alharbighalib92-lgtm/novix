@@ -384,7 +384,7 @@ function CheckoutSteps() {
                               {on && <Check size={13} strokeWidth={3} />}
                             </span>
                             <span className="flex-1 text-[15px]">{p(a.name)}</span>
-                            <span className="num text-[15px] font-medium">+{m(a.price)}</span>
+                            <span className="num text-[15px] font-medium">{m(a.price, "+")}</span>
                           </label>
                         );
                       })}
@@ -486,8 +486,8 @@ function CheckoutSteps() {
                         total={m(totals.total)}
                         rows={[
                           { label: p(pkg.name), value: m(pkg.price) },
-                          ...chosenAddons.map((a) => ({ label: p(a.name), value: `+${m(a.price)}`, tone: "muted" as const })),
-                          ...(totals.discount > 0 ? [{ label: `${t("co.discount")} (${validCoupon?.code})`, value: `−${m(totals.discount)}`, tone: "accent" as const }] : []),
+                          ...chosenAddons.map((a) => ({ label: p(a.name), value: m(a.price, "+"), tone: "muted" as const })),
+                          ...(totals.discount > 0 ? [{ label: `${t("co.discount")} (${validCoupon?.code})`, value: m(totals.discount, "−"), tone: "accent" as const }] : []),
                           { label: t("co.vat"), value: m(totals.vat), tone: "muted" as const },
                           ...(!monthly ? [{ label: t("co.delivery"), value: `${dayCount(Math.max(days, 1), locale)}${open ? ` ${t("open.more")}` : ""}`, tone: "muted" as const }] : []),
                         ]}
@@ -539,8 +539,8 @@ function CheckoutSteps() {
               {pkg && <Row label={p(pkg.name)} value={m(pkg.price)} />}
               {pkg && !!svc.off && <Row label={t("off.launch")} value={t("off.tag").replace("{n}", String(svc.off))} accent />}
               {pkg?.id === GIFT_PACKAGE && <Row label={p(GIFT_CLIP)} value={t(gifted ? "gift.used" : "gift.free")} accent={!gifted} muted={gifted} />}
-              {chosenAddons.map((a) => <Row key={a.id} label={p(a.name)} value={`+${m(a.price)}`} muted />)}
-              {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={`−${m(totals.discount)}`} accent />}
+              {chosenAddons.map((a) => <Row key={a.id} label={p(a.name)} value={m(a.price, "+")} muted />)}
+              {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={m(totals.discount, "−")} accent />}
               <Row label={t("co.vat")} value={m(totals.vat)} muted />
             </dl>
             <div className="mt-5 flex items-baseline justify-between border-t border-paper/10 pt-5">
