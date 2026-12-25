@@ -12,6 +12,7 @@ import { ProductShot, productFor } from "./object";
 import { CartIcon } from "./order-button";
 import { PlatformLogo } from "./platform-logo";
 import { useStore } from "@/lib/store";
+import { coveredExtras } from "@/lib/extras";
 import { useT } from "@/lib/use-t";
 
 /** The cart in the header: every service the visitor started to order and hasn't ordered yet. */
@@ -30,7 +31,8 @@ export function CartButton() {
     const svc = services.find((s) => s.id === i.serviceId && s.active);
     if (!svc) return [];
     const pkg = svc.packages.find((k) => k.id === i.packageId);
-    const extras = addons.filter((x) => i.addonIds.includes(x.id));
+    const covered = coveredExtras(svc, pkg?.id, addons);
+    const extras = addons.filter((x) => i.addonIds.includes(x.id) && !covered.includes(x.id));
     return [{ svc, pkg, extras, price: (pkg?.price ?? 0) + extras.reduce((n, x) => n + x.price, 0) }];
   });
   const n = lines.length;

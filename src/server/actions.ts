@@ -32,6 +32,7 @@ import { dropChunks, listShorts } from "./shorts";
 import { paidOrders, visitStats } from "./stats";
 import { GIFT_PACKAGE, giftUsed } from "@/lib/brand";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
+import { coveredExtras } from "@/lib/extras";
 import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
 import { riyal } from "@/lib/format";
@@ -491,6 +492,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     // Online payment is priced from the answer. The two must agree, so nobody pays anything but the total they saw.
     const wantsPay = needAddons(terms, (x) => needs.find((n) => n.id === x)?.v).includes(PAY_ADDON.id);
     if (addonIds.includes(PAY_ADDON.id) !== (wantsPay && allAddons.some((a) => a.id === PAY_ADDON.id))) throw new Error("The price has changed");
+    // Nobody pays for something their package already has.
+    const covered = coveredExtras(svc, pk.id, allAddons.filter((a) => a.id !== PAY_ADDON.id));
+    if (addonIds.some((x) => covered.includes(x))) throw new Error("The price has changed");
     const addons = allAddons.filter((a) => addonIds.includes(a.id));
     const base = pk.price + addons.reduce((n, a) => n + a.price, 0);
 

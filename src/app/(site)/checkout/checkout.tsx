@@ -22,6 +22,7 @@ import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
+import { coveredExtras } from "@/lib/extras";
 import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
@@ -77,12 +78,15 @@ function CheckoutSteps() {
   const [lang, setLang] = useState<Order["brief"]["language"] | null>(null);
   const language = lang ?? locale;
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
-  const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
+  const [ticked, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
+  // What the package already has isn't offered again, even if it was ticked for another package before.
+  const covered = coveredExtras(svc, packageId, addons);
+  const chosen = ticked.filter((x) => !covered.includes(x));
   // A service opened from a link, or one whose package was picked here, stays in the cart if the visitor leaves.
   const [keep, setKeep] = useState(!!initSvc);
   useEffect(() => {
-    if (keep && serviceId) putCart({ serviceId, packageId, addonIds: chosen });
-  }, [keep, serviceId, packageId, chosen, putCart]);
+    if (keep && serviceId) putCart({ serviceId, packageId, addonIds: ticked });
+  }, [keep, serviceId, packageId, ticked, putCart]);
   // What the customer has of what this service needs, and whether they accepted its conditions.
   const [answers, setAnswers] = useState<NeedAnswers>({});
   const [agreed, setAgreed] = useState(false);
@@ -384,7 +388,7 @@ function CheckoutSteps() {
                     <h2 className="text-[20px] font-semibold">{t("co.extras")}</h2>
                     <p className="mt-1 text-[15px] text-graphite">{t("co.extrasD")}</p>
                     <div className="mt-5 flex flex-col gap-3">
-                      {addons.filter((a) => a.id !== PAY_ADDON.id).map((a) => {
+                      {addons.filter((a) => a.id !== PAY_ADDON.id && !covered.includes(a.id)).map((a) => {
                         const on = chosen.includes(a.id);
                         return (
                           <label key={a.id} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-colors", on ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
