@@ -1,3 +1,4 @@
+import { GIFT_CLIP } from "@/lib/brand";
 import type { ChatLine, Inquiry, Message, Order, Package, Payment, Service, SiteChat, Stage, User } from "@/lib/types";
 import { BANK } from "@/lib/business";
 import { needRows } from "@/lib/requirements";
@@ -47,6 +48,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
         rows: [
           ["الخدمة", svc],
           ["الإجمالي", total],
+          ["هدية العرض", order.gift ? `${GIFT_CLIP.ar} (مجاناً)` : ""],
           ["الدفع", open ? "ينتظر تحديدك للسعر النهائي من صفحة الطلب" : METHOD_AR[o.method] ?? o.method],
           ["التسليم المتوقع", open ? "" : day(order.dueAt)],
           ["العميل", c.name],
@@ -77,6 +79,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
         ["الخدمة", svc],
         ["المشروع", order.brief.projectName],
         ["الإجمالي", total],
+        ["هدية العرض", order.gift ? `${GIFT_CLIP.ar} (مجاناً)` : ""],
         ["طريقة الدفع", open ? "" : METHOD_AR[o.method] ?? o.method],
         ...(o.method === "transfer" && !open
           ? ([["البنك", BANK.name.ar], ["اسم الحساب", BANK.holder], ["رقم الآيبان", BANK.iban], ["مرجع التحويل", order.id]] as [string, string][])

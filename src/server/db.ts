@@ -91,6 +91,7 @@ export function ensureSchema(): Promise<void> {
     await sallaPlan(c);
     await addPay(c, !!first.rowCount);
     await showOff(c);
+    await brandTwo(c, !!first.rowCount);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -253,6 +254,21 @@ async function showOff(c: PoolClient) {
   const claim = await c.query("insert into meta(key, value) values ('off:30-1', '1') on conflict do nothing returning key");
   if (!claim.rowCount) return;
   await c.query("update docs set data = data || '{\"off\": 30}'::jsonb where kind = 'service'");
+}
+
+/** Brand Identity goes from three packages to the owner's STARTER and PREMIUM, once. PREMIUM keeps the delivery time ULTIMATE had. */
+async function brandTwo(c: PoolClient, fresh: boolean) {
+  const claim = await c.query("insert into meta(key, value) values ('copy:brand-2', '1') on conflict do nothing returning key");
+  if (!claim.rowCount || fresh) return;
+  const brand = await getDoc<Service>(c, "service", "svc-brand", true);
+  if (!brand) return;
+  const had = (id: string) => brand.packages.find((k) => k.id === id);
+  const packages = [
+    { id: "brand-s", deliveryDays: had("brand-s")?.deliveryDays ?? 7, ...BRAND_PACKAGES["brand-s"] },
+    { id: "brand-p", deliveryDays: had("brand-x")?.deliveryDays ?? 25, ...BRAND_PACKAGES["brand-p"] },
+    ...brand.packages.filter((k) => !["brand-s", "brand-g", "brand-x"].includes(k.id)),
+  ];
+  await putDoc(c, "service", brand.id, null, { ...brand, packages });
 }
 
 /** Adds the online payment extra to an existing catalogue, and says it's free in the top website package. Once. */

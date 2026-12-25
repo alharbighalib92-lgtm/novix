@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Landmark, Lock, Loader2, MessagesSquare, Plus } from "lucide-react";
+import { GIFT_CLIP, giftUsed } from "@/lib/brand";
 import { useStore, useSessionUser } from "@/lib/store";
 import { CrossedPrice, OffTag } from "@/components/site/off-tag";
 import { ProductBadge } from "@/components/site/product-badge";
@@ -53,6 +54,7 @@ function CheckoutSteps() {
   const payWithWallet = useStore((s) => s.payWithWallet);
   const router = useRouter();
   const user = useSessionUser();
+  const gifted = useStore((s) => giftUsed(s.orders, s.sessionUserId ?? undefined));
   const services = all.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
 
   const initSvc = services.find((s) => s.slug === q.get("service"));
@@ -536,6 +538,7 @@ function CheckoutSteps() {
             <dl className="mt-6 flex flex-col gap-3 border-t border-paper/10 pt-5 text-[14.5px]">
               {pkg && <Row label={p(pkg.name)} value={m(pkg.price)} />}
               {pkg && !!svc.off && <Row label={t("off.launch")} value={t("off.tag").replace("{n}", String(svc.off))} accent />}
+              {pkg && svc.slug === "brand-identity" && <Row label={p(GIFT_CLIP)} value={t(gifted ? "gift.used" : "gift.free")} accent={!gifted} muted={gifted} />}
               {chosenAddons.map((a) => <Row key={a.id} label={p(a.name)} value={`+${m(a.price)}`} muted />)}
               {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={`−${m(totals.discount)}`} accent />}
               <Row label={t("co.vat")} value={m(totals.vat)} muted />

@@ -368,7 +368,7 @@ const BY_SLUG: Record<string, ServiceTerms> = {
         l("نسألك كم سؤال بسيط ونقترح لك الاتجاه.", "We'll ask a few simple questions and suggest a direction."),
       ),
     ],
-    terms: [l("تأكد أن الاسم غير مسجل لغيرك. تسجيل العلامة التجارية ما يدخل في الخدمة.", "Make sure nobody else has registered the name. Trademark registration isn't part of the service."), START, l("تغيير الاسم بعد بدء التصميم يُحسب عملاً إضافياً.", "Changing the name after design starts counts as extra work.")],
+    terms: [l("مقطع الموشن جرافيك المجاني واحد لكل عميل ومرة واحدة فقط، ولا يُستبدل بمبلغ نقدي.", "The free motion graphics clip is one per customer, once only, and can't be exchanged for money."), l("تأكد أن الاسم غير مسجل لغيرك. تسجيل العلامة التجارية ما يدخل في الخدمة.", "Make sure nobody else has registered the name. Trademark registration isn't part of the service."), START, l("تغيير الاسم بعد بدء التصميم يُحسب عملاً إضافياً.", "Changing the name after design starts counts as extra work.")],
   },
   "motion-graphics": {
     needs: [

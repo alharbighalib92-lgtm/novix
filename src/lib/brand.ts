@@ -1,4 +1,4 @@
-import type { L, Package, ProductBadge, Service } from "./types";
+import type { L, Order, Package, ProductBadge, Service } from "./types";
 import type { DesignRow } from "./uiux";
 
 const l = (ar: string, en: string): L => ({ ar, en });
@@ -20,64 +20,53 @@ export const BRAND_COPY: Pick<Service, "name" | "tagline" | "description" | "hig
   ),
 };
 
-export const MOTION_BADGE: ProductBadge = { text: l("موشن 3D حصري", "Exclusive 3D motion"), look: "violet", icon: "crown" };
+/** The launch gift: one motion graphics clip of the logo with either package, once per customer. */
+export const GIFT_CLIP = l("مقطع موشن جرافيك لشعارك", "Motion graphics clip of your logo");
+const GIFT_BADGE: ProductBadge = { text: l("مقطع موشن هدية", "Free motion clip"), look: "violet", icon: "sparkle" };
 
-/** The three packages as the owner priced them. Delivery days stay as set in the dashboard. */
+/** An order that was cancelled gives the gift back. */
+export const giftUsed = (orders: Pick<Order, "gift" | "status" | "userId">[], userId?: string) =>
+  orders.some((o) => o.gift && o.status !== "cancelled" && o.userId === userId);
+
+/** The two packages as the owner wrote and priced them. */
 export const BRAND_PACKAGES: Record<string, Pick<Package, "name" | "price" | "revisions" | "features" | "badge">> = {
   "brand-s": {
     name: l("NOVIX STARTER", "NOVIX STARTER"),
     price: 100,
     revisions: 2,
+    badge: GIFT_BADGE,
     features: list(
       ["تصميم شعار احترافي", "Professional logo design"],
-      ["اختيار الألوان الأساسية", "Main brand colours"],
-      ["اختيار الخطوط المناسبة", "Fonts that fit your brand"],
-      ["تصميم هوية بصرية أساسية", "A basic visual identity"],
-      ["توفير نسخ الشعار بجودة عالية", "High-quality logo files"],
-      ["تسليم الملفات بصيغ PNG وJPG وPDF", "Files in PNG, JPG and PDF"],
-      ["جولتان من التعديلات", "Two rounds of revisions"],
+      ["اختيار ألوان العلامة التجارية", "Your brand colours"],
+      ["تحديد الخطوط المناسبة", "Fonts that fit your brand"],
+      ["تحديد النمط البصري", "A visual style for your brand"],
+      ["تسليم ملفات الشعار بجودة عالية", "High-quality logo files"],
+      ["تعديلان على التصميم", "Two revisions"],
     ),
   },
-  "brand-g": {
-    name: l("NOVIX GROWTH", "NOVIX GROWTH"),
-    price: 200,
-    revisions: 3,
-    features: list(
-      ["جميع مميزات STARTER", "Everything in STARTER"],
-      ["تصميم هوية بصرية متكاملة", "A complete visual identity"],
-      ["تطوير لوحة ألوان احترافية", "A professional colour palette"],
-      ["اختيار الخطوط الأساسية والثانوية", "Primary and secondary fonts"],
-      ["تصميم أنماط وعناصر بصرية خاصة", "Your own patterns and visual elements"],
-      ["تصميم بطاقة أعمال", "Business card design"],
-      ["3 تصاميم لمنصات التواصل الاجتماعي", "3 social media designs"],
-      ["دليل هوية بصرية مختصر", "A short brand guide"],
-      ["تسليم ملفات الهوية بجودة عالية", "High-quality identity files"],
-      ["3 جولات من التعديلات", "Three rounds of revisions"],
-    ),
-  },
-  "brand-x": {
-    name: l("NOVIX ULTIMATE", "NOVIX ULTIMATE"),
-    price: 300,
+  "brand-p": {
+    name: l("NOVIX PREMIUM", "NOVIX PREMIUM"),
+    price: 399,
     revisions: 5,
-    badge: MOTION_BADGE,
+    badge: GIFT_BADGE,
     features: list(
-      ["جميع مميزات GROWTH", "Everything in GROWTH"],
-      ["مقطع موشن جرافيك واحد بتصميم 3D يعرض هويتك", "One 3D motion graphics clip of your identity"],
-      ["تحريك الشعار والعناصر البصرية", "Animated logo and visual elements"],
-      ["استخدام ألوان وخطوط الهوية في المقطع", "Your brand colours and fonts in the clip"],
-      ["تسليم المقطع بصيغة MP4", "The clip delivered as MP4"],
-      ["تصميم شعار احترافي مع نسخ متعددة", "Professional logo in several versions"],
-      ["نظام هوية بصرية متكامل", "A full visual identity system"],
-      ["تصميم أنماط وعناصر بصرية متقدمة", "Advanced patterns and visual elements"],
-      ["تصميم بطاقة أعمال ومطبوعات", "Business card and stationery design"],
+      ["تصميم شعار احترافي ومميز", "A distinctive, professional logo"],
+      ["نظام ألوان وخطوط متكامل", "A complete colour and font system"],
+      ["بناء الهوية البصرية بالكامل", "Your full visual identity"],
+      ["تصميم بطاقة أعمال", "Business card design"],
       ["6 تصاميم لمنصات التواصل الاجتماعي", "6 social media designs"],
-      ["تصميم قوالب بصرية مخصصة للعلامة", "Custom visual templates for your brand"],
-      ["دليل هوية Brand Guidelines متكامل", "Complete brand guidelines"],
-      ["تنظيم ملفات الهوية للاستخدام الرقمي والمطبوع", "Files organised for digital and print"],
-      ["تسليم الملفات بصيغ متعددة وعالية الجودة", "High-quality files in several formats"],
-      ["5 جولات من التعديلات", "Five rounds of revisions"],
+      ["تصميم المطبوعات", "Stationery design"],
+      ["دليل الهوية البصرية (Brand Guidelines)", "Brand guidelines"],
+      ["قوالب جاهزة للاستخدام", "Ready-to-use templates"],
+      ["5 تعديلات على التصميم", "Five revisions"],
     ),
   },
+};
+
+/** Packages that are no longer sold, so orders made for them keep their name. */
+export const PAST_PACKAGES: Record<string, L> = {
+  "brand-g": l("NOVIX GROWTH", "NOVIX GROWTH"),
+  "brand-x": l("NOVIX ULTIMATE", "NOVIX ULTIMATE"),
 };
 
 export const BRAND_SERVICES: DesignRow[] = [

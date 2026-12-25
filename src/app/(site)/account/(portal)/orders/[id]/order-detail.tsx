@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Gift } from "lucide-react";
+import { GIFT_CLIP, PAST_PACKAGES } from "@/lib/brand";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { Timeline } from "@/components/account/timeline";
@@ -40,7 +42,8 @@ export function OrderDetail({ id }: { id: string }) {
         <div>
           <p className="num text-sm text-graphite" dir="ltr">{order.id}</p>
           <h1 className="display mt-2 text-[clamp(28px,3.6vw,44px)] font-semibold">{order.brief.projectName}</h1>
-          <p className="mt-2 text-graphite">{svc ? p(svc.name) : ""} · {pkg ? p(pkg.name) : ""}</p>
+          <p className="mt-2 text-graphite">{svc ? p(svc.name) : ""} · {p(pkg?.name ?? PAST_PACKAGES[order.packageId] ?? { ar: "", en: "" })}</p>
+          {order.gift && <p className="mt-2 flex items-center gap-2 text-[15px] font-medium text-violet"><Gift size={16} /> {p(GIFT_CLIP)}: {t("gift.free")}</p>}
         </div>
         <OrderStatusBadge order={order} />
       </div>

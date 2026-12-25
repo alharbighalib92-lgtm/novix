@@ -195,6 +195,8 @@ export interface Order {
   vat: number;
   total: number;
   couponCode?: string;
+  /** The free motion graphics clip came with this order. One per customer. */
+  gift?: boolean;
   /** An order of an open-price service: the project price now, and when the owner set it. */
   quote?: { price: number; set?: string };
   paymentId: string;

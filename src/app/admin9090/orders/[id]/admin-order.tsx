@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Loader2, Mail, Phone, Trash2 } from "lucide-react";
+import { Check, Loader2, Mail, Phone, Trash2, Gift } from "lucide-react";
+import { GIFT_CLIP, PAST_PACKAGES } from "@/lib/brand";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { Panel } from "@/components/admin/shell";
@@ -63,7 +64,8 @@ export function AdminOrder({ id }: { id: string }) {
         <div>
           <p className="num text-sm text-graphite" dir="ltr">{order.id}</p>
           <h1 className="display mt-1 text-[clamp(26px,3vw,36px)] font-semibold">{order.brief.projectName}</h1>
-          <p className="mt-1 text-graphite">{svc ? p(svc.name) : ""} · {pkg ? p(pkg.name) : ""} · <span className="num"><OrderTotal order={order} /></span></p>
+          <p className="mt-1 text-graphite">{svc ? p(svc.name) : ""} · {p(pkg?.name ?? PAST_PACKAGES[order.packageId] ?? { ar: "", en: "" })} · <span className="num"><OrderTotal order={order} /></span></p>
+          {order.gift && <p className="mt-1 flex items-center gap-2 text-[15px] font-medium text-violet"><Gift size={16} /> {p(GIFT_CLIP)}: {t("gift.free")}</p>}
         </div>
         <OrderStatusBadge order={order} />
       </div>
