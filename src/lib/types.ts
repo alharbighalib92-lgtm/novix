@@ -185,7 +185,6 @@ export interface Order {
     description: string;
     links: string;
     deadline: string;
-    /** "both" is from older orders; the form now offers Arabic, English or another one. */
     language: "en" | "ar" | "both" | "other";
     /** What the customer wrote when they chose another language. */
     languageOther?: string;

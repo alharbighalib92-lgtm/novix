@@ -74,7 +74,7 @@ function CheckoutSteps() {
   const [dir, setDir] = useState(1);
   const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "ar", languageOther: "" });
   // The project starts in the language the visitor is reading, until they pick one.
-  const [lang, setLang] = useState<"ar" | "en" | "other" | null>(null);
+  const [lang, setLang] = useState<Order["brief"]["language"] | null>(null);
   const language = lang ?? locale;
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
   const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
@@ -356,9 +356,9 @@ function CheckoutSteps() {
                     </Field>
                     <fieldset className="flex flex-col gap-2">
                       <legend className="mb-2 text-sm font-medium">{t("co.language")}</legend>
-                      <div className="flex h-12 rounded-[var(--radius-field)] border border-line p-1">
-                        {(["ar", "en", "other"] as const).map((l) => (
-                          <label key={l} className={cx("flex flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13.5px] transition-colors", language === l ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
+                      <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-field)] border border-line p-1">
+                        {(["ar", "en", "both", "other"] as const).map((l) => (
+                          <label key={l} className={cx("flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-2 text-center text-[13.5px] transition-colors", language === l ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
                             <input type="radio" name="lang" className="sr-only" checked={language === l} onChange={() => setLang(l)} />
                             {t(`co.lang.${l}` as DictKey)}
                           </label>
