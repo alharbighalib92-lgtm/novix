@@ -360,14 +360,29 @@ function CheckoutSteps() {
                     </Field>
                     <fieldset className="flex flex-col gap-2">
                       <legend className="mb-2 text-sm font-medium">{t("co.language")}</legend>
-                      <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-field)] border border-line p-1">
-                        {(["ar", "en", "both", "other"] as const).map((l) => (
-                          <label key={l} className={cx("flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-2 text-center text-[13.5px] transition-colors", language === l ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
-                            <input type="radio" name="lang" className="sr-only" checked={language === l} onChange={() => setLang(l)} />
-                            {t(`co.lang.${l}` as DictKey)}
-                          </label>
-                        ))}
+                      <div className="grid grid-cols-[1fr_1fr_auto] gap-1 rounded-[var(--radius-field)] border border-line p-1">
+                        {(["one", "both", "other"] as const).map((l) => {
+                          const one = language === "ar" || language === "en";
+                          const on = l === "one" ? one : language === l;
+                          return (
+                            <label key={l} className={cx("flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-2 text-center text-[13.5px] leading-tight transition-colors", on ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
+                              <input type="radio" name="lang" className="sr-only" checked={on} onChange={() => setLang(l === "one" ? locale : l)} />
+                              {t(`co.lang.${l}` as DictKey)}
+                            </label>
+                          );
+                        })}
                       </div>
+                      {(language === "ar" || language === "en") && (
+                        <div role="radiogroup" aria-label={t("co.lang.which")} className="mt-2 flex items-center gap-2">
+                          <span aria-hidden="true" className="me-1 text-sm font-medium">{t("co.lang.which")}</span>
+                          {(["ar", "en"] as const).map((l) => (
+                            <label key={l} className={cx("flex h-11 cursor-pointer items-center justify-center rounded-full border px-5 text-[13.5px] transition-colors", language === l ? "border-violet bg-lav/50 text-ink" : "border-line text-graphite hover:border-ink/40")}>
+                              <input type="radio" name="lang-one" className="sr-only" checked={language === l} onChange={() => setLang(l)} />
+                              {t(`co.lang.${l}` as DictKey)}
+                            </label>
+                          ))}
+                        </div>
+                      )}
                       {language === "other" && (
                         <Field label={t("co.lang.otherF")} error={briefErr.languageOther} className="mt-2">
                           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!briefErr.languageOther} maxLength={80} placeholder={t("co.lang.otherPh")} value={brief.languageOther} onChange={(e) => setBrief({ ...brief, languageOther: e.target.value })} />}
