@@ -3,7 +3,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY, AI_PACKAGE } from "@/lib/ai";
 import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES, PAY_FREE, PAY_FREE_PACKAGE } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
-import { BRAND_COPY, BRAND_PACKAGES, GIFT_PACKAGE } from "@/lib/brand";
+import { BRAND_COPY, BRAND_PACKAGES, GIFT_BADGE, GIFT_PACKAGE } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
 import { MOTION_SERVICE } from "@/lib/motion-graphics";
 import { APP_SERVICE } from "@/lib/mobile-app";
@@ -11,7 +11,7 @@ import { PAY_ADDON } from "@/lib/requirements";
 import { withSallaPlan } from "@/lib/salla";
 import { LANDING_COPY, LANDING_PACKAGES } from "@/lib/landing";
 import { UX_COPY, UX_PACKAGES } from "@/lib/uiux";
-import type { Service } from "@/lib/types";
+import type { ProductBadge, Service } from "@/lib/types";
 
 let pool: Pool | null = null;
 
@@ -94,6 +94,7 @@ export function ensureSchema(): Promise<void> {
     await brandTwo(c, !!first.rowCount);
     await giftTop(c);
     await brandDays(c);
+    await giftWords(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -278,8 +279,8 @@ async function giftTop(c: PoolClient) {
   const claim = await c.query("insert into meta(key, value) values ('gift:brand-1', '1') on conflict do nothing returning key");
   const brand = claim.rowCount ? await getDoc<Service>(c, "service", "svc-brand", true) : null;
   if (!brand) return;
-  const gift = BRAND_PACKAGES[GIFT_PACKAGE].badge?.text.ar;
-  const packages = brand.packages.map((k) => (k.id !== GIFT_PACKAGE && k.badge?.text.ar === gift ? { ...k, badge: undefined } : k));
+  const gift = ["مقطع موشن هدية", GIFT_BADGE.text.ar];
+  const packages = brand.packages.map((k) => (k.id !== GIFT_PACKAGE && k.badge && gift.includes(k.badge.text.ar) ? { ...k, badge: undefined } : k));
   await putDoc(c, "service", brand.id, null, { ...brand, packages });
 }
 
@@ -291,6 +292,16 @@ async function brandDays(c: PoolClient) {
   const days: Record<string, number> = { "brand-s": 3, "brand-p": 5 };
   const packages = brand.packages.map((k) => (days[k.id] ? { ...k, deliveryDays: days[k.id] } : k));
   await putDoc(c, "service", brand.id, null, { ...brand, packages });
+}
+
+/** The free clip is named for what it is, not as a "special offer", in the labels the catalogue already has. Once. */
+async function giftWords(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('gift:words-1', '1') on conflict do nothing returning key");
+  const brand = claim.rowCount ? await getDoc<Service>(c, "service", "svc-brand", true) : null;
+  if (!brand) return;
+  const reword = <T extends { badge?: ProductBadge }>(x: T): T =>
+    x.badge && ["مقطع موشن هدية", "عرض خاص"].includes(x.badge.text.ar) ? { ...x, badge: { ...x.badge, text: GIFT_BADGE.text } } : x;
+  await putDoc(c, "service", brand.id, null, { ...reword(brand), packages: brand.packages.map(reword) });
 }
 
 /** Adds the online payment extra to an existing catalogue, and says it's free in the top website package. Once. */

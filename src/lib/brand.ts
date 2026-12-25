@@ -23,7 +23,7 @@ export const BRAND_COPY: Pick<Service, "name" | "tagline" | "description" | "hig
 /** The launch gift: one motion graphics clip of the logo with PREMIUM, once per customer. */
 export const GIFT_PACKAGE = "brand-p";
 export const GIFT_CLIP = l("مقطع موشن جرافيك لشعارك", "Motion graphics clip of your logo");
-const GIFT_BADGE: ProductBadge = { text: l("مقطع موشن هدية", "Free motion clip"), look: "violet", icon: "sparkle" };
+export const GIFT_BADGE: ProductBadge = { text: l("مقطع موشن جرافكس مجاناً", "Free motion graphics clip"), look: "violet", icon: "sparkle" };
 
 /** An order that was cancelled gives the gift back. */
 export const giftUsed = (orders: Pick<Order, "gift" | "status" | "userId">[], userId?: string) =>
