@@ -133,7 +133,7 @@ export function AdminOrder({ id }: { id: string }) {
             <p className="whitespace-pre-line text-[14.5px] leading-relaxed text-ink/80">{order.brief.description}</p>
             {order.brief.links && <p className="mt-3 whitespace-pre-line break-words text-[13.5px] text-graphite">{order.brief.links}</p>}
             <dl className="mt-4 grid grid-cols-2 gap-3 text-[13.5px]">
-              <div><dt className="text-graphite">{t("co.language")}</dt><dd>{t(`co.lang.${order.brief.language}` as DictKey)}</dd></div>
+              <div><dt className="text-graphite">{t("co.language")}</dt><dd>{order.brief.languageOther || t(`co.lang.${order.brief.language}` as DictKey)}</dd></div>
               <div><dt className="text-graphite">{t("acc.due")}</dt><dd className="num">{d(order.dueAt)}</dd></div>
               {order.brief.deadline && <div><dt className="text-graphite">{t("co.deadline")}</dt><dd className="num">{order.brief.deadline}</dd></div>}
               {order.addonIds.length > 0 && <div className="col-span-2"><dt className="text-graphite">{t("acc.extras")}</dt><dd>{addons.filter((x) => order.addonIds.includes(x.id)).map((x) => p(x.name)).join(", ")}</dd></div>}

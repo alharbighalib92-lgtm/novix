@@ -461,12 +461,14 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
   const me = await requireUser();
   let method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
   if ((method === "card" || method === "applepay") && !tapConfig().enabled) throw new Error("Online payment is not available");
+  const language = (["en", "ar", "both", "other"] as const).find((x) => x === input?.brief?.language) ?? "ar";
   const brief: Order["brief"] = {
     projectName: str(input?.brief?.projectName, 140, true),
     description: str(input?.brief?.description, 4000, true),
     links: str(input?.brief?.links, 1000),
     deadline: str(input?.brief?.deadline, 40),
-    language: (["en", "ar", "both"] as const).includes(input?.brief?.language) ? input.brief.language : "both",
+    language,
+    ...(language === "other" && { languageOther: str(input.brief.languageOther, 80, true) }),
   };
 
   const { order, svc, pk } = await tx(async (q) => {

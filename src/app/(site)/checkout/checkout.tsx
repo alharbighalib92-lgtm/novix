@@ -72,7 +72,10 @@ function CheckoutSteps() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [dir, setDir] = useState(1);
-  const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "both" });
+  const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "ar", languageOther: "" });
+  // The project starts in the language the visitor is reading, until they pick one.
+  const [lang, setLang] = useState<"ar" | "en" | "other" | null>(null);
+  const language = lang ?? locale;
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
   const [chosen, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
   // A service opened from a link, or one whose package was picked here, stays in the cart if the visitor leaves.
@@ -121,6 +124,7 @@ function CheckoutSteps() {
     const e: Record<string, string> = {};
     if (!brief.projectName.trim()) e.projectName = t("co.err.required");
     if (!brief.description.trim()) e.description = t("co.err.required");
+    if (language === "other" && !brief.languageOther?.trim()) e.languageOther = t("co.err.required");
     setBriefErr(e);
     if (!Object.keys(e).length) go(2);
   };
@@ -154,7 +158,7 @@ function CheckoutSteps() {
         serviceId: svc.id,
         packageId: pkg!.id,
         addonIds: chosenAddons.map((a) => a.id),
-        brief,
+        brief: { ...brief, language },
         needs: terms.needs.flatMap((n) => (answers[n.id] ? [{ id: n.id, ...answers[n.id] }] : [])),
         accepted: agreed,
         couponCode: validCoupon?.code,
@@ -353,13 +357,18 @@ function CheckoutSteps() {
                     <fieldset className="flex flex-col gap-2">
                       <legend className="mb-2 text-sm font-medium">{t("co.language")}</legend>
                       <div className="flex h-12 rounded-[var(--radius-field)] border border-line p-1">
-                        {(["ar", "en", "both"] as const).map((l) => (
-                          <label key={l} className={cx("flex flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13.5px] transition-colors", brief.language === l ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
-                            <input type="radio" name="lang" className="sr-only" checked={brief.language === l} onChange={() => setBrief({ ...brief, language: l })} />
+                        {(["ar", "en", "other"] as const).map((l) => (
+                          <label key={l} className={cx("flex flex-1 cursor-pointer items-center justify-center rounded-[10px] text-[13.5px] transition-colors", language === l ? "bg-ink text-paper" : "text-graphite hover:text-ink")}>
+                            <input type="radio" name="lang" className="sr-only" checked={language === l} onChange={() => setLang(l)} />
                             {t(`co.lang.${l}` as DictKey)}
                           </label>
                         ))}
                       </div>
+                      {language === "other" && (
+                        <Field label={t("co.lang.otherF")} error={briefErr.languageOther} className="mt-2">
+                          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!briefErr.languageOther} maxLength={80} placeholder={t("co.lang.otherPh")} value={brief.languageOther} onChange={(e) => setBrief({ ...brief, languageOther: e.target.value })} />}
+                        </Field>
+                      )}
                     </fieldset>
                   </div>
                   <div className="flex gap-3 pt-2">

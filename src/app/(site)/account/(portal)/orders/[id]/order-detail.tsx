@@ -97,7 +97,7 @@ export function OrderDetail({ id }: { id: string }) {
           <h2 className="text-[18px] font-semibold">{t("acc.brief")}</h2>
           <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{order.brief.description}</p>
           {order.brief.links && <p className="mt-3 whitespace-pre-line break-words text-[14px] text-graphite">{order.brief.links}</p>}
-          <p className="mt-4 text-sm text-graphite">{t("co.language")}: {t(`co.lang.${order.brief.language}` as DictKey)}</p>
+          <p className="mt-4 text-sm text-graphite">{t("co.language")}: {order.brief.languageOther || t(`co.lang.${order.brief.language}` as DictKey)}</p>
           {order.addonIds.length > 0 && (
             <p className="mt-2 text-sm text-graphite">
               {t("acc.extras")}: {addons.filter((a) => order.addonIds.includes(a.id)).map((a) => p(a.name)).join("، ")}
