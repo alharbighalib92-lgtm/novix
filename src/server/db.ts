@@ -3,7 +3,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { AI_COPY, AI_PACKAGE } from "@/lib/ai";
 import { NEW_ADDONS, PRICE_LIST, STORE_WALLET, WEB_PACKAGES, PAY_FREE, PAY_FREE_PACKAGE } from "@/lib/packages";
 import { seedAddons, seedCoupons, seedServices } from "@/lib/seed";
-import { BRAND_COPY, BRAND_PACKAGES } from "@/lib/brand";
+import { BRAND_COPY, BRAND_PACKAGES, GIFT_PACKAGE } from "@/lib/brand";
 import { FIX_SERVICE } from "@/lib/fixing";
 import { MOTION_SERVICE } from "@/lib/motion-graphics";
 import { APP_SERVICE } from "@/lib/mobile-app";
@@ -92,6 +92,7 @@ export function ensureSchema(): Promise<void> {
     await addPay(c, !!first.rowCount);
     await showOff(c);
     await brandTwo(c, !!first.rowCount);
+    await giftTop(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -268,6 +269,16 @@ async function brandTwo(c: PoolClient, fresh: boolean) {
     { id: "brand-p", deliveryDays: had("brand-x")?.deliveryDays ?? 25, ...BRAND_PACKAGES["brand-p"] },
     ...brand.packages.filter((k) => !["brand-s", "brand-g", "brand-x"].includes(k.id)),
   ];
+  await putDoc(c, "service", brand.id, null, { ...brand, packages });
+}
+
+/** The free clip comes with PREMIUM only, so its badge comes off STARTER, once. */
+async function giftTop(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('gift:brand-1', '1') on conflict do nothing returning key");
+  const brand = claim.rowCount ? await getDoc<Service>(c, "service", "svc-brand", true) : null;
+  if (!brand) return;
+  const gift = BRAND_PACKAGES[GIFT_PACKAGE].badge?.text.ar;
+  const packages = brand.packages.map((k) => (k.id !== GIFT_PACKAGE && k.badge?.text.ar === gift ? { ...k, badge: undefined } : k));
   await putDoc(c, "service", brand.id, null, { ...brand, packages });
 }
 

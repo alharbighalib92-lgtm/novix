@@ -20,7 +20,8 @@ export const BRAND_COPY: Pick<Service, "name" | "tagline" | "description" | "hig
   ),
 };
 
-/** The launch gift: one motion graphics clip of the logo with either package, once per customer. */
+/** The launch gift: one motion graphics clip of the logo with PREMIUM, once per customer. */
+export const GIFT_PACKAGE = "brand-p";
 export const GIFT_CLIP = l("مقطع موشن جرافيك لشعارك", "Motion graphics clip of your logo");
 const GIFT_BADGE: ProductBadge = { text: l("مقطع موشن هدية", "Free motion clip"), look: "violet", icon: "sparkle" };
 
@@ -34,7 +35,6 @@ export const BRAND_PACKAGES: Record<string, Pick<Package, "name" | "price" | "re
     name: l("NOVIX STARTER", "NOVIX STARTER"),
     price: 100,
     revisions: 2,
-    badge: GIFT_BADGE,
     features: list(
       ["تصميم شعار احترافي", "Professional logo design"],
       ["اختيار ألوان العلامة التجارية", "Your brand colours"],

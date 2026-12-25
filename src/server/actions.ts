@@ -30,7 +30,7 @@ import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
 import { paidOrders, visitStats } from "./stats";
-import { giftUsed } from "@/lib/brand";
+import { GIFT_PACKAGE, giftUsed } from "@/lib/brand";
 import { awaitingPrice, computeTotals, couponError, quoteTotals } from "@/lib/pricing";
 import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
@@ -501,7 +501,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     }
     const t = computeTotals(pk.price, addons, coupon);
     let gift = false;
-    if (svc.slug === "brand-identity") {
+    if (pk.id === GIFT_PACKAGE) {
       // Two orders sent at once by the same customer must not both get the free clip.
       await q.query("select pg_advisory_xact_lock(hashtext($1))", [`gift:${me.id}`]);
       const mine = (await q.query("select data from docs where kind = 'order' and owner_id = $1", [me.id])).rows.map((r) => r.data as Order);
