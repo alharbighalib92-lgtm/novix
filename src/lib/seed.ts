@@ -233,8 +233,8 @@ export const seedServices: Service[] = [
     active: true,
     ...BRAND_COPY,
     packages: [
-      { id: "brand-s", deliveryDays: 7, ...BRAND_PACKAGES["brand-s"] },
-      { id: "brand-p", deliveryDays: 25, ...BRAND_PACKAGES["brand-p"] },
+      { id: "brand-s", deliveryDays: 3, ...BRAND_PACKAGES["brand-s"] },
+      { id: "brand-p", deliveryDays: 5, ...BRAND_PACKAGES["brand-p"] },
     ],
   },
   MOTION_SERVICE,

@@ -93,6 +93,7 @@ export function ensureSchema(): Promise<void> {
     await showOff(c);
     await brandTwo(c, !!first.rowCount);
     await giftTop(c);
+    await brandDays(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -279,6 +280,16 @@ async function giftTop(c: PoolClient) {
   if (!brand) return;
   const gift = BRAND_PACKAGES[GIFT_PACKAGE].badge?.text.ar;
   const packages = brand.packages.map((k) => (k.id !== GIFT_PACKAGE && k.badge?.text.ar === gift ? { ...k, badge: undefined } : k));
+  await putDoc(c, "service", brand.id, null, { ...brand, packages });
+}
+
+/** The delivery days the owner gave for the two identity packages, once. */
+async function brandDays(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('days:brand-1', '1') on conflict do nothing returning key");
+  const brand = claim.rowCount ? await getDoc<Service>(c, "service", "svc-brand", true) : null;
+  if (!brand) return;
+  const days: Record<string, number> = { "brand-s": 3, "brand-p": 5 };
+  const packages = brand.packages.map((k) => (days[k.id] ? { ...k, deliveryDays: days[k.id] } : k));
   await putDoc(c, "service", brand.id, null, { ...brand, packages });
 }
 
