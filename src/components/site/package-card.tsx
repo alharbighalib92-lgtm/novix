@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { ProductBadge } from "./product-badge";
 import { regularPrice } from "@/lib/pricing";
-import { OffTag } from "./off-tag";
+import { CrossedPrice, OffTag } from "./off-tag";
 import { OrderButton } from "./order-button";
 import { useT } from "@/lib/use-t";
 import type { Package, Service } from "@/lib/types";
@@ -30,10 +30,11 @@ export function PackageCard({ service, pkg, as: H = "h3" }: { service: Service; 
         {hi && <span className="rounded-lg bg-violet px-2.5 py-1 text-[12.5px] font-medium">{t("services.popular")}</span>}
         {pkg.badge && <ProductBadge badge={pkg.badge} className="!shadow-none" />}
       </div>
-      <p className="mt-6 flex items-baseline gap-2">
+      <p className="mt-6 flex flex-wrap items-baseline gap-x-2.5">
         {service.openPrice && <span className={hi ? "text-paper/60" : "text-graphite"}>{t("open.starts")}</span>}
         <span className="display num text-[40px] font-medium">{m(pkg.price)}</span>
         {monthly && <span className={hi ? "text-paper/60" : "text-graphite"}>/ {t("services.monthly")}</span>}
+        <CrossedPrice price={pkg.price} off={service.off} className={cx("text-[21px]", hi ? "text-paper/60" : "text-graphite")} />
       </p>
       {!!service.off && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">

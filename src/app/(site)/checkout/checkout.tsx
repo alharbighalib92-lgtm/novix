@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Landmark, Lock, Loader2, MessagesSquare, Plus } from "lucide-react";
 import { useStore, useSessionUser } from "@/lib/store";
-import { OffTag } from "@/components/site/off-tag";
+import { CrossedPrice, OffTag } from "@/components/site/off-tag";
 import { ProductBadge } from "@/components/site/product-badge";
 import { useT, useHydrated } from "@/lib/use-t";
 import { computeTotals, couponError, regularPrice } from "@/lib/pricing";
@@ -309,7 +309,7 @@ function CheckoutSteps() {
                             </span>
                           </span>
                           {open && <span className="mt-4 text-[13px] text-graphite">{t("open.starts")}</span>}
-                          <span className={cx("display num text-[24px] font-medium", !open && "mt-4")}>{m(k.price)}</span>
+                          <span className={cx("display num text-[24px] font-medium", !open && "mt-4")}>{m(k.price)}<CrossedPrice price={k.price} off={svc.off} className="ms-2.5 font-sans text-[16px] text-graphite" /></span>
                           {!!svc.off && <OffTag off={svc.off} className="my-1.5 self-start" />}
                           {!!svc.off && <span className="num text-[13px] text-graphite">{t("off.then").replace("{x}", m(regularPrice(k.price, svc.off)))}</span>}
                           <span className="mt-1 text-[13px] text-graphite">
