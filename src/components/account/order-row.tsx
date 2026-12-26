@@ -15,7 +15,7 @@ export function OrderRow({ order }: { order: Order }) {
   const svc = useStore((s) => s.services.find((x) => x.id === order.serviceId));
   return (
     <Link href={`/account/orders/${order.id}`} className="group grid gap-4 rounded-[var(--radius-card)] border border-line p-6 transition-colors hover:border-ink sm:grid-cols-12 sm:items-center">
-      <div className="flex items-center gap-4 sm:col-span-5">
+      <div className="flex min-w-0 items-center gap-4 sm:col-span-5">
         <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lav text-violet">
           {svc && <ServiceIcon name={svc.icon} size={20} />}
           <span className="absolute -top-1.5 -end-1.5"><UnreadBadge count={unreadCount(order, "client")} /></span>

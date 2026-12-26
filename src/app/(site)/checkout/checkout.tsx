@@ -575,7 +575,7 @@ function CheckoutSteps() {
               {totals.discount > 0 && <Row label={`${t("co.discount")} (${validCoupon?.code})`} value={m(totals.discount, "−")} accent />}
               <Row label={t("co.vat")} value={m(totals.vat)} muted />
             </dl>
-            <div className="mt-5 flex items-baseline justify-between border-t border-paper/10 pt-5">
+            <div data-total className="mt-5 flex items-baseline justify-between border-t border-paper/10 pt-5">
               <span className="text-paper/70">{t(open ? "open.starts" : "co.total")}</span>
               <span className="display num text-[28px] font-medium">{m(totals.total)}</span>
             </div>

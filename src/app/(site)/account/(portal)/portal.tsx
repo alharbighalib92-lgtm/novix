@@ -36,7 +36,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="wrap grid gap-10 pt-10 pb-24 md:pt-14 lg:grid-cols-12">
+    <div className="wrap grid gap-10 pt-10 pb-24 max-md:overflow-x-clip md:pt-14 lg:grid-cols-12">
       <aside className="min-w-0 lg:col-span-3">
         <div className="lg:sticky lg:top-24">
           <p className="text-sm text-graphite">{t("acc.hello")},</p>

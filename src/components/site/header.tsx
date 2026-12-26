@@ -74,7 +74,7 @@ export function Header() {
             <Logo />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 ms-6" aria-label="Main">
+          <nav className="hidden lg:flex items-center gap-1 xl:ms-6" aria-label="Main">
             {NAV.map((n) => {
               const active = path === n.href || path.startsWith(n.href + "/");
               return (
@@ -83,7 +83,7 @@ export function Header() {
                   href={n.href}
                   aria-current={active ? "page" : undefined}
                   className={cx(
-                    "relative rounded-full px-3.5 py-2 text-[14.5px] transition-colors",
+                    "relative rounded-full px-1.5 py-2 text-[14.5px] whitespace-nowrap transition-colors xl:px-3.5",
                     active ? "text-ink" : "text-graphite hover:text-ink",
                   )}
                 >
@@ -96,7 +96,7 @@ export function Header() {
             })}
           </nav>
 
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2 lg:max-xl:gap-1">
             <button
               onClick={toggleLang}
               className={cx("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
@@ -108,7 +108,7 @@ export function Header() {
             <CartButton />
             <Link
               href={accountHref}
-              className={cx(open && "max-lg:!hidden", "hidden sm:inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
+              className={cx(open && "max-lg:!hidden", "hidden sm:inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
             >
               <UserRound size={16} strokeWidth={1.8} />
               {user ? t("nav.account") : t("nav.signIn")}

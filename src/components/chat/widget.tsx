@@ -82,6 +82,27 @@ export function ChatWidget() {
     button.current?.focus({ preventScroll: true });
   }, []);
 
+  // On the order pages the button steps aside while it would sit on top of the total.
+  const [covers, setCovers] = useState(false);
+  useEffect(() => {
+    if (!paying) return;
+    const check = () => {
+      const b = button.current?.getBoundingClientRect();
+      const r = document.querySelector("[data-total]")?.getBoundingClientRect();
+      setCovers(!!b?.width && !!r && r.right > b.left - 12 && r.left < b.right + 12 && r.bottom > b.top - 12 && r.top < b.bottom + 12);
+    };
+    check();
+    const iv = setInterval(check, 500);
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      clearInterval(iv);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+      setCovers(false);
+    };
+  }, [paying]);
+
   if (!hydrated || off) return null;
   return (
     <div className={cx(paying && !open && "max-md:hidden")}>
@@ -95,6 +116,7 @@ export function ChatWidget() {
         className={cx(
           "fixed bottom-5 end-5 z-30 grid h-[60px] w-[60px] place-items-center rounded-full bg-violet text-paper shadow-[0_16px_32px_-12px_rgba(76,20,208,.75)] transition-[background-color,transform] hover:bg-violet-deep active:scale-95 md:bottom-6 md:end-6",
           open && "max-md:invisible",
+          covers && !open && "invisible",
         )}
       >
         {open ? <X size={24} /> : <MessageCircle size={26} />}
