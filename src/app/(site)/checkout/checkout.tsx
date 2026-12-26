@@ -601,9 +601,9 @@ function CheckoutSteps() {
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
                         onKeyDown={(e) => e.key === "Enter" && applyCode()}
-                        placeholder="NOVIX10"
-                        dir="ltr"
-                        className="h-11 min-w-0 flex-1 rounded-xl border border-paper/15 bg-transparent px-4 text-sm uppercase text-paper placeholder:text-paper/30 focus:border-violet focus:outline-none"
+                        placeholder={t("co.coupon")}
+                        dir={code ? "ltr" : undefined}
+                        className="h-11 min-w-0 flex-1 rounded-xl border border-paper/15 bg-transparent px-4 text-sm uppercase text-paper placeholder:normal-case placeholder:text-paper/30 focus:border-violet focus:outline-none"
                         aria-invalid={!!codeErr}
                         aria-describedby={codeErr ? "coupon-err" : undefined}
                       />

@@ -288,7 +288,7 @@ const en = {
   "about.v3": "Technology with purpose",
   "about.v3d": "We use AI where it saves real time, not because it's trending.",
   "about.v4": "Bilingual by default",
-  "about.v4d": "Every product we ship works in Arabic and English from day one.",
+  "about.v4d": "Your project in Arabic, English, or both. You choose.",
 
   // contact
   "contact.title": "Contact us",
@@ -1006,7 +1006,7 @@ const ar: Record<DictKey, string> = {
   "about.v3": "تقنية لها هدف",
   "about.v3d": "نستخدم الذكاء الاصطناعي حيث يوفّر وقتاً حقيقياً، لا لأنه رائج.",
   "about.v4": "ثنائية اللغة أساساً",
-  "about.v4d": "كل منتج نطلقه يعمل بالعربية والإنجليزية من اليوم الأول.",
+  "about.v4d": "مشروعك بالعربية أو الإنجليزية أو كلتيهما. أنت تختار.",
 
   "contact.title": "تواصل معنا",
   "contact.lead": "أخبرنا عن مشروعك، وسنرد خلال يوم عمل واحد.",
