@@ -16,6 +16,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const el = document.documentElement;
     el.lang = locale;
     el.dir = locale === "ar" ? "rtl" : "ltr";
+    // Hidden by the script in the layout until the page is in the visitor's language.
+    if (locale === "en") el.style.visibility = "";
   }, [locale]);
 
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;

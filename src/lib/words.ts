@@ -29,3 +29,10 @@ export const SERVICE_WORDS: Record<string, string[]> = {
   "landing-pages": ["هبوط", "landing"],
 };
 export const hasWord = (q: string, words: string[]) => words.some((w) => (w.length <= 3 ? ` ${q} `.includes(` ${w} `) || (/[\u0600-\u06FF]/.test(w) && ` ${q} `.includes(` ال${w} `)) : q.includes(w)));
+
+const EN = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+const AR = ["", "خدمة واحدة", "خدمتان", "ثلاث خدمات", "أربع خدمات", "خمس خدمات", "ست خدمات", "سبع خدمات", "ثماني خدمات", "تسع خدمات", "عشر خدمات", "إحدى عشرة خدمة", "اثنتا عشرة خدمة", "ثلاث عشرة خدمة", "أربع عشرة خدمة", "خمس عشرة خدمة", "ست عشرة خدمة", "سبع عشرة خدمة", "ثماني عشرة خدمة", "تسع عشرة خدمة", "عشرون خدمة"];
+
+/** "Thirteen services", written out so that it reads as a headline. */
+export const servicesInWords = (n: number, locale: "ar" | "en") =>
+  locale === "ar" ? AR[n] || `${n} خدمة` : `${EN[n] || n} ${n === 1 ? "service" : "services"}`;

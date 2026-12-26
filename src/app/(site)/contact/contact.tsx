@@ -9,6 +9,7 @@ import { Art } from "@/components/three";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+import { showFirstError } from "@/lib/form";
 import { useT } from "@/lib/use-t";
 
 const empty = { name: "", email: "", company: "", topic: "", budget: "", message: "" };
@@ -29,12 +30,13 @@ export function Contact() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
     const er: Record<string, string> = {};
     if (!f.name.trim()) er.name = t("co.err.required");
     if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = t("co.err.required");
     if (!f.message.trim()) er.message = t("co.err.required");
     setErr(er);
-    if (Object.keys(er).length) return;
+    if (Object.keys(er).length) return showFirstError(form);
     setBusy(true);
     setFailed(false);
     try {

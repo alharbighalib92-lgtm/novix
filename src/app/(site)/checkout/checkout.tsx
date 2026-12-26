@@ -22,6 +22,7 @@ import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
+import { showFirstError } from "@/lib/form";
 import { coveredExtras } from "@/lib/extras";
 import { PAY_ADDON, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
@@ -91,6 +92,9 @@ function CheckoutSteps() {
   const [answers, setAnswers] = useState<NeedAnswers>({});
   const [agreed, setAgreed] = useState(false);
   const [needMore, setNeedMore] = useState(false);
+  const briefRef = useRef<HTMLDivElement>(null);
+  // Today where the customer is, as the date field writes it.
+  const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const needsRef = useRef<HTMLDivElement>(null);
   const terms = termsFor(svc, pkg?.id);
   const [code, setCode] = useState("");
@@ -128,8 +132,10 @@ function CheckoutSteps() {
     if (!brief.projectName.trim()) e.projectName = t("co.err.required");
     if (!brief.description.trim()) e.description = t("co.err.required");
     if (language === "other" && !brief.languageOther?.trim()) e.languageOther = t("co.err.required");
+    if (brief.deadline && brief.deadline < today) e.deadline = t("co.err.past");
     setBriefErr(e);
-    if (!Object.keys(e).length) go(2);
+    if (!Object.keys(e).length) return go(2);
+    showFirstError(briefRef.current);
   };
 
   const nextFromTerms = () => {
@@ -343,7 +349,7 @@ function CheckoutSteps() {
               )}
 
               {step === 1 && (
-                <div className="flex flex-col gap-6">
+                <div ref={briefRef} className="flex flex-col gap-6">
                   <Field label={t("co.projectName")} error={briefErr.projectName}>
                     {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!briefErr.projectName} placeholder={t("co.projectNamePh")} value={brief.projectName} onChange={(e) => setBrief({ ...brief, projectName: e.target.value })} />}
                   </Field>
@@ -354,8 +360,8 @@ function CheckoutSteps() {
                     {(id) => <Textarea id={id} rows={3} className="min-h-24" placeholder={t("co.linksPh")} value={brief.links} onChange={(e) => setBrief({ ...brief, links: e.target.value })} />}
                   </Field>
                   <div className="grid gap-6 sm:grid-cols-2">
-                    <Field label={t("co.deadline")}>
-                      {(id) => <Input id={id} type="date" value={brief.deadline} onChange={(e) => setBrief({ ...brief, deadline: e.target.value })} />}
+                    <Field label={t("co.deadline")} error={briefErr.deadline}>
+                      {(id, d) => <Input id={id} type="date" min={today} aria-describedby={d} aria-invalid={!!briefErr.deadline} value={brief.deadline} onChange={(e) => setBrief({ ...brief, deadline: e.target.value })} />}
                     </Field>
                     <fieldset className="flex flex-col gap-2">
                       <legend className="mb-2 text-sm font-medium">{t("co.language")}</legend>

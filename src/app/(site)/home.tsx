@@ -17,6 +17,7 @@ import { StoreShowcase } from "@/components/site/store-showcase";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/site/arrow";
 import { useStore } from "@/lib/store";
+import { servicesInWords } from "@/lib/words";
 import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
 import type { Service, ServiceCategory } from "@/lib/types";
@@ -26,7 +27,7 @@ const CATS: ServiceCategory[] = ["build", "commerce", "intelligence", "brand"];
 const groupOf = (s: Service): ServiceCategory => (s.slug === "motion-graphics" ? "build" : s.category);
 
 export function Home() {
-  const { t, p } = useT();
+  const { t, p, locale } = useT();
   const services = useStore((s) => s.services);
   const projects = useStore((s) => s.projects);
   const active = services.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
@@ -64,7 +65,7 @@ export function Home() {
       <section className="wrap py-24 md:py-32" aria-labelledby="svc-h">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <RevealWords id="svc-h" text={t("home.services.title")} className="display text-[clamp(36px,5vw,64px)] font-semibold" />
+            <RevealWords id="svc-h" text={t("home.services.title").replace("{n}", servicesInWords(active.length, locale))} className="display text-[clamp(36px,5vw,64px)] font-semibold" />
             <Reveal delay={0.2}><p className="mt-5 text-lg leading-relaxed text-graphite">{t("home.services.lead")}</p></Reveal>
           </div>
           <Link href="/services" className="inline-flex items-center gap-2 text-[15px] font-medium hover:text-violet">

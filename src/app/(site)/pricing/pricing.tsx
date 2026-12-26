@@ -8,7 +8,7 @@ import { Art } from "@/components/three";
 import { PackageCard } from "@/components/site/package-card";
 import { PackageSteps } from "@/components/site/package-steps";
 import { useStore } from "@/lib/store";
-import { useT } from "@/lib/use-t";
+import { useHydrated, useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
 import { couponError } from "@/lib/pricing";
 import type { DictKey } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import type { DictKey } from "@/lib/i18n";
 export function Pricing() {
   const { t, p } = useT();
   const all = useStore((s) => s.services);
+  const loaded = useHydrated();
   const coupons = useStore((s) => s.coupons);
   const services = all.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
   const [sel, setSel] = useState(services[0]?.id);
@@ -78,6 +79,8 @@ export function Pricing() {
             </motion.div>
           </AnimatePresence>
         )}
+        {/* Keeps the room of the packages while they load, so nothing below jumps. */}
+        {!svc && !loaded && <div className="mt-10 min-h-svh" />}
         <p className="mt-5 text-sm text-graphite">{t("pricing.vat")}</p>
       </section>
 

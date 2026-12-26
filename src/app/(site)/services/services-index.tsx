@@ -9,7 +9,7 @@ import { PageHead } from "@/components/site/page-head";
 import { Art } from "@/components/three";
 import { ServiceCard } from "@/components/site/service-card";
 import { useStore } from "@/lib/store";
-import { useT } from "@/lib/use-t";
+import { useHydrated, useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { ServiceCategory } from "@/lib/types";
@@ -20,6 +20,8 @@ const FILTERS: ("all" | ServiceCategory)[] = ["all", "build", "commerce", "intel
 export function ServicesIndex() {
   const { t } = useT();
   const all = useStore((s) => s.services);
+  // Until the services arrive, their room is kept so that nothing below jumps.
+  const loaded = useHydrated();
   const q = useSearchParams().get("cat");
   const [f, setF] = useState<(typeof FILTERS)[number]>(() => (FILTERS.includes(q as ServiceCategory) ? (q as ServiceCategory) : "all"));
   const list = all
@@ -46,7 +48,7 @@ export function ServicesIndex() {
         </div>
       </PageHead>
       <section className="wrap pb-24">
-        <motion.div layout className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.div layout className={cx("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", !loaded && !all.length && "min-h-svh")}>
           <AnimatePresence mode="popLayout">
             {list.map((s) => (
               <motion.div

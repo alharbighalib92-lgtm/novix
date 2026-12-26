@@ -18,8 +18,9 @@ import { DesignServices, DesignWhy } from "./design-extras";
 import { MotionCompare, MotionMaking } from "./motion-extras";
 import { WebsiteExtras } from "./website-extras";
 import { demosFor } from "@/lib/demos";
+import { seedServices } from "@/lib/seed";
 import { useStore } from "@/lib/store";
-import { useT } from "@/lib/use-t";
+import { useHydrated, useT } from "@/lib/use-t";
 import { cx, timesOrdered } from "@/lib/format";
 import { BRAND_SERVICES } from "@/lib/brand";
 import { FIX_SERVICES } from "@/lib/fixing";
@@ -27,11 +28,40 @@ import { LANDING_SERVICES } from "@/lib/landing";
 import { UX_SERVICES } from "@/lib/uiux";
 import type { DictKey } from "@/lib/i18n";
 
+/** What the service is, in the place it will have, until today's packages arrive. Search engines read this first too. */
+function Opening({ slug }: { slug: string }) {
+  const { t, p } = useT();
+  const s = seedServices.find((x) => x.slug === slug);
+  return (
+    <section className="wrap min-h-svh pt-10 pb-16 md:pt-14 md:pb-24">
+      <Link href="/services" className="inline-flex items-center gap-2 text-sm text-graphite hover:text-ink">
+        <span className="rotate-180 inline-flex"><ArrowIcon size={16} /></span>
+        {t("services.back")}
+      </Link>
+      {s && (
+        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-2 text-sm text-violet">
+              {s.platform ? <PlatformLogo platform={s.platform} decorative className="h-6 w-6 rounded-md ring-1 ring-line" /> : <ServiceIcon name={s.icon} size={18} />}
+              {t(`cat.${s.category}` as DictKey)}
+            </span>
+            <h1 className="display mt-5 text-[clamp(40px,5.6vw,80px)] font-semibold">{p(s.name)}</h1>
+            <p className="mt-6 max-w-xl text-xl leading-snug font-medium">{p(s.tagline)}</p>
+            <p className="mt-5 max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-graphite">{p(s.description)}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ServiceDetail({ slug }: { slug: string }) {
   const { t, p, locale } = useT();
   const services = useStore((s) => s.services);
   const svc = services.find((s) => s.slug === slug && s.active);
+  const loaded = useHydrated();
 
+  if (!svc && !loaded) return <Opening slug={slug} />;
   if (!svc) {
     return (
       <section className="wrap py-32">

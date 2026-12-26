@@ -1,14 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
+import { page } from "@/lib/seo";
 import { ShortsFeed } from "./feed";
 import { listShorts } from "@/server/shorts";
 import { SHORTS } from "@/lib/shorts";
 import type { ShortItem } from "@/lib/types";
 
-export const metadata: Metadata = {
-  title: "Shorts · NOVIX",
-  description: "فيديوهات NOVIX القصيرة: أعمالنا، عروضنا، وكيف نشتغل.",
-};
+export const metadata: Metadata = page("/shorts", "شورتس", "Shorts", "فيديوهات NOVIX القصيرة: أعمالنا، عروضنا، وكيف نشتغل.");
 
 export const viewport: Viewport = { themeColor: "#000000" };
 

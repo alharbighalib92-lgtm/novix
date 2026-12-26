@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Unbounded, Readex_Pro, IBM_Plex_Sans_Arabic, Bebas_Neue } from "next/font/google";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
+import { SITE } from "@/lib/seo";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -22,12 +23,13 @@ const riyal = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: {
     default: "NOVIX — Design. Develop. Automate.",
     template: "%s · NOVIX",
   },
   description:
-    "NOVIX is a digital studio for websites, online stores, UI/UX, brand identity, AI solutions and business automation. Choose a package, pay online and track your project live.",
+    "NOVIX استوديو رقمي سعودي للمواقع والمتاجر والتطبيقات والهوية البصرية والموشن جرافيكس وحلول الذكاء الاصطناعي. اختر باقتك وتابع مشروعك خطوة بخطوة. Websites, stores, apps, branding and AI.",
   openGraph: {
     title: "NOVIX — Design. Develop. Automate.",
     description: "We turn ideas into digital products and technical solutions that make a difference.",
@@ -39,6 +41,12 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+/**
+ * The page arrives in Arabic. For someone who chose English, the words and direction used to swap in front of them;
+ * now the page waits, unseen, until it's in their language (4 seconds at most, in case the scripts can't load).
+ */
+const WAIT_FOR_LANGUAGE = `try{if(JSON.parse(localStorage.getItem("novix-store-v1")).state.locale==="en"){var d=document.documentElement;d.lang="en";d.dir="ltr";d.style.visibility="hidden";setTimeout(function(){d.style.visibility=""},4000)}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -47,6 +55,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${geist.variable} ${unbounded.variable} ${readex.variable} ${plexAr.variable} ${bebas.variable} ${riyal.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: WAIT_FOR_LANGUAGE }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>
