@@ -16,6 +16,7 @@ import { ProductBadge } from "@/components/site/product-badge";
 import { ProductShot, productFor } from "@/components/site/object";
 import { StoreArt } from "@/components/site/store-art";
 import type { DictKey } from "@/lib/i18n";
+import { PAY_ADDON } from "@/lib/requirements";
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
@@ -88,7 +89,7 @@ export default function AdminServices() {
 
       <Panel title={a("addons")} className="mt-8" action={<Button size="sm" variant="outline" onClick={() => upsertAddon({ id: uid("add-"), name: { en: "New extra", ar: "إضافة جديدة" }, price: 500, days: 1 })}><Plus size={15} />{a("addAddon")}</Button>}>
         <div className="flex flex-col divide-y divide-line">
-          {addons.map((ad) => <AddonRow key={ad.id} addon={ad} onSave={upsertAddon} onDelete={() => delAddon(ad.id)} />)}
+          {addons.filter((ad) => ad.id !== PAY_ADDON).map((ad) => <AddonRow key={ad.id} addon={ad} onSave={upsertAddon} onDelete={() => delAddon(ad.id)} />)}
         </div>
       </Panel>
 

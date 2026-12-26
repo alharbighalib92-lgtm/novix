@@ -13,7 +13,6 @@ const COVERED: Record<string, RegExp> = {
   "add-train": /تدريب|training/i,
   "add-host": /استضافة|hosting/i,
   "add-rush": /تسليم (مستعجل|سريع)|(priority|rush|express|faster) delivery/i,
-  "add-pay": /تركيب الدفع|بوابة دفع|online payment|payment gateway/i,
 };
 const BASIC = /بسيط|أساسي|\bbasic\b|\bsimple\b/i;
 

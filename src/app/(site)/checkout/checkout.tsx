@@ -23,7 +23,7 @@ import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pa
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
 import { coveredExtras } from "@/lib/extras";
-import { PAY_ADDON, needAddons, termsFor } from "@/lib/requirements";
+import { PAY_ADDON, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 import type { Coupon, Order, PaymentMethod } from "@/lib/types";
@@ -78,7 +78,7 @@ function CheckoutSteps() {
   const [lang, setLang] = useState<Order["brief"]["language"] | null>(null);
   const language = lang ?? locale;
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
-  const [ticked, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON.id && addons.some((a) => a.id === x)));
+  const [ticked, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON && addons.some((a) => a.id === x)));
   // What the package already has isn't offered again, even if it was ticked for another package before.
   const covered = coveredExtras(svc, packageId, addons);
   const chosen = ticked.filter((x) => !covered.includes(x));
@@ -93,7 +93,6 @@ function CheckoutSteps() {
   const [needMore, setNeedMore] = useState(false);
   const needsRef = useRef<HTMLDivElement>(null);
   const terms = termsFor(svc, pkg?.id);
-  const fromAnswers = needAddons(terms, (x) => answers[x]?.v);
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
@@ -103,7 +102,7 @@ function CheckoutSteps() {
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
 
-  const chosenAddons = addons.filter((a) => chosen.includes(a.id) || fromAnswers.includes(a.id));
+  const chosenAddons = addons.filter((a) => chosen.includes(a.id));
   const base = (pkg?.price ?? 0) + chosenAddons.reduce((n, a) => n + a.price, 0);
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
@@ -403,7 +402,7 @@ function CheckoutSteps() {
                     <h2 className="text-[20px] font-semibold">{t("co.extras")}</h2>
                     <p className="mt-1 text-[15px] text-graphite">{t("co.extrasD")}</p>
                     <div className="mt-5 flex flex-col gap-3">
-                      {addons.filter((a) => a.id !== PAY_ADDON.id && !covered.includes(a.id)).map((a) => {
+                      {addons.filter((a) => a.id !== PAY_ADDON && !covered.includes(a.id)).map((a) => {
                         const on = chosen.includes(a.id);
                         return (
                           <label key={a.id} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-colors", on ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
@@ -433,7 +432,6 @@ function CheckoutSteps() {
                   </div>
                   <NeedsForm
                     terms={terms}
-                    addons={addons}
                     answers={answers}
                     onAnswer={(id, a) => setAnswers((x) => ({ ...x, [id]: a }))}
                     agreed={agreed}
