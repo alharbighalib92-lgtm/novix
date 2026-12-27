@@ -35,6 +35,10 @@ export const metadata: Metadata = {
     description: "We turn ideas into digital products and technical solutions that make a difference.",
     type: "website",
   },
+  /** Proof that the site is ours, for the business verification platform. It has to stay in <head>. */
+  verification: {
+    other: { "domain-verification": "8d94b1b5275046874dd1539e55112811835c5ca2326aafcc525296ada7628946" },
+  },
 };
 
 export const viewport: Viewport = {
