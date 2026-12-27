@@ -26,6 +26,13 @@ export const SHORTS: Short[] = [
     href: "/checkout",
   },
   {
+    id: "coding",
+    title: { ar: "نبرمجه سطر بسطر", en: "Coded line by line" },
+    caption: { ar: "اكتب وش تبي، واختر لونك، واطلب. ونوفكس تصممه وتبرمجه وتفحصه لين ينطلق.", en: "Type what you need, pick your color and order. NOVIX designs it, codes it and tests it until it launches." },
+    tags: ["برمجة", "متجر_إلكتروني", "نوفكس"],
+    href: "/services/ecommerce-development",
+  },
+  {
     id: "timetoupgrade",
     title: { ar: "حان وقت التطوير", en: "Time to upgrade" },
     caption: { ar: "من موقع قديم إلى واجهة احترافية تليق بمشروعك. خصم 30% على خدماتنا.", en: "From a dated site to a front your business deserves. 30% off our services." },

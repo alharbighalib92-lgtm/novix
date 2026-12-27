@@ -9,8 +9,11 @@ export const MAX_SHORT_BYTES = 60 * 1024 * 1024;
 /** Poster images are stored as chunk -1 of their video. */
 export const POSTER_IDX = -1;
 
-/** Built-in videos added after the first release. Each is put at the top of an existing feed once, so deleting it in the dashboard sticks. */
-const ADDED = ["store-ad"];
+/** Built-in videos added after the first release, and how many shown videos come before each. Each joins an existing feed once, so deleting or moving it in the dashboard sticks. */
+const ADDED = [
+  { id: "store-ad", after: 0 },
+  { id: "coding", after: 2 },
+];
 let seeded = false;
 
 const builtIn = (s: (typeof SHORTS)[number], order: number): ShortItem => ({
@@ -29,11 +32,17 @@ async function seed() {
     const claim = async (key: string) => !!(await q.query("insert into meta(key, value) values ($1, '1') on conflict do nothing returning key", [key])).rowCount;
     const fresh = await claim("shorts-seeded");
     if (fresh) for (const [i, s] of SHORTS.entries()) await putDoc(q, "short", s.id, null, builtIn(s, i));
-    for (const id of ADDED) {
+    for (const { id, after } of ADDED) {
       const s = SHORTS.find((x) => x.id === id);
       if (!(await claim(`short-added:${id}`)) || fresh || !s) continue;
-      const orders = (await listDocs<ShortItem>(q, "short")).map((x) => x.order);
-      await putDoc(q, "short", id, null, builtIn(s, Math.min(0, ...orders) - 1));
+      const feed = (await listDocs<ShortItem>(q, "short")).filter((x) => x.id !== id).sort((a, b) => a.order - b.order);
+      const next = feed.filter((x) => !x.hidden && x.src)[after];
+      const at = next ? feed.indexOf(next) : feed.length;
+      for (const [i, x] of feed.entries()) {
+        const order = i < at ? i : i + 1;
+        if (order !== x.order) await putDoc(q, "short", x.id, null, { ...x, order });
+      }
+      await putDoc(q, "short", id, null, builtIn(s, at));
     }
   });
   seeded = true;
