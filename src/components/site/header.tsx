@@ -69,7 +69,7 @@ export function Header() {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
           {t("nav.skip")}
         </a>
-        <div className="wrap flex h-[72px] items-center gap-6">
+        <div className="wrap flex h-[72px] items-center gap-3 sm:gap-6">
           <Link href="/" aria-label="NOVIX home" className="text-[22px]">
             <Logo />
           </Link>
@@ -96,22 +96,23 @@ export function Header() {
             })}
           </nav>
 
-          <div className="ms-auto flex items-center gap-2 lg:max-xl:gap-1">
+          <div className="ms-auto flex items-center sm:gap-2 lg:max-xl:gap-1">
             <button
               onClick={toggleLang}
-              className={cx("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
+              className={cx("inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 sm:px-3 text-sm text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
               aria-label={locale === "en" ? "التبديل إلى العربية" : "Switch to English"}
             >
               <Languages size={16} strokeWidth={1.8} />
-              <span className={locale === "en" ? "font-[family-name:var(--font-plex-ar)]" : ""}>{t("nav.lang")}</span>
+              <span className={cx("max-[359px]:hidden", locale === "en" && "font-[family-name:var(--font-plex-ar)]")}>{t("nav.lang")}</span>
             </button>
             <CartButton />
             <Link
               href={accountHref}
-              className={cx(open && "max-lg:!hidden", "hidden sm:inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm whitespace-nowrap text-graphite hover:text-ink hover:bg-ink/5 transition-colors")}
+              aria-label={user ? t("nav.account") : t("nav.signIn")}
+              className={cx(open && "max-lg:!hidden", "inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full text-sm whitespace-nowrap text-ink hover:bg-ink/5 transition-colors sm:px-3 sm:text-graphite sm:hover:text-ink")}
             >
-              <UserRound size={16} strokeWidth={1.8} />
-              {user ? t("nav.account") : t("nav.signIn")}
+              <UserRound strokeWidth={1.8} className="h-5 w-5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">{user ? t("nav.account") : t("nav.signIn")}</span>
             </Link>
             <span className={cx("hidden sm:block", open && "max-lg:!hidden")}>
               <ButtonLink href="/checkout" size="sm">
