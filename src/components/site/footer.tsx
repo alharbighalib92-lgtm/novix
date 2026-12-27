@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { Logo } from "./logo";
 import { FreelanceMark } from "./freelance-mark";
+import { AuthenticationMark } from "./authentication-mark";
 import { Sequence } from "./object";
 import { useT } from "@/lib/use-t";
 import { useStore } from "@/lib/store";
-import { FREELANCE_DOC } from "@/lib/business";
+import { AUTHENTICATION, FREELANCE_DOC } from "@/lib/business";
 
 export function Footer() {
   const { t, p } = useT();
@@ -24,6 +25,14 @@ export function Footer() {
               <p className="border-s border-paper/15 ps-4 text-[13px] leading-snug text-paper/55">
                 {t("footer.freelance")}
                 <span className="num mt-0.5 block text-[16px] font-medium text-paper" dir="ltr">{FREELANCE_DOC}</span>
+              </p>
+            </div>
+            <div className="mt-6 flex items-center gap-4">
+              <span className="flex w-[92px] shrink-0 justify-center"><AuthenticationMark className="h-auto w-[50px]" /></span>
+              <p className="border-s border-paper/15 ps-4 text-[13px] leading-snug text-paper/55">
+                {t("footer.authentication")}
+                <span className="num mt-0.5 block text-[16px] font-medium text-paper"><bdi dir="ltr">{AUTHENTICATION.number}</bdi></span>
+                <a href={AUTHENTICATION.href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block py-1 text-paper/80 underline underline-offset-4 transition-colors hover:text-paper">{t("footer.verify")}</a>
               </p>
             </div>
             <p className="mt-8 max-w-sm text-paper/60 leading-relaxed">{t("hero.lead")}</p>
