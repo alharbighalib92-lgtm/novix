@@ -33,6 +33,13 @@ export const SHORTS: Short[] = [
     href: "/services/ecommerce-development",
   },
   {
+    id: "jewelry",
+    title: { ar: "أنت توصف، ونحن ننفّذ", en: "You describe it, we build it" },
+    caption: { ar: "اكتب فكرة موقعك، وفريق نوفكس يحوّلها لموقع يتحرّك بتصميم 3D. الموقع في المقطع نموذج من تصميمنا.", en: "Write your idea and the NOVIX team turns it into a moving 3D website. The site in the video is a sample we designed." },
+    tags: ["تصميم_مواقع", "3D", "نوفكس"],
+    href: "/services/website-development",
+  },
+  {
     id: "timetoupgrade",
     title: { ar: "حان وقت التطوير", en: "Time to upgrade" },
     caption: { ar: "من موقع قديم إلى واجهة احترافية تليق بمشروعك. خصم 30% على خدماتنا.", en: "From a dated site to a front your business deserves. 30% off our services." },

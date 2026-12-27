@@ -13,6 +13,7 @@ export const POSTER_IDX = -1;
 const ADDED = [
   { id: "store-ad", after: 0 },
   { id: "coding", after: 2 },
+  { id: "jewelry", after: 3 },
 ];
 let seeded = false;
 
