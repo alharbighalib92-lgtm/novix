@@ -775,7 +775,7 @@ export async function topUpWallet(input: { amount: number; method: "applepay" | 
   const me = await requireUser();
   await ensureSchema();
   const amount = round2(Number(input.amount));
-  if (!Number.isFinite(amount) || amount < 10 || amount > 20_000) return { error: "amount" };
+  if (!Number.isFinite(amount) || amount < 5 || amount > 20_000) return { error: "amount" };
   const method = input.method === "applepay" ? "applepay" : "card";
   if (tuwaiqConfig().enabled || !(await walletDemoOn())) return { error: "unavailable" };
   await tx(async (q) => {
@@ -797,7 +797,7 @@ export async function startTopUp(input: {
   const me = await requireUser();
   await ensureSchema();
   const amount = round2(Number(input?.amount));
-  if (!Number.isFinite(amount) || amount < 10 || amount > 20_000) return { error: "amount" };
+  if (!Number.isFinite(amount) || amount < 5 || amount > 20_000) return { error: "amount" };
   if (!tuwaiqConfig().enabled) return { error: "unavailable" };
   const saved = mobile(me.phone);
   const phone = saved ?? mobile(str(input?.phone, 40));

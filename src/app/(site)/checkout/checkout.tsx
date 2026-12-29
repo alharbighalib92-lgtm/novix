@@ -490,7 +490,7 @@ function CheckoutSteps() {
                               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-mist px-5 py-4">
                                 <span className="num text-[14.5px] text-ink/75">{t("co.wNeed").replace("{x}", m(Math.max(0, totals.total - walletBal)))}</span>
                                 <Link
-                                  href={`/account/wallet?topup=${Math.ceil(Math.max(10, totals.total - walletBal))}`}
+                                  href={`/account/wallet?topup=${Math.ceil(Math.max(5, totals.total - walletBal))}`}
                                   className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-medium text-paper transition-colors hover:bg-violet"
                                 >
                                   <Plus size={15} /> {t("co.wTop")}

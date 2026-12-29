@@ -21,7 +21,7 @@ export function WalletTopUp() {
   const initial = Number(useSearchParams().get("topup")) || undefined;
   const pay = useStore((s) => s.pay);
   const topUp = useStore((s) => s.topUpWallet);
-  const [amount, setAmount] = useState<number | null>(initial && initial >= 10 ? Math.ceil(initial) : 250);
+  const [amount, setAmount] = useState<number | null>(initial && initial >= 5 ? Math.ceil(initial) : 250);
   const [custom, setCustom] = useState(initial && !PRESETS.includes(Math.ceil(initial)) ? String(Math.ceil(initial)) : "");
   const [method, setMethod] = useState<Method>("applepay");
   const [sheet, setSheet] = useState(false);
@@ -31,7 +31,7 @@ export function WalletTopUp() {
   const [err, setErr] = useState<string | null>(null);
 
   const value = custom ? Number(custom.replace(",", ".")) : amount ?? 0;
-  const valid = Number.isFinite(value) && value >= 10 && value <= 20000;
+  const valid = Number.isFinite(value) && value >= 5 && value <= 20000;
   const available = pay.online || pay.walletDemo;
   const needPhone = pay.online && (askPhone || !mobile(user?.phone));
 

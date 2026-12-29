@@ -159,7 +159,7 @@ export function PayOrder({ id }: { id: string }) {
               <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-mist px-4 py-3 text-[14px] text-graphite">
                 <WalletCards size={16} className="text-violet" />
                 <span className="flex-1">{t("pay.walletLow").replace("{x}", m(info.wallet))}</span>
-                <Link href={`/account/wallet?topup=${Math.ceil(Math.max(10, info.amount - info.wallet))}`} className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-medium text-paper hover:bg-violet">{t("co.wTop")}</Link>
+                <Link href={`/account/wallet?topup=${Math.ceil(Math.max(5, info.amount - info.wallet))}`} className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13px] font-medium text-paper hover:bg-violet">{t("co.wTop")}</Link>
               </div>
             )
           )}
