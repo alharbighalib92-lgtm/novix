@@ -23,11 +23,12 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed } from "./held";
+import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed, unconfirmedTopUps } from "./held";
 import { lastNotice } from "./settle";
+import { creditTopUp, emptyWallet, lockWallet, markTopUp, round2, type TopUp } from "./wallet";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailTopUp, mailWelcome } from "./order-mail";
 import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
@@ -86,21 +87,6 @@ const notice = (userId: string | null, title: L, body: L, orderId?: string): Not
 
 /** Public view of a coupon: the featured offer is advertised, other codes stay private. */
 const publicCoupon = (c: Coupon): Coupon => ({ ...c, uses: 0, maxUses: undefined });
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
-/** The number printed on a customer's wallet card: stable per account, not a payment card number. */
-function walletNumber(userId: string) {
-  const h = createHash("sha256").update("novix-wallet:" + userId).digest();
-  let d = "";
-  for (let i = 0; d.length < 12; i++) d += String(h[i] % 10);
-  return `5260 ${d.slice(0, 4)} ${d.slice(4, 8)} ${d.slice(8, 12)}`;
-}
-
-const emptyWallet = (userId: string): Wallet => ({ userId, balance: 0, number: walletNumber(userId), txs: [], createdAt: now() });
-
-/** Serialises every change to one customer's wallet, including the first one that creates it. */
-const lockWallet = (q: Parameters<typeof getDoc>[0], userId: string) => q.query("select pg_advisory_xact_lock(hashtext($1))", ["wallet:" + userId]);
 
 /** The test top-up adds balance nobody paid for, so it stays off until the dashboard turns it on. */
 async function walletDemoOn() {
@@ -655,8 +641,8 @@ export async function startPayment(
 export async function paymentChecks() {
   await requireAdmin();
   await ensureSchema();
-  const [list, notice] = await Promise.all([unconfirmed(), lastNotice()]);
-  return { list, notice };
+  const [orders, topups, notice] = await Promise.all([unconfirmed(), unconfirmedTopUps(), lastNotice()]);
+  return { list: [...orders, ...topups].sort((x, y) => y.at.localeCompare(x.at)), notice };
 }
 
 /** The customer's own recent orders that aren't placed, as no payment has been confirmed for them. */
@@ -800,6 +786,106 @@ export async function topUpWallet(input: { amount: number; method: "applepay" | 
     await putDoc(q, "wallet", me.id, me.id, { ...w, balance, txs: [t, ...w.txs].slice(0, 300) });
   });
   return { snapshot: await getSnapshot() };
+}
+
+/** Opens Tuwaiq Pay's page to pay for a wallet top-up. The balance is added when the payment is confirmed. */
+export async function startTopUp(input: {
+  amount: number;
+  phone?: string;
+  english?: boolean;
+}): Promise<{ url: string } | { error: "unavailable" | "amount" | "phone" | "gateway"; reason?: string }> {
+  const me = await requireUser();
+  await ensureSchema();
+  const amount = round2(Number(input?.amount));
+  if (!Number.isFinite(amount) || amount < 10 || amount > 20_000) return { error: "amount" };
+  if (!tuwaiqConfig().enabled) return { error: "unavailable" };
+  const saved = mobile(me.phone);
+  const phone = saved ?? mobile(str(input?.phone, 40));
+  if (!phone) return { error: "phone" };
+  if (!saved) await db().query("update users set phone = $2 where id = $1", [me.id, phone]);
+  const mine = await db().query("select data from docs where kind = 'topup' and owner_id = $1 and created_at > now() - interval '1 day' order by created_at desc", [me.id]);
+  // Going back and asking for the same amount opens the same bill.
+  const last = mine.rows[0]?.data as TopUp | undefined;
+  const open = last?.state === "open" && last.amount === amount ? await openBill(last.id, 60_000) : undefined;
+  if (open) return { url: open.link };
+  if (mine.rows.length >= 30) return { error: "gateway" };
+  const t: TopUp = { id: "WTU-" + randomBytes(4).toString("hex").toUpperCase(), userId: me.id, amount, createdAt: now(), state: "open" };
+  const origin = await siteOrigin();
+  const key = randomBytes(18).toString("base64url");
+  const r = await createBill({
+    orderId: t.id,
+    topup: true,
+    amount,
+    customer: { name: me.name, phone },
+    english: input?.english === true,
+    redirectUrl: origin.startsWith("https://") ? `${origin}/account/wallet?paid=${t.id}&k=${key}` : undefined,
+    key,
+  });
+  if (!r.ok) {
+    if (await mailGate(`paydown:${r.code}`, 30)) after(() => mailPayDown({ orderId: t.id, code: r.code, detail: r.detail, origin }));
+    return { error: "gateway", reason: r.reason ?? r.code };
+  }
+  await putDoc(db(), "topup", t.id, me.id, t);
+  await putDoc(db(), "bill", r.bill.id, null, r.bill);
+  return { url: r.bill.link };
+}
+
+/** Where a customer's top-up stands. The bill's own key shows Tuwaiq Pay sent them back; `claim` is only their word. Neither adds money. */
+export async function checkTopUp(topUpId: string, opts: { key?: string; claim?: boolean } = {}): Promise<{ state: TopUp["state"]; amount: number }> {
+  const me = await requireUser();
+  await ensureSchema();
+  const t = await getDoc<TopUp>(db(), "topup", str(topUpId, 40, true));
+  if (!t || t.userId !== me.id) throw new Error("Not found");
+  if (t.state === "paid" || t.state === "accepted") return { state: t.state, amount: t.amount };
+  const r = await db().query("select data from docs where kind = 'bill' and data->>'orderId' = $1 order by created_at desc limit 1", [t.id]);
+  const bill = r.rows[0]?.data as Bill | undefined;
+  const key = str(opts?.key, 60);
+  const next = bill && key && bill.key === key ? "accepted" : bill && opts?.claim && t.state === "open" ? "claimed" : null;
+  if (!bill || !next) return { state: t.state, amount: t.amount };
+  await markTopUp(t.id, next);
+  const origin = await siteOrigin();
+  // The confirmation usually lands within seconds; without it the owner checks the bill and adds the balance.
+  after(async () => {
+    await new Promise((r) => setTimeout(r, 40_000));
+    if ((await getDoc<TopUp>(db(), "topup", t.id))?.state !== "paid" && (await mailGate(`paycheck:${bill.id}`, 7 * 1440)))
+      await mailPayCheck({ orderId: t.id, billId: bill.id, amount: bill.amount, why: "waiting", topup: true, listed: false, origin });
+  });
+  return { state: next, amount: t.amount };
+}
+
+/** The customer's top-ups with no confirmation yet: those they paid, and the last one they opened today. */
+export async function myTopUps(): Promise<Pick<TopUp, "id" | "amount" | "state">[]> {
+  const me = await requireUser();
+  await ensureSchema();
+  const r = await db().query("select data from docs where kind = 'topup' and owner_id = $1 and data->>'state' <> 'paid' order by created_at desc limit 40", [me.id]);
+  const all = r.rows.map((x) => x.data as TopUp);
+  const recent = all.find((t) => t.state === "open" && Date.parse(t.createdAt) > Date.now() - 864e5);
+  return all.filter((t) => t.state !== "open" || t === recent).map(({ id, amount, state }) => ({ id, amount, state }));
+}
+
+/** Dashboard: adds a top-up's balance after the owner found its bill paid in Tuwaiq Pay. */
+export async function approveTopUp(topUpId: string): Promise<Snapshot> {
+  await requireAdmin();
+  await ensureSchema();
+  const oid = str(topUpId, 40, true);
+  const done = await tx(async (q) => {
+    // Bill first, then top-up: the webhook locks them in the same order.
+    const b = await q.query("select id from docs where kind = 'bill' and data->>'orderId' = $1 order by created_at desc limit 1", [oid]);
+    const bill = b.rows[0] && (await getDoc<Bill>(q, "bill", b.rows[0].id, true));
+    const t = await getDoc<TopUp>(q, "topup", oid, true);
+    if (!bill || !t) throw new Error("Not found");
+    if (t.state === "paid") return null;
+    await putDoc(q, "bill", bill.id, null, { ...bill, paidAt: now() });
+    return { ...(await creditTopUp(q, t, bill.id)), billId: bill.id };
+  });
+  if (done) {
+    const origin = await siteOrigin();
+    after(async () => {
+      const customer = await userById(done.userId);
+      if (customer) await mailTopUp({ ...done, customer, origin });
+    });
+  }
+  return getSnapshot();
 }
 
 /** Dashboard: turns the test top-up on or off. */

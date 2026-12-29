@@ -59,7 +59,9 @@ export const claimHeld = (orderId: string) =>
   db().query("update docs set data = data || '{\"hold\": \"claimed\"}' where kind = 'order' and id = $1 and data->>'hold' = 'paying'", [orderId]);
 
 export interface Unconfirmed {
+  /** An order, or a wallet top-up when `topup` is set. */
   orderId: string;
+  topup?: true;
   paymentId: string;
   name: string;
   customer: string;
@@ -85,6 +87,19 @@ export async function unconfirmed(userId?: string): Promise<Unconfirmed[]> {
     const o = x.data as Order;
     return { orderId: o.id, paymentId: o.paymentId, name: o.brief.projectName, customer: x.customer ?? "", amount: o.total, billId: x.bill, at: new Date(x.opened).toISOString() };
   });
+}
+
+/** Wallet top-ups with no confirmation: those the customer paid, and the ones opened in the last week. */
+export async function unconfirmedTopUps(): Promise<Unconfirmed[]> {
+  const r = await db().query(
+    `select t.id, t.data, u.name as customer, b.id as bill, b.created_at as opened
+       from docs t
+       join lateral (select id, created_at from docs where kind = 'bill' and data->>'orderId' = t.id order by created_at desc limit 1) b on true
+       left join users u on u.id = t.owner_id
+      where t.kind = 'topup' and t.data->>'state' <> 'paid' and (t.data->>'state' <> 'open' or b.created_at > now() - interval '7 days')
+      order by b.created_at desc limit 50`,
+  );
+  return r.rows.map((x) => ({ orderId: x.id, topup: true, paymentId: x.id, name: "", customer: x.customer ?? "", amount: x.data.amount, billId: x.bill, at: new Date(x.opened).toISOString() }));
 }
 
 /** Tuwaiq Pay sent the customer back with the bill's own key, so the payment went through. */

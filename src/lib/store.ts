@@ -108,6 +108,8 @@ interface Actions {
   removeShort: (id: string) => Promise<void>;
   /** Null when the wallet was topped up. */
   topUpWallet: (amount: number, method: "applepay" | "card") => Promise<"unavailable" | "amount" | null>;
+  /** Dashboard: adds a paid top-up to its wallet. */
+  approveTopUp: (id: string) => Promise<void>;
   setWalletDemo: (on: boolean) => Promise<void>;
   deleteCustomers: (ids: string[]) => Promise<void>;
 
@@ -271,6 +273,7 @@ export const useStore = create<State & Actions>()(
           apply(r.snapshot);
           return null;
         },
+        approveTopUp: run(api.approveTopUp),
         setWalletDemo: run(api.setWalletDemo),
         deleteCustomers: run(api.deleteCustomers),
 

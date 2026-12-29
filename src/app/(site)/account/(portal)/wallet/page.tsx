@@ -4,6 +4,7 @@ import Link from "next/link";
 import { HeartHandshake, ArrowDownLeft, ArrowUpRight, Gift, RotateCcw, SlidersHorizontal, Sparkles, WalletCards } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Suspense } from "react";
+import { TopUpStatus } from "@/components/account/topup-status";
 import { WalletTopUp } from "@/components/account/wallet-topup";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
@@ -42,6 +43,7 @@ export default function WalletPage() {
     <div>
       <h1 className="display text-[clamp(32px,4vw,48px)] font-semibold">{t("wal.title")}</h1>
       <p className="mt-2 max-w-xl text-graphite">{t("wal.lead")}</p>
+      <Suspense><TopUpStatus /></Suspense>
 
       <div className="mt-10 grid items-center gap-10 xl:grid-cols-[minmax(0,480px)_1fr]">
         <WalletCard

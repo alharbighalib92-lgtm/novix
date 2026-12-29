@@ -4,25 +4,20 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, CreditCard, FlaskConical, Loader2, Lock, X } from "lucide-react";
-import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
+import { mobile } from "@/lib/phone";
+import { useSessionUser, useStore } from "@/lib/store";
+import { startTopUp } from "@/server/actions";
+import { AppleMark } from "@/components/site/pay-stage";
 
 const PRESETS = [100, 250, 500, 1000];
 type Method = "applepay" | "card";
 
-/** Apple's mark, drawn simply for the Apple Pay choice. */
-function AppleMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 17 20" className={className} aria-hidden="true" fill="currentColor">
-      <path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 2 2.7 3.3 2.7 1.3-.1 1.8-.9 3.4-.9s2 .9 3.4.8c1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-3-4.4ZM11.5 3c.7-.9 1.2-2 1.1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5Z" />
-    </svg>
-  );
-}
-
-/** The customer tops up their wallet with Apple Pay or a card. Runs as a test payment until online payment is live. */
+/** The customer tops up their wallet on Tuwaiq Pay's page. Without online payment it can only run as a test. */
 export function WalletTopUp() {
-  const { t, m } = useT();
+  const { t, m, locale } = useT();
+  const user = useSessionUser();
   const initial = Number(useSearchParams().get("topup")) || undefined;
   const pay = useStore((s) => s.pay);
   const topUp = useStore((s) => s.topUpWallet);
@@ -30,16 +25,44 @@ export function WalletTopUp() {
   const [custom, setCustom] = useState(initial && !PRESETS.includes(Math.ceil(initial)) ? String(Math.ceil(initial)) : "");
   const [method, setMethod] = useState<Method>("applepay");
   const [sheet, setSheet] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [askPhone, setAskPhone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const value = custom ? Number(custom.replace(",", ".")) : amount ?? 0;
   const valid = Number.isFinite(value) && value >= 10 && value <= 20000;
-  const available = pay.walletDemo;
+  const available = pay.online || pay.walletDemo;
+  const needPhone = pay.online && (askPhone || !mobile(user?.phone));
+
+  // Back from the payment page the browser may show this page as it was left.
+  useEffect(() => {
+    const back = () => setBusy(false);
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
+  const go = async () => {
+    if (!pay.online) return setSheet(true);
+    if (needPhone && !mobile(phone)) return setErr(t("pay.phoneErr"));
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await startTopUp({ amount: value, phone, english: locale === "en" });
+      if ("url" in r) return window.location.assign(r.url);
+      if (r.error === "phone") setAskPhone(true);
+      setErr(r.error === "phone" ? t("pay.phoneErr") : r.error === "amount" ? t("top.range") : `${t("pay.gatewayErr")}${r.reason ? ` (${r.reason})` : ""}`);
+    } catch {
+      setErr(t("auth.err.network"));
+    }
+    setBusy(false);
+  };
 
   return (
     <div className="rounded-[var(--radius-card)] bg-ink p-6 text-paper">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[17px] font-semibold">{t("top.title")}</p>
-        {available && (
+        {!pay.online && pay.walletDemo && (
           <span className="inline-flex items-center gap-1 rounded-full bg-[#ffd76a]/15 px-2.5 py-1 text-[12px] font-medium text-[#ffd76a]">
             <FlaskConical size={13} /> {t("top.demo")}
           </span>
@@ -75,6 +98,14 @@ export function WalletTopUp() {
             />
           </label>
 
+          {pay.online ? (
+            needPhone && (
+              <label className="mt-4 block text-[13.5px] text-paper/70">
+                {t("pay.phone")}
+                <input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(e.target.value); setErr(null); }} placeholder="05XXXXXXXX" className="num mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[15px] text-paper placeholder:text-paper/40 focus:border-[#b69cff] focus:outline-none" />
+              </label>
+            )
+          ) : (
           <div role="radiogroup" aria-label={t("top.method")} className="mt-4 grid grid-cols-2 gap-2">
             {([
               ["applepay", <span key="a" dir="ltr" className="inline-flex items-center gap-1"><AppleMark className="h-[18px] w-[15px]" /> Pay</span>, ""],
@@ -96,15 +127,19 @@ export function WalletTopUp() {
               </button>
             ))}
           </div>
+          )}
 
           <button
             type="button"
-            disabled={!valid}
-            onClick={() => setSheet(true)}
+            disabled={!valid || busy}
+            aria-busy={busy}
+            onClick={go}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-violet text-[15.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
-            <Lock size={15} /> {t("top.cta").replace("{x}", valid ? m(value) : "")}
+            {busy ? <><Loader2 size={17} className="animate-spin" /> {t("top.opening")}</> : <><Lock size={15} /> {t("top.cta").replace("{x}", valid ? m(value) : "")}</>}
           </button>
+          {err && <p role="alert" className="mt-2 text-[13px] text-[#ffb3b3]">{err}</p>}
+          {pay.online && <p className="mt-3 text-center text-[12.5px] text-paper/55">{t("top.via")}</p>}
           {!valid && custom && <p className="mt-2 text-[12.5px] text-[#ffb3b3]">{t("top.range")}</p>}
         </>
       )}

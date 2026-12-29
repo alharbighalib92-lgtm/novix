@@ -31,7 +31,9 @@ export interface Bill {
   id: string;
   transactionId: string;
   merchantTransactionId?: string;
+  /** The order it pays, or the wallet top-up when `topup` is set. */
   orderId: string;
+  topup?: true;
   amount: number;
   link: string;
   /** In the address only Tuwaiq Pay has, which it sends the customer to after a successful payment. */
@@ -97,6 +99,7 @@ export async function createBill(input: {
   english: boolean;
   redirectUrl?: string;
   key: string;
+  topup?: true;
 }): Promise<{ ok: true; bill: Bill } | Refusal> {
   const body = {
     amount: input.amount,
@@ -135,6 +138,7 @@ export async function createBill(input: {
       transactionId: d.transactionId,
       merchantTransactionId: d.merchantTransactionId,
       orderId: input.orderId,
+      ...(input.topup ? { topup: true as const } : {}),
       amount: input.amount,
       link: d.link,
       key: input.key,

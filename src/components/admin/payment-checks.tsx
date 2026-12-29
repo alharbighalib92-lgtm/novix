@@ -12,7 +12,9 @@ import type { AdminKey } from "@/lib/i18n-admin";
 export function PaymentChecks() {
   const { a, m, locale } = useT();
   const payments = useStore((s) => s.payments);
+  const wallets = useStore((s) => s.wallets);
   const setPay = useStore((s) => s.setPaymentStatus);
+  const approve = useStore((s) => s.approveTopUp);
   const [data, setData] = useState<Awaited<ReturnType<typeof paymentChecks>> | null>(null);
   useEffect(() => {
     let live = true;
@@ -20,7 +22,7 @@ export function PaymentChecks() {
     return () => {
       live = false;
     };
-  }, [payments]);
+  }, [payments, wallets]);
   if (!data) return null;
   const when = (iso: string) => new Date(iso).toLocaleString(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Riyadh" });
   const n = data.notice;
@@ -37,10 +39,10 @@ export function PaymentChecks() {
             {data.list.map((o) => (
               <li key={o.orderId} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4 last:border-0">
                 <div className="min-w-0">
-                  <p className="font-medium">{o.customer} · {m(o.amount)}</p>
+                  <p className="font-medium">{o.customer} · {m(o.amount)}{o.topup && <> · {a("pcTopUp")}</>}</p>
                   <p className="mt-1 text-[13px] text-graphite"><span className="num" dir="ltr">{o.orderId}</span> · {a("pcBill")} <span className="num" dir="ltr">{o.billId}</span> · {when(o.at)}</p>
                 </div>
-                <Button size="sm" variant="accent" onClick={() => setPay(o.paymentId, "paid")}>{a("markPaid")}</Button>
+                <Button size="sm" variant="accent" onClick={() => (o.topup ? approve(o.orderId) : setPay(o.paymentId, "paid"))}>{a("markPaid")}</Button>
               </li>
             ))}
           </ul>

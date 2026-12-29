@@ -256,6 +256,42 @@ export async function mailPaid(o: { order: Order; payment: Payment; customer: Us
   ]);
 }
 
+/** A wallet top-up was paid and added to the balance. */
+export async function mailTopUp(o: { amount: number; balance: number; billId: string; customer: User; origin: string }) {
+  const { customer: c, origin } = o;
+  const rows: [string, string][] = [
+    ["المبلغ", sar(o.amount)],
+    ["الرصيد الآن", sar(o.balance)],
+    ["مرجع العملية", `TWQ-${o.billId}`],
+  ];
+  await Promise.all([
+    toCustomer(c, `انشحنت محفظتك ✓ · ${sar(o.amount)}`, {
+      preheader: `أضفنا ${sar(o.amount)} لمحفظتك. رصيدك الآن ${sar(o.balance)}.`,
+      hero: "payment",
+      tag: "محفظة NOVIX",
+      title: "انشحنت محفظتك، شكراً لك!",
+      lead: `أضفنا ${sar(o.amount)} لمحفظتك في نوفكس. تقدر تدفع فيها أي طلب.`,
+      rows,
+      button: { href: `${origin}/account/wallet`, label: "افتح محفظتك" },
+      en: { title: "Your wallet is topped up", lead: `We've added ${sarEn(o.amount)}. Your balance is now ${sarEn(o.balance)}.` },
+    }),
+    toOwner(
+      `💰 شحن محفظة ${sar(o.amount)} · ${c.name}`,
+      {
+        preheader: `${c.name} شحن محفظته بـ ${sar(o.amount)}`,
+        hero: "payment",
+        tag: "محفظة NOVIX",
+        title: `عميل شحن محفظته ${sar(o.amount)}`,
+        lead: `${c.name} شحن محفظته، وانضاف المبلغ لرصيده.`,
+        rows: [...rows, ["العميل", c.name], ["الإيميل", c.email]],
+        button: { href: `${origin}/admin9090/wallets`, label: "افتح المحافظ" },
+        en: { title: `Wallet top-up: ${sarEn(o.amount)}`, lead: `${c.name} topped up their wallet.` },
+      },
+      c.email,
+    ),
+  ]);
+}
+
 /** The payment page wouldn't open for a customer: says what Tuwaiq Pay answered. */
 export const mailPayDown = (o: { orderId: string; code: string; detail: string; origin: string }) =>
   toOwner(`⚠️ صفحة الدفع ما فتحت لعميل · ${o.code}`, {
@@ -281,23 +317,30 @@ const PAY_PROBLEM = {
   cancelled: "العميل دفع طلب ملغي. قرر: ترجع له المبلغ من لوحة طويق باي، أو ترجّع الطلب.",
   gone: "وصلت دفعة لطلب محذوف من الموقع. راجعها في لوحة طويق باي ورجّع المبلغ للعميل.",
 };
+const TOPUP_PROBLEM = {
+  check: "عميل دفع عشان يشحن محفظته، لكن ما اعتمدنا تأكيد من طويق باي للحين. تأكد من الفاتورة في لوحة طويق باي، ولو لقيتها مدفوعة اضغط «تأكيد الدفع» في صفحة المدفوعات عشان ينضاف الرصيد لمحفظته.",
+  wrong: "وصلت دفعة شحن محفظة ما تطابق عمليتها، وما أضفنا الرصيد. راجعها في لوحة طويق باي.",
+};
+
 export type PayProblem = keyof typeof PAY_PROBLEM;
 
 /** Tells the owner about a payment that needs a look in Tuwaiq Pay's dashboard. */
-export const mailPayCheck = (o: { orderId: string; billId: string; amount: number; why: PayProblem; listed: boolean; origin: string }) =>
-  toOwner(`⚠️ دفعة تحتاج مراجعتك · ${o.orderId}`, {
-    preheader: PAY_PROBLEM[o.why],
+export const mailPayCheck = (o: { orderId: string; billId: string; amount: number; why: PayProblem; topup?: boolean; listed: boolean; origin: string }) => {
+  const lead = o.topup ? TOPUP_PROBLEM[["secret", "unclear", "waiting"].includes(o.why) ? "check" : "wrong"] : PAY_PROBLEM[o.why];
+  return toOwner(`⚠️ دفعة تحتاج مراجعتك · ${o.orderId}`, {
+    preheader: lead,
     tag: o.orderId,
     title: "دفعة تحتاج مراجعتك",
-    lead: PAY_PROBLEM[o.why],
+    lead,
     rows: [
-      ["رقم الطلب", o.orderId],
+      [o.topup ? "رقم الشحن" : "رقم الطلب", o.orderId],
       ["المبلغ", sar(o.amount)],
       ["رقم الفاتورة في طويق باي", o.billId],
     ],
     button: { href: o.listed ? adminLink(o.origin, o.orderId) : `${o.origin}/admin9090/payments`, label: "افتح لوحة التحكم" },
-    en: { title: "A payment needs your review", lead: `Check bill ${o.billId} for order ${o.orderId} in the Tuwaiq Pay dashboard.` },
+    en: { title: "A payment needs your review", lead: `Check bill ${o.billId} for ${o.topup ? "wallet top-up" : "order"} ${o.orderId} in the Tuwaiq Pay dashboard.` },
   });
+};
 
 /* ---------------- chat messages ---------------- */
 

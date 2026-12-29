@@ -3,9 +3,10 @@ import { after } from "next/server";
 import { db, ensureSchema, getDoc, putDoc, tx } from "./db";
 import { claimHeld, mailOpened, openHeld } from "./held";
 import { assetBase } from "./mail";
-import { mailPaid, mailPayCheck, type PayProblem } from "./order-mail";
+import { mailPaid, mailPayCheck, mailTopUp, type PayProblem } from "./order-mail";
 import type { Bill } from "./tuwaiq";
 import { mailGate, userById } from "./util";
+import { creditTopUp, markTopUp, type TopUp } from "./wallet";
 import type { Notice, Order, Payment } from "@/lib/types";
 
 export interface PaidBill {
@@ -49,9 +50,10 @@ export async function flagNotice(t: PaidBill | undefined, why: "secret" | "uncle
   await ensureSchema();
   const bill = await getDoc<Bill>(db(), "bill", String(t.bill.id));
   if (!bill || bill.paidAt || bill.problem || !sameTransaction(t, bill)) return;
-  await claimHeld(bill.orderId);
+  if (bill.topup) await markTopUp(bill.orderId, "claimed");
+  else await claimHeld(bill.orderId);
   if (await mailGate(`paycheck:${bill.id}`, 7 * 1440))
-    after(() => mailPayCheck({ orderId: bill.orderId, billId: bill.id, amount: bill.amount, why, listed: true, origin: assetBase() }));
+    after(() => mailPayCheck({ orderId: bill.orderId, billId: bill.id, amount: bill.amount, why, topup: bill.topup, listed: !bill.topup, origin: assetBase() }));
 }
 
 /**
@@ -70,7 +72,8 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
     const bill = await getDoc<Bill>(q, "bill", String(b.id), true);
     if (!bill) return null;
     if (bill.paidAt || bill.problem) return { again: true as const };
-    const order = await getDoc<Order>(q, "order", bill.orderId, true);
+    const topup = bill.topup ? await getDoc<TopUp>(q, "topup", bill.orderId, true) : null;
+    const order = bill.topup ? null : await getDoc<Order>(q, "order", bill.orderId, true);
     const p = order && (await getDoc<Payment>(q, "payment", order.paymentId, true));
     const at = new Date().toISOString();
     const stop = async (problem: PayProblem) => {
@@ -78,6 +81,13 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
       return { problem, bill, order };
     };
     if (!sameTransaction(t, bill) || (b.currency?.code ?? "SAR") !== "SAR" || !(Math.abs(Number(b.amount) - bill.amount) <= 0.005)) return stop("mismatch");
+    if (bill.topup) {
+      if (!topup) return stop("gone");
+      if (topup.state === "paid") return stop("twice");
+      if (Math.abs(topup.amount - bill.amount) > 0.005) return stop("mismatch");
+      await putDoc(q, "bill", bill.id, null, { ...bill, paidAt: at });
+      return { credited: await creditTopUp(q, topup, bill.id), billId: bill.id };
+    }
     if (!order || !p) return stop("gone");
     if (p.status === "paid" || p.status === "refunded") return stop("twice");
     if (Math.abs(order.total - bill.amount) > 0.005) return stop("mismatch");
@@ -105,10 +115,17 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
   }
   if ("again" in r) return "again";
   if ("problem" in r) {
-    await claimHeld(r.bill.orderId);
+    if (!r.bill.topup) await claimHeld(r.bill.orderId);
     console.error("Tuwaiq Pay payment needs a look", r.bill.id, r.bill.orderId, r.problem);
-    after(() => mailPayCheck({ orderId: r.bill.orderId, billId: r.bill.id, amount: Number(b.amount) || r.bill.amount, why: r.problem, listed: !!r.order, origin: assetBase() }));
+    after(() => mailPayCheck({ orderId: r.bill.orderId, billId: r.bill.id, amount: Number(b.amount) || r.bill.amount, why: r.problem, topup: r.bill.topup, listed: !!r.order, origin: assetBase() }));
     return "problem";
+  }
+  if (r.credited) {
+    after(async () => {
+      const customer = await userById(r.credited.userId);
+      if (customer) await mailTopUp({ ...r.credited, billId: r.billId, customer, origin: assetBase() });
+    });
+    return "paid";
   }
   after(async () => {
     if (r.fresh) await mailOpened(r.order, r.paid.method, true, assetBase());
