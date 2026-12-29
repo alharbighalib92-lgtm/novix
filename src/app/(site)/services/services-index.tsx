@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useLayoutEffect, useState } from "react";
 import { Play } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -17,19 +17,28 @@ import { ButtonLink } from "@/components/ui/button";
 
 const FILTERS: ("all" | ServiceCategory)[] = ["all", "build", "commerce", "intelligence", "brand"];
 
+/** Opens the group named in the address. On its own, so that the list itself is part of the page that arrives. */
+function FromAddress({ show }: { show: (c: ServiceCategory) => void }) {
+  const q = useSearchParams().get("cat");
+  useLayoutEffect(() => {
+    if (FILTERS.includes(q as ServiceCategory)) show(q as ServiceCategory);
+  }, [q, show]);
+  return null;
+}
+
 export function ServicesIndex() {
   const { t } = useT();
   const all = useStore((s) => s.services);
   // Until the services arrive, their room is kept so that nothing below jumps.
   const loaded = useHydrated();
-  const q = useSearchParams().get("cat");
-  const [f, setF] = useState<(typeof FILTERS)[number]>(() => (FILTERS.includes(q as ServiceCategory) ? (q as ServiceCategory) : "all"));
+  const [f, setF] = useState<(typeof FILTERS)[number]>("all");
   const list = all
     .filter((s) => s.active && (f === "all" || s.category === f))
     .sort((a, b) => a.sort - b.sort);
 
   return (
     <>
+      <Suspense><FromAddress show={setF} /></Suspense>
       <PageHead title={t("services.title")} lead={t("services.lead")} art={<Art kind="shapes" className="h-full" />}>
         <div className="mt-10 flex flex-wrap gap-2" role="group" aria-label="Filter services">
           {FILTERS.map((k) => (
@@ -49,7 +58,7 @@ export function ServicesIndex() {
       </PageHead>
       <section className="wrap pb-24">
         <motion.div layout className={cx("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", !loaded && !all.length && "min-h-svh")}>
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="popLayout" initial={false}>
             {list.map((s) => (
               <motion.div
                 key={s.id}

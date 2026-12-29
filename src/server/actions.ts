@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { dropPhoneKey, hasPhoneKey, newPhoneKey } from "./phone";
 import { id, isEmail, mailGate, now, opt, siteOrigin, str, userById } from "./util";
@@ -24,6 +25,7 @@ import {
   type SessionUser,
 } from "./auth";
 import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed, unconfirmedTopUps } from "./held";
+import { featured, publicCoupon, withSold } from "./public";
 import { lastNotice } from "./settle";
 import { creditTopUp, emptyWallet, lockWallet, markTopUp, round2, type TopUp } from "./wallet";
 import { mobile } from "@/lib/phone";
@@ -85,8 +87,8 @@ const notice = (userId: string | null, title: L, body: L, orderId?: string): Not
   readBy: [],
 });
 
-/** Public view of a coupon: the featured offer is advertised, other codes stay private. */
-const publicCoupon = (c: Coupon): Coupon => ({ ...c, uses: 0, maxUses: undefined });
+/** The pages arrive with the services and offers in them, so they are made again when the owner changes these. */
+const renewPages = () => revalidatePath("/", "layout");
 
 /** The test top-up adds balance nobody paid for, so it stays off until the dashboard turns it on. */
 async function walletDemoOn() {
@@ -105,7 +107,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     listDocs<Addon>(q, "addon"),
     listDocs<Coupon>(q, "coupon"),
   ]);
-  const services = stored.map((s) => ({ ...s, sold: (paid[s.id] ?? 0) + (s.soldBefore ?? 0) }));
+  const services = withSold(stored, paid);
   const online = tuwaiqConfig().enabled;
   const pay = { online, walletDemo: !online && (await walletDemoOn()) };
   const shorts = await listShorts(me?.role === "admin");
@@ -116,7 +118,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     return {
       ...base,
       me: null,
-      coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
+      coupons: featured(coupons),
       users: [],
       orders: [],
       payments: [],
@@ -147,7 +149,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
   return {
     ...base,
     me,
-    coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
+    coupons: featured(coupons),
     users: [me],
     ...shownOnly(orders, payments),
     notices,
@@ -379,12 +381,14 @@ export async function saveService(s: Service): Promise<Snapshot> {
   if (off < 0 || off > 90) throw new Error("Invalid discount");
   // `sold` is worked out for each snapshot, so it is dropped here.
   await putDoc(db(), "service", s.id, null, { ...s, sold: undefined, soldBefore: before || undefined, off: off || undefined, badge: cleanBadge(s.badge), packages: s.packages.map((k) => ({ ...k, badge: cleanBadge(k.badge) })) });
+  renewPages();
   return getSnapshot();
 }
 
 export async function removeService(serviceId: string): Promise<Snapshot> {
   await requireAdmin();
   await deleteDoc(db(), "service", str(serviceId, 80, true));
+  renewPages();
   return getSnapshot();
 }
 
@@ -410,12 +414,14 @@ export async function saveCoupon(c: Coupon): Promise<Snapshot> {
     const old = await getDoc<Coupon>(q, "coupon", c.id, true);
     await putDoc(q, "coupon", c.id, null, { ...c, uses: old?.uses ?? 0 });
   });
+  renewPages();
   return getSnapshot();
 }
 
 export async function removeCoupon(couponId: string): Promise<Snapshot> {
   await requireAdmin();
   await deleteDoc(db(), "coupon", str(couponId, 80, true));
+  renewPages();
   return getSnapshot();
 }
 

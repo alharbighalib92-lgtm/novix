@@ -3,6 +3,7 @@ import { Geist, Unbounded, Readex_Pro, IBM_Plex_Sans_Arabic, Bebas_Neue } from "
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
 import { SITE } from "@/lib/seo";
+import { publicData } from "@/server/public";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -51,7 +52,10 @@ export const viewport: Viewport = {
  */
 const WAIT_FOR_LANGUAGE = `try{if(JSON.parse(localStorage.getItem("novix-store-v1")).state.locale==="en"){var d=document.documentElement;d.lang="en";d.dir="ltr";d.style.visibility="hidden";setTimeout(function(){d.style.visibility=""},4000)}}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/** The services and prices in the pages are read again at least this often, and at once when the owner changes them. */
+export const revalidate = 600;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="ar"
@@ -63,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: WAIT_FOR_LANGUAGE }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        <Providers data={await publicData()}>{children}</Providers>
       </body>
     </html>
   );

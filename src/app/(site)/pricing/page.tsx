@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { page } from "@/lib/seo";
+import { searched } from "@/lib/seo";
 import { Pricing } from "./pricing";
-export const metadata: Metadata = page("/pricing", "الأسعار", "Pricing", "أسعار باقات NOVIX للمواقع والمتاجر والتطبيقات والهوية البصرية والموشن جرافيكس، واضحة وشاملة الضريبة.");
+export const metadata: Metadata = searched(
+  "/pricing",
+  "أسعار تصميم المواقع والمتاجر والهوية البصرية | NOVIX",
+  "كل باقات نوفكس بالريال السعودي وشاملة الضريبة: مواقع ومتاجر وتطبيقات وهوية بصرية وموشن جرافيكس، مع مدة التسليم وعدد التعديلات.",
+);
 export default function Page() {
   return <Pricing />;
 }

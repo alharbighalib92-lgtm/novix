@@ -59,7 +59,7 @@ export function Pricing() {
           </div>
         </div>
         {svc && (
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={svc.id}
               role="tabpanel"
