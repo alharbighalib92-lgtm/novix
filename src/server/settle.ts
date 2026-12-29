@@ -16,6 +16,25 @@ export interface PaidBill {
   bill?: { id?: number | string; status?: string; amount?: number; currency?: { code?: string } };
 }
 
+export type NoticeResult = "paid" | "again" | "ignored" | "problem" | "secret" | "shape" | "error";
+export interface GatewayNotice {
+  at: string;
+  result: NoticeResult;
+  billId?: string;
+}
+
+/** Keeps the last notice from Tuwaiq Pay, so the owner can see in the dashboard whether confirmations arrive. */
+export async function noteNotice(result: NoticeResult, billId?: number | string) {
+  const value: GatewayNotice = { at: new Date().toISOString(), result, ...(billId ? { billId: String(billId).slice(0, 40) } : {}) };
+  await ensureSchema();
+  await db().query("insert into meta(key, value) values ('gatewaynotice', $1) on conflict (key) do update set value = excluded.value", [JSON.stringify(value)]);
+}
+
+export async function lastNotice(): Promise<GatewayNotice | null> {
+  const r = await db().query("select value from meta where key = 'gatewaynotice'");
+  return r.rows[0] ? (JSON.parse(r.rows[0].value) as GatewayNotice) : null;
+}
+
 const PAID = ["PENDING_SETTLEMENT", "SETTLED", "APPROVED"];
 
 const sameTransaction = (t: PaidBill, bill: Bill) =>

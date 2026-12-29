@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { mobile } from "@/lib/phone";
 
 /**
@@ -141,10 +141,15 @@ export async function createBill(input: {
 }
 
 /** Whether a webhook carries the secret only Tuwaiq Pay and this site know. */
-export function signedByTuwaiq(headers: Headers): boolean {
+export function signedByTuwaiq(headers: Headers, body: string): boolean {
   const { webhookSecret } = tuwaiqConfig();
-  const got = headers.get("x-webhook-signature") ?? headers.get("x-signature");
-  if (webhookSecret.length < 16 || !got) return false;
+  if (webhookSecret.length < 16) return false;
   const h = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(h(clean(got)), h(webhookSecret));
+  const mac = createHmac("sha256", webhookSecret).update(body).digest();
+  // The secret itself, or the body signed with it. The header's name is chosen in Tuwaiq Pay's dashboard, so any header may carry it.
+  const good = [webhookSecret, mac.toString("hex"), mac.toString("base64")].map(h);
+  return [...headers.values()].some((v) => {
+    const got = h(clean(v.trim().replace(/^(Bearer |sha256=)/i, "")));
+    return good.some((g) => timingSafeEqual(got, g));
+  });
 }

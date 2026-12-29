@@ -58,6 +58,35 @@ export async function mailOpened(order: Order, method: string, paid: boolean, or
 export const claimHeld = (orderId: string) =>
   db().query("update docs set data = data || '{\"hold\": \"claimed\"}' where kind = 'order' and id = $1 and data->>'hold' = 'paying'", [orderId]);
 
+export interface Unconfirmed {
+  orderId: string;
+  paymentId: string;
+  name: string;
+  customer: string;
+  amount: number;
+  /** Tuwaiq Pay's number for the last bill, to look it up there. */
+  billId: string;
+  at: string;
+}
+
+/** Orders still hidden though their payment page was opened: the owner's list, or one customer's from the last days. */
+export async function unconfirmed(userId?: string): Promise<Unconfirmed[]> {
+  const r = await db().query(
+    `select o.id, o.data, u.name as customer, b.id as bill, b.created_at as opened
+       from docs o
+       join lateral (select id, created_at from docs where kind = 'bill' and data->>'orderId' = o.id order by created_at desc limit 1) b on true
+       left join users u on u.id = o.owner_id
+      where o.kind = 'order' and o.data->>'hold' = 'paying' and o.data->>'status' <> 'cancelled'
+        and ($1::text is null or (o.owner_id = $1 and b.created_at > now() - interval '3 days'))
+      order by b.created_at desc limit 50`,
+    [userId ?? null],
+  );
+  return r.rows.map((x) => {
+    const o = x.data as Order;
+    return { orderId: o.id, paymentId: o.paymentId, name: o.brief.projectName, customer: x.customer ?? "", amount: o.total, billId: x.bill, at: new Date(x.opened).toISOString() };
+  });
+}
+
 /** Forgets orders nobody paid for: after a week, or a month when the payment page was opened. */
 export const dropOldHeld = (q: PoolClient) =>
   q.query(

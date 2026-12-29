@@ -3,6 +3,7 @@
 import { useStore, useSessionUser } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { OrderRow } from "@/components/account/order-row";
+import { UnconfirmedOrders } from "@/components/account/unconfirmed";
 import { Empty } from "@/components/account/empty";
 import { Object3D } from "@/components/site/object";
 import { ButtonLink } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export default function Orders() {
         <ButtonLink href="/checkout">{t("acc.newOrder")}</ButtonLink>
       </div>
       <div className="mt-8 flex flex-col gap-3">
+        <UnconfirmedOrders />
         {orders.length === 0 ? (
           <Empty title={t("acc.empty")} body={t("acc.emptyD")} cta={t("acc.browse")} href="/services" icon={<Object3D name="parcel" mode="once" className="-ms-4 w-[190px]" />} />
         ) : (

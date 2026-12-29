@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
+import { PaymentChecks } from "@/components/admin/payment-checks";
 import { AdminHead, Panel } from "@/components/admin/shell";
 import { PaymentBadge } from "@/components/account/status";
 import { Button } from "@/components/ui/button";
@@ -29,8 +30,9 @@ export default function Payments() {
           </div>
         ))}
       </dl>
+      <PaymentChecks />
       <Panel>
-        <div className="-mx-6 overflow-x-auto">
+        <div className="relative -mx-6 overflow-x-auto">
           <table className="w-full min-w-[820px] text-[14px]">
             <thead>
               <tr className="border-b border-line text-graphite">

@@ -23,7 +23,8 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly } from "./held";
+import { claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed } from "./held";
+import { lastNotice } from "./settle";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
@@ -645,6 +646,21 @@ export async function startPayment(
   }
   await putDoc(db(), "bill", r.bill.id, null, r.bill);
   return { url: r.bill.link };
+}
+
+/** For the dashboard: orders whose payment page was opened with no confirmation since, and the last notice from Tuwaiq Pay. */
+export async function paymentChecks() {
+  await requireAdmin();
+  await ensureSchema();
+  const [list, notice] = await Promise.all([unconfirmed(), lastNotice()]);
+  return { list, notice };
+}
+
+/** The customer's own recent orders that aren't placed, as no payment has been confirmed for them. */
+export async function myUnconfirmed() {
+  const me = await requireUser();
+  await ensureSchema();
+  return unconfirmed(me.id);
 }
 
 /** The customer pays a held order by bank transfer instead: it becomes an order now, waiting for the transfer. */
