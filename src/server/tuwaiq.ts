@@ -9,6 +9,8 @@ import { mobile } from "@/lib/phone";
 
 const clean = (v: string | undefined) => (v ?? "").replace(/[^\x21-\x7E]/g, "");
 
+let warned = false;
+
 export const tuwaiqConfig = () => {
   // Pasting can bring spaces, line breaks or invisible direction marks, which make every request fail.
   const username = clean(process.env.TUWAIQ_USERNAME);
@@ -16,7 +18,12 @@ export const tuwaiqConfig = () => {
   const webhookSecret = clean(process.env.TUWAIQ_WEBHOOK_SECRET);
   const api = (clean(process.env.TUWAIQ_API_URL) || "https://onboarding-prod.tuwaiqpay.com.sa").replace(/\/$/, "");
   // Without the webhook secret a payment could be taken and never confirmed, so all three are needed.
-  return { enabled: !!username && !!password && webhookSecret.length >= 16, username, password, webhookSecret, api };
+  const missing = [!username && "username", !password && "password", webhookSecret.length < 16 && "webhook secret (16 characters or more)"].filter(Boolean);
+  if (missing.length && missing.length < 3 && !warned) {
+    warned = true;
+    console.warn("Tuwaiq Pay is off, still needs:", missing.join(", "));
+  }
+  return { enabled: !missing.length, username, password, webhookSecret, api };
 };
 
 export interface Bill {
