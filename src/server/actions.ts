@@ -23,7 +23,7 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { dropOldHeld, isShown, mailOpened, openHeld, shownOnly } from "./held";
+import { claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly } from "./held";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
@@ -149,7 +149,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
       listDocs<SiteChat>(q, "chat"),
       visitStats(),
     ]);
-    return { ...base, bot, chats, visits, me, coupons, users, ...shownOnly(orders, payments, true), notices, inquiries, wallets };
+    return { ...base, bot, chats, visits, me, coupons, users, ...shownOnly(orders, payments), notices, inquiries, wallets };
   }
   const [orders, payments, notices, wallet] = await Promise.all([
     listDocs<Order>(q, "order", me.id),
@@ -162,7 +162,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     me,
     coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
     users: [me],
-    ...shownOnly(orders, payments, false),
+    ...shownOnly(orders, payments),
     notices,
     inquiries: [],
     wallets: [wallet ?? emptyWallet(me.id)],
@@ -594,6 +594,7 @@ export async function paymentInfo(orderId: string) {
     wallet: wallet?.balance ?? 0,
     cancelled: order.status === "cancelled",
     held: !!order.hold,
+    claimed: order.hold === "claimed" && payment?.status === "pending",
     waiting: awaitingPrice(order),
   };
 }
@@ -871,25 +872,28 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
 }
 
 /**
- * Whether an order is paid, for the page the customer lands on after paying. Reaching that page proves nothing:
- * only the webhook marks an order paid. When it hasn't come by the `last` check, the owner is asked to look.
+ * Whether an order is paid, for a customer who came back from paying, which makes the order show in their account.
+ * Coming back proves nothing: only the webhook marks an order paid. When it hasn't come by the `last` check, the owner is asked to look.
  */
-export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus; held: boolean }> {
+export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus; shown: boolean }> {
   const me = await requireUser();
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) throw new Error("Not found");
   const status = (await getDoc<Payment>(db(), "payment", order.paymentId))?.status ?? "pending";
-  if (last && status === "pending") {
+  let shown = isShown(order);
+  if (status === "pending" && (last || !shown)) {
     const bill = await openBill(order.id, -864e5);
-    // The money may have arrived with its confirmation lost, so the owner sees the payment and can mark it paid.
-    if (bill) await db().query("update docs set data = data || '{\"hold\": \"claimed\"}' where kind = 'order' and id = $1 and data->>'hold' = 'paying'", [order.id]);
-    if (bill && (await mailGate(`paycheck:${bill.id}`, 7 * 1440))) {
+    if (bill) {
+      await claimHeld(order.id);
+      shown = true;
+    }
+    if (last && bill && (await mailGate(`paycheck:${bill.id}`, 7 * 1440))) {
       const origin = await siteOrigin();
-      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: !order.hold, origin }));
+      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: true, origin }));
     }
   }
-  return { status, held: !!order.hold };
+  return { status, shown };
 }
 
 /* ---------------- orders ---------------- */

@@ -1,21 +1,39 @@
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
-import { ensureSchema, getDoc, putDoc, tx } from "./db";
-import { mailOpened, openHeld } from "./held";
+import { db, ensureSchema, getDoc, putDoc, tx } from "./db";
+import { claimHeld, mailOpened, openHeld } from "./held";
 import { assetBase } from "./mail";
 import { mailPaid, mailPayCheck, type PayProblem } from "./order-mail";
 import type { Bill } from "./tuwaiq";
-import { userById } from "./util";
+import { mailGate, userById } from "./util";
 import type { Notice, Order, Payment } from "@/lib/types";
 
 export interface PaidBill {
   transactionId?: string;
+  merchantTransactionId?: string;
   transactionType?: string;
   transactionStatus?: string;
   bill?: { id?: number | string; status?: string; amount?: number; currency?: { code?: string } };
 }
 
-const PAID = ["PENDING_SETTLEMENT", "SETTLED"];
+const PAID = ["PENDING_SETTLEMENT", "SETTLED", "APPROVED"];
+
+const sameTransaction = (t: PaidBill, bill: Bill) =>
+  t.transactionId === bill.transactionId || (!!t.merchantTransactionId && t.merchantTransactionId === bill.merchantTransactionId);
+
+/**
+ * A notice about one of this site's bills that can't be taken as a payment: its secret is wrong, or it says something
+ * unexpected. Nothing is marked paid, but the order shows and the owner is told, as Tuwaiq Pay won't send it again.
+ */
+export async function flagNotice(t: PaidBill | undefined, why: "secret" | "unclear") {
+  if (!t?.bill?.id) return;
+  await ensureSchema();
+  const bill = await getDoc<Bill>(db(), "bill", String(t.bill.id));
+  if (!bill || bill.paidAt || bill.problem || !sameTransaction(t, bill)) return;
+  await claimHeld(bill.orderId);
+  if (await mailGate(`paycheck:${bill.id}`, 7 * 1440))
+    after(() => mailPayCheck({ orderId: bill.orderId, billId: bill.id, amount: bill.amount, why, listed: true, origin: assetBase() }));
+}
 
 /**
  * Marks an order paid from Tuwaiq Pay's webhook, once its signature has been checked. The bill must be
@@ -23,8 +41,9 @@ const PAID = ["PENDING_SETTLEMENT", "SETTLED"];
  */
 export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignored" | "problem"> {
   const b = t.bill;
-  if (!b?.id || b.status !== "PAID" || !PAID.includes(t.transactionStatus ?? "") || (t.transactionType && t.transactionType !== "DB")) {
+  if (!b?.id || (b.status && b.status !== "PAID") || !PAID.includes(t.transactionStatus ?? "") || (t.transactionType && t.transactionType !== "DB")) {
     console.error("Tuwaiq Pay webhook not a payment", b?.id, b?.status, t.transactionStatus, t.transactionType);
+    await flagNotice(t, "unclear");
     return "ignored";
   }
   await ensureSchema();
@@ -39,7 +58,7 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
       await putDoc(q, "bill", bill.id, null, { ...bill, problem });
       return { problem, bill, order };
     };
-    if (t.transactionId !== bill.transactionId || (b.currency?.code ?? "SAR") !== "SAR" || !(Math.abs(Number(b.amount) - bill.amount) <= 0.005)) return stop("mismatch");
+    if (!sameTransaction(t, bill) || (b.currency?.code ?? "SAR") !== "SAR" || !(Math.abs(Number(b.amount) - bill.amount) <= 0.005)) return stop("mismatch");
     if (!order || !p) return stop("gone");
     if (p.status === "paid" || p.status === "refunded") return stop("twice");
     if (Math.abs(order.total - bill.amount) > 0.005) return stop("mismatch");
@@ -67,6 +86,7 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
   }
   if ("again" in r) return "again";
   if ("problem" in r) {
+    await claimHeld(r.bill.orderId);
     console.error("Tuwaiq Pay payment needs a look", r.bill.id, r.bill.orderId, r.problem);
     after(() => mailPayCheck({ orderId: r.bill.orderId, billId: r.bill.id, amount: Number(b.amount) || r.bill.amount, why: r.problem, listed: !!r.order, origin: assetBase() }));
     return "problem";

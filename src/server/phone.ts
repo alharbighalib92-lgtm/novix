@@ -37,5 +37,5 @@ export async function phoneWidgets(key: string, locale: Locale): Promise<Dashboa
   ]);
   // Days and months are Riyadh's (UTC+3 all year), whatever the server's own time zone is.
   const riyadh = (ms: number) => new Date(ms + (180 + new Date(ms).getTimezoneOffset()) * 60_000);
-  return dashboardWidgets({ users, ...shownOnly(orders, payments, true), wallets }, locale, riyadh(Date.now()), (iso) => riyadh(Date.parse(iso)));
+  return dashboardWidgets({ users, ...shownOnly(orders, payments), wallets }, locale, riyadh(Date.now()), (iso) => riyadh(Date.parse(iso)));
 }

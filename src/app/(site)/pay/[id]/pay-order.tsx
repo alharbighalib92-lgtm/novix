@@ -144,8 +144,8 @@ export function PayOrder({ id }: { id: string }) {
               <dd className="display num text-[28px] font-medium">{m(info.amount)}</dd>
             </div>
           </dl>
-          {info.held && <p className="mt-4 text-[14px] leading-relaxed text-graphite">{t("pay.heldD")}</p>}
-          {info.status !== "paid" && !info.cancelled && info.wallet > 0 && (
+          {info.held && !info.claimed && <p className="mt-4 text-[14px] leading-relaxed text-graphite">{t("pay.heldD")}</p>}
+          {info.status !== "paid" && !info.cancelled && !info.claimed && info.wallet > 0 && (
             info.wallet + 0.005 >= info.amount ? (
               <div className="mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-violet to-violet-deep p-6 text-paper">
                 <p className="flex items-center gap-2 font-medium"><WalletCards size={20} /> {t("pay.wallet")}</p>
@@ -166,6 +166,11 @@ export function PayOrder({ id }: { id: string }) {
           {info.status === "paid" ? (
             <div className="mt-6 rounded-2xl bg-lav p-6">
               <p className="font-medium">{t("pay.already")}</p>
+              <ButtonLink href={`/account/orders/${encodeURIComponent(info.orderId)}`} className="mt-5">{t("co.track")}</ButtonLink>
+            </div>
+          ) : info.claimed && !info.cancelled ? (
+            <div className="mt-6 rounded-2xl bg-lav p-6">
+              <p className="leading-relaxed">{t("pay.confirmingD")}</p>
               <ButtonLink href={`/account/orders/${encodeURIComponent(info.orderId)}`} className="mt-5">{t("co.track")}</ButtonLink>
             </div>
           ) : !info.enabled ? (

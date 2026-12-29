@@ -30,6 +30,7 @@ export interface Bill {
   /** Tuwaiq Pay's bill number, also this record's id. */
   id: string;
   transactionId: string;
+  merchantTransactionId?: string;
   orderId: string;
   amount: number;
   link: string;
@@ -105,7 +106,7 @@ export async function createBill(input: {
     english: input.english,
     ...(input.redirectUrl ? { redirectUrl: input.redirectUrl } : {}),
   };
-  type Created = { billId?: number; transactionId?: string; amount?: number; link?: string; createdAt?: string; expireDate?: string };
+  type Created = { billId?: number; transactionId?: string; merchantTransactionId?: string; amount?: number; link?: string; createdAt?: string; expireDate?: string };
   let auth = await accessToken();
   if (!auth.ok) return auth;
   let r = await call<Created>("/api/v1/integration/bills", body, auth.token);
@@ -129,6 +130,7 @@ export async function createBill(input: {
     bill: {
       id: String(d.billId),
       transactionId: d.transactionId,
+      merchantTransactionId: d.merchantTransactionId,
       orderId: input.orderId,
       amount: input.amount,
       link: d.link,
@@ -144,5 +146,5 @@ export function signedByTuwaiq(headers: Headers): boolean {
   const got = headers.get("x-webhook-signature") ?? headers.get("x-signature");
   if (webhookSecret.length < 16 || !got) return false;
   const h = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(h(got.trim()), h(webhookSecret));
+  return timingSafeEqual(h(clean(got)), h(webhookSecret));
 }

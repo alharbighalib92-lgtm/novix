@@ -22,6 +22,7 @@ export function OrderTotal({ order }: { order: Order }) {
 export function PaymentBadge({ status, method, order }: { status: PaymentStatus; method?: PaymentMethod; order?: Order }) {
   const { t } = useT();
   if (status === "pending" && awaitingPrice(order)) return <Badge tone="violet">{t("open.wait")}</Badge>;
+  if (status === "pending" && order?.hold === "claimed") return <Badge tone="warn">{t("pay.confirming")}</Badge>;
   const tone = status === "paid" ? "ok" : status === "pending" ? "warn" : status === "refunded" ? "neutral" : "bad";
   const key = status === "pending" && ((method && method !== "transfer") || order?.quote) ? "pay.unpaid" : `pay.${status}`;
   return <Badge tone={tone}>{t(key as DictKey)}</Badge>;

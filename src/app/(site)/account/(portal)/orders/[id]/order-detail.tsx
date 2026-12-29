@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Gift } from "lucide-react";
 import { GIFT_CLIP, PAST_PACKAGES } from "@/lib/brand";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -8,6 +9,7 @@ import { useT } from "@/lib/use-t";
 import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, OrderTotal, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
+import { PaymentWatch } from "@/components/account/payment-watch";
 import { Empty } from "@/components/account/empty";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsAnswers } from "@/components/site/needs";
@@ -19,6 +21,7 @@ import { Workstation } from "@/components/three";
 
 export function OrderDetail({ id }: { id: string }) {
   const { t, p, m, d } = useT();
+  const back = useSearchParams().has("paid");
   const user = useSessionUser()!;
   const order = useStore((s) => s.orders.find((o) => o.id === id && o.userId === user.id));
   const services = useStore((s) => s.services);
@@ -31,6 +34,8 @@ export function OrderDetail({ id }: { id: string }) {
   const pkg = svc?.packages.find((k) => k.id === order.packageId);
 
   const waiting = awaitingPrice(order);
+  // Back from the payment page, with its confirmation on the way.
+  const confirming = payment?.status === "pending" && order.status !== "cancelled" && !waiting && (order.hold === "claimed" || back);
 
   return (
     <div>
@@ -47,6 +52,7 @@ export function OrderDetail({ id }: { id: string }) {
         </div>
         <OrderStatusBadge order={order} />
       </div>
+      {confirming && <PaymentWatch orderId={order.id} />}
 
       <div className="mt-8 grid overflow-hidden rounded-[var(--radius-card)] bg-ink text-paper lg:grid-cols-12">
         <div className="flex flex-col justify-between p-7 lg:col-span-5 lg:p-9">
@@ -126,7 +132,7 @@ export function OrderDetail({ id }: { id: string }) {
           {order.quote && payment?.status === "pending" && order.status !== "cancelled" && (
             <p className="mt-5 rounded-2xl bg-lav px-5 py-4 text-[14.5px] leading-relaxed">{t(waiting ? "open.waitD" : "open.setD")}</p>
           )}
-          {payment?.status === "pending" && !waiting && order.status !== "cancelled" && (payment.method !== "transfer" || order.quote) && (
+          {payment?.status === "pending" && !confirming && !waiting && order.status !== "cancelled" && (payment.method !== "transfer" || order.quote) && (
             <ButtonLink href={`/pay/${encodeURIComponent(order.id)}`} variant="accent" className="mt-5 w-full">{t("pay.payNow")}</ButtonLink>
           )}
           {payment?.status === "pending" && payment.method === "transfer" && !order.quote && order.status !== "cancelled" && (

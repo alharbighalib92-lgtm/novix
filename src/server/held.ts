@@ -8,13 +8,15 @@ import type { Coupon, Order, Payment, Service } from "@/lib/types";
 /*
  * An order to be paid online is held until the money arrives: nobody sees it, no email goes out, and its coupon and
  * gift aren't used up. A payment that is refused or never finished simply leaves it held, and it's removed later.
+ * Tuwaiq Pay only sends a customer back after a successful payment, so from then on the order shows ("claimed"),
+ * marked as awaiting confirmation: a confirmation that gets lost must never make a paid order disappear.
  */
 
-export const isShown = (o: Pick<Order, "hold">) => !o.hold;
+export const isShown = (o: Pick<Order, "hold">) => o.hold !== "paying";
 
-/** Leaves out held orders. The owner still sees the payment of one that may have been paid, to check it. */
-export function shownOnly(orders: Order[], payments: Payment[], owner: boolean) {
-  const hidden = new Set(orders.filter((o) => o.hold && !(owner && o.hold === "claimed")).map((o) => o.id));
+/** Leaves out the orders still waiting for their online payment. */
+export function shownOnly(orders: Order[], payments: Payment[]) {
+  const hidden = new Set(orders.filter((o) => !isShown(o)).map((o) => o.id));
   return { orders: orders.filter(isShown), payments: payments.filter((p) => !hidden.has(p.orderId)) };
 }
 
@@ -34,7 +36,7 @@ export async function openHeld(q: PoolClient, o: Order): Promise<Order> {
     // The free clip is one per customer, also when two held orders are paid.
     await q.query("select pg_advisory_xact_lock(hashtext($1))", [`gift:${o.userId}`]);
     const mine = (await q.query("select data from docs where kind = 'order' and owner_id = $1 and id <> $2", [o.userId, o.id])).rows.map((r) => r.data as Order);
-    if (!giftUsed(mine.filter((x) => !x.hold), o.userId)) next.gift = true;
+    if (!giftUsed(mine.filter(isShown), o.userId)) next.gift = true;
   }
   if (o.couponCode) {
     const r = await q.query("select id from docs where kind = 'coupon' and upper(data->>'code') = upper($1)", [o.couponCode]);
@@ -52,12 +54,16 @@ export async function mailOpened(order: Order, method: string, paid: boolean, or
   if (service && pkg && customer) await mailNewOrder({ order, service, pkg, customer, method, paid, origin });
 }
 
-/** Forgets orders nobody paid for: after a week, or a month when the owner was asked to check the payment. */
+/** The customer came back from paying, or a notice about their payment couldn't be accepted: the order shows from now on. */
+export const claimHeld = (orderId: string) =>
+  db().query("update docs set data = data || '{\"hold\": \"claimed\"}' where kind = 'order' and id = $1 and data->>'hold' = 'paying'", [orderId]);
+
+/** Forgets orders nobody paid for: after a week, or a month when the payment page was opened. */
 export const dropOldHeld = (q: PoolClient) =>
   q.query(
     `with old as (
-       delete from docs o where o.kind = 'order' and o.data->>'hold' in ('paying', 'claimed')
-         and o.created_at < now() - case when o.data->>'hold' = 'claimed' then interval '30 days' else interval '7 days' end
+       delete from docs o where o.kind = 'order' and o.data->>'hold' = 'paying'
+         and o.created_at < now() - case when exists (select 1 from docs b where b.kind = 'bill' and b.data->>'orderId' = o.id) then interval '30 days' else interval '7 days' end
          and not exists (select 1 from docs p where p.kind = 'payment' and p.id = o.data->>'paymentId' and p.data->>'status' = 'paid')
        returning o.data->>'paymentId' as pid
      ) delete from docs where kind = 'payment' and id in (select pid from old)`,
