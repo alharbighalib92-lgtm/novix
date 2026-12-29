@@ -51,7 +51,7 @@ export default function Payments() {
                   <td className="px-6 py-3.5 text-graphite">{t(`method.${p.method}` as DictKey)}{p.last4 ? ` ···· ${p.last4}` : ""}</td>
                   <td className="num px-6 py-3.5 text-graphite">{d(p.createdAt)}</td>
                   <td className="num px-6 py-3.5 font-medium">{m(p.amount)}</td>
-                  <td className="px-6 py-3.5"><PaymentBadge status={p.status} method={p.method} order={orders.find((o) => o.id === p.orderId)} /></td>
+                  <td className="px-6 py-3.5"><PaymentBadge owner status={p.status} method={p.method} order={orders.find((o) => o.id === p.orderId)} /></td>
                   <td className="px-6 py-3.5 text-end">
                     {p.status === "pending" && !waiting(p.orderId) && <Button size="sm" variant="accent" onClick={() => setPay(p.id, "paid")}>{a("markPaid")}</Button>}
                     {p.status === "paid" && <Button size="sm" variant="ghost" onClick={() => setPay(p.id, "refunded")}>{a("refund")}</Button>}

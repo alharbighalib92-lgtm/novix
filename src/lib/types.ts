@@ -202,8 +202,12 @@ export interface Order {
   /** An order of an open-price service: the project price now, and when the owner set it. */
   quote?: { price: number; set?: string };
   paymentId: string;
-  /** "paying": not an order yet, hidden until its online payment. "claimed": the customer came back from paying, so it shows while the confirmation is awaited. */
-  hold?: "paying" | "claimed";
+  /**
+   * "paying": not an order yet, hidden until its online payment. "claimed": the customer says they paid.
+   * "accepted": Tuwaiq Pay sent the customer back, which it only does after a successful payment. The last two show
+   * while its confirmation is awaited.
+   */
+  hold?: "paying" | "claimed" | "accepted";
   stage: Stage;
   history: StageEvent[];
   status: "active" | "completed" | "cancelled";

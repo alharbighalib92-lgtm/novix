@@ -23,7 +23,7 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed } from "./held";
+import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed } from "./held";
 import { lastNotice } from "./settle";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
@@ -595,7 +595,8 @@ export async function paymentInfo(orderId: string) {
     wallet: wallet?.balance ?? 0,
     cancelled: order.status === "cancelled",
     held: !!order.hold,
-    claimed: order.hold === "claimed" && payment?.status === "pending",
+    claimed: !!order.hold && isShown(order) && payment?.status === "pending",
+    accepted: order.hold === "accepted",
     waiting: awaitingPrice(order),
   };
 }
@@ -633,12 +634,14 @@ export async function startPayment(
   const open = await openBill(order.id, 60_000);
   if (open && Math.abs(open.amount - order.total) < 0.005) return { url: open.link };
   const origin = await siteOrigin();
+  const key = randomBytes(18).toString("base64url");
   const r = await createBill({
     orderId: order.id,
     amount: order.total,
     customer: { name: me.name, phone },
     english: input?.english === true,
-    redirectUrl: origin.startsWith("https://") ? `${origin}/pay/${encodeURIComponent(order.id)}/done` : undefined,
+    redirectUrl: origin.startsWith("https://") ? `${origin}/pay/${encodeURIComponent(order.id)}/done?k=${key}` : undefined,
+    key,
   });
   if (!r.ok) {
     if (await mailGate(`paydown:${r.code}`, 30)) after(() => mailPayDown({ orderId: order.id, code: r.code, detail: r.detail, origin }));
@@ -889,27 +892,50 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
 
 /**
  * Whether an order is paid, for a customer who came back from paying, which makes the order show in their account.
- * Coming back proves nothing: only the webhook marks an order paid. When it hasn't come by the `last` check, the owner is asked to look.
+ * `accepted` means they came by the bill's own address, which Tuwaiq Pay only uses after a successful payment: the
+ * customer is told so at once. Only the webhook marks an order paid. When it hasn't come, the owner is asked to look.
  */
-export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus; shown: boolean }> {
+export async function confirmPayment(
+  orderId: string,
+  opts: { key?: string; last?: boolean } = {},
+): Promise<{ status: PaymentStatus; shown: boolean; accepted: boolean }> {
   const me = await requireUser();
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) throw new Error("Not found");
-  const status = (await getDoc<Payment>(db(), "payment", order.paymentId))?.status ?? "pending";
+  const pid = order.paymentId;
+  const status = (await getDoc<Payment>(db(), "payment", pid))?.status ?? "pending";
   let shown = isShown(order);
-  if (status === "pending" && (last || !shown)) {
+  let accepted = order.hold === "accepted";
+  if (status !== "pending") return { status, shown, accepted };
+  const origin = await siteOrigin();
+  const ask = async (bill: Bill) => {
+    if (await mailGate(`paycheck:${bill.id}`, 7 * 1440))
+      await mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: true, origin });
+  };
+  const key = str(opts?.key, 60);
+  if (key && !accepted) {
+    const r = await db().query("select data from docs where kind = 'bill' and data->>'orderId' = $1 and data->>'key' = $2", [order.id, key]);
+    const bill = r.rows[0]?.data as Bill | undefined;
+    if (bill) {
+      await acceptHeld(order.id);
+      shown = accepted = true;
+      // The owner hears of it even when the customer closes the page and the confirmation never comes.
+      after(async () => {
+        await new Promise((r) => setTimeout(r, 40_000));
+        if ((await getDoc<Payment>(db(), "payment", pid))?.status === "pending") await ask(bill);
+      });
+    }
+  }
+  if (!shown || opts?.last) {
     const bill = await openBill(order.id, -864e5);
     if (bill) {
       await claimHeld(order.id);
       shown = true;
-    }
-    if (last && bill && (await mailGate(`paycheck:${bill.id}`, 7 * 1440))) {
-      const origin = await siteOrigin();
-      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: true, origin }));
+      if (opts?.last) after(() => ask(bill));
     }
   }
-  return { status, shown };
+  return { status, shown, accepted };
 }
 
 /* ---------------- orders ---------------- */

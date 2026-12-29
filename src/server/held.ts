@@ -8,7 +8,7 @@ import type { Coupon, Order, Payment, Service } from "@/lib/types";
 /*
  * An order to be paid online is held until the money arrives: nobody sees it, no email goes out, and its coupon and
  * gift aren't used up. A payment that is refused or never finished simply leaves it held, and it's removed later.
- * Tuwaiq Pay only sends a customer back after a successful payment, so from then on the order shows ("claimed"),
+ * Tuwaiq Pay only sends a customer back after a successful payment, so from then on the order shows ("accepted"),
  * marked as awaiting confirmation: a confirmation that gets lost must never make a paid order disappear.
  */
 
@@ -69,15 +69,15 @@ export interface Unconfirmed {
   at: string;
 }
 
-/** Orders still hidden though their payment page was opened: the owner's list, or one customer's from the last days. */
+/** Orders whose payment page was opened with no confirmation since: all for the owner, or one customer's hidden ones from the last days. */
 export async function unconfirmed(userId?: string): Promise<Unconfirmed[]> {
   const r = await db().query(
     `select o.id, o.data, u.name as customer, b.id as bill, b.created_at as opened
        from docs o
        join lateral (select id, created_at from docs where kind = 'bill' and data->>'orderId' = o.id order by created_at desc limit 1) b on true
        left join users u on u.id = o.owner_id
-      where o.kind = 'order' and o.data->>'hold' = 'paying' and o.data->>'status' <> 'cancelled'
-        and ($1::text is null or (o.owner_id = $1 and b.created_at > now() - interval '3 days'))
+      where o.kind = 'order' and o.data->>'hold' is not null and o.data->>'status' <> 'cancelled'
+        and ($1::text is null or (o.owner_id = $1 and o.data->>'hold' = 'paying' and b.created_at > now() - interval '3 days'))
       order by b.created_at desc limit 50`,
     [userId ?? null],
   );
@@ -86,6 +86,10 @@ export async function unconfirmed(userId?: string): Promise<Unconfirmed[]> {
     return { orderId: o.id, paymentId: o.paymentId, name: o.brief.projectName, customer: x.customer ?? "", amount: o.total, billId: x.bill, at: new Date(x.opened).toISOString() };
   });
 }
+
+/** Tuwaiq Pay sent the customer back with the bill's own key, so the payment went through. */
+export const acceptHeld = (orderId: string) =>
+  db().query("update docs set data = data || '{\"hold\": \"accepted\"}' where kind = 'order' and id = $1 and data->>'hold' in ('paying', 'claimed')", [orderId]);
 
 /** Forgets orders nobody paid for: after a week, or a month when the payment page was opened. */
 export const dropOldHeld = (q: PoolClient) =>

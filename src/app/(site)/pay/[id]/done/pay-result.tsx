@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { confirmPayment } from "@/server/actions";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -16,6 +16,7 @@ export function PayResult({ orderId }: { orderId: string }) {
   const user = useSessionUser();
   const userId = user?.id;
   const router = useRouter();
+  const key = useSearchParams().get("k") ?? undefined;
   const refresh = useStore((s) => s.refresh);
   const dropCart = useStore((s) => s.dropCart);
   const [failed, setFailed] = useState(false);
@@ -28,7 +29,7 @@ export function PayResult({ orderId }: { orderId: string }) {
       for (const s of [0, 1, 2, 4]) {
         await new Promise((r) => setTimeout(r, s * 1000));
         if (!live) return;
-        const r = await confirmPayment(orderId).catch(() => null);
+        const r = await confirmPayment(orderId, { key }).catch(() => null);
         if (!live) return;
         if (!r) continue;
         if (r.status === "failed") return setFailed(true);
@@ -36,14 +37,14 @@ export function PayResult({ orderId }: { orderId: string }) {
         await refresh().catch(() => {});
         const o = useStore.getState().orders.find((x) => x.id === orderId);
         if (o) dropCart(o.serviceId);
-        return router.replace(`/account/orders/${path}${r.status === "pending" ? "?paid=1" : ""}`);
+        return router.replace(`/account/orders/${path}${r.status === "pending" ? `?paid=${r.accepted ? "ok" : 1}` : ""}`);
       }
       router.replace(`/account/orders/${path}?paid=1`);
     })();
     return () => {
       live = false;
     };
-  }, [hydrated, userId, orderId, refresh, dropCart, router]);
+  }, [hydrated, userId, orderId, key, refresh, dropCart, router]);
 
   if (hydrated && !user)
     return (

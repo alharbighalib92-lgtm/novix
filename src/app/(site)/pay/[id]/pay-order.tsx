@@ -170,7 +170,7 @@ export function PayOrder({ id }: { id: string }) {
             </div>
           ) : info.claimed && !info.cancelled ? (
             <div className="mt-6 rounded-2xl bg-lav p-6">
-              <p className="leading-relaxed">{t("pay.confirmingD")}</p>
+              <p className="leading-relaxed">{t(info.accepted ? "pay.acceptedD" : "pay.confirmingD")}</p>
               <ButtonLink href={`/account/orders/${encodeURIComponent(info.orderId)}`} className="mt-5">{t("co.track")}</ButtonLink>
             </div>
           ) : !info.enabled ? (

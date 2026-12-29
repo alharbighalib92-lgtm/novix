@@ -21,7 +21,7 @@ import { Workstation } from "@/components/three";
 
 export function OrderDetail({ id }: { id: string }) {
   const { t, p, m, d } = useT();
-  const back = useSearchParams().has("paid");
+  const back = useSearchParams().get("paid");
   const user = useSessionUser()!;
   const order = useStore((s) => s.orders.find((o) => o.id === id && o.userId === user.id));
   const services = useStore((s) => s.services);
@@ -35,7 +35,7 @@ export function OrderDetail({ id }: { id: string }) {
 
   const waiting = awaitingPrice(order);
   // Back from the payment page, with its confirmation on the way.
-  const confirming = payment?.status === "pending" && order.status !== "cancelled" && !waiting && (order.hold === "claimed" || back);
+  const confirming = payment?.status === "pending" && order.status !== "cancelled" && !waiting && (!!order.hold || !!back);
 
   return (
     <div>
@@ -52,7 +52,7 @@ export function OrderDetail({ id }: { id: string }) {
         </div>
         <OrderStatusBadge order={order} />
       </div>
-      {confirming && <PaymentWatch orderId={order.id} />}
+      {confirming && <PaymentWatch orderId={order.id} accepted={order.hold === "accepted" || back === "ok"} />}
 
       <div className="mt-8 grid overflow-hidden rounded-[var(--radius-card)] bg-ink text-paper lg:grid-cols-12">
         <div className="flex flex-col justify-between p-7 lg:col-span-5 lg:p-9">

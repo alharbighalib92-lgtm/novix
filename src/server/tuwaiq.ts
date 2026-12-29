@@ -34,6 +34,8 @@ export interface Bill {
   orderId: string;
   amount: number;
   link: string;
+  /** In the address only Tuwaiq Pay has, which it sends the customer to after a successful payment. */
+  key?: string;
   createdAt: string;
   /** After this the link can't be paid any more. */
   until: string;
@@ -94,6 +96,7 @@ export async function createBill(input: {
   customer: { name: string; phone: string };
   english: boolean;
   redirectUrl?: string;
+  key: string;
 }): Promise<{ ok: true; bill: Bill } | Refusal> {
   const body = {
     amount: input.amount,
@@ -134,6 +137,7 @@ export async function createBill(input: {
       orderId: input.orderId,
       amount: input.amount,
       link: d.link,
+      key: input.key,
       createdAt: new Date(at).toISOString(),
       until: new Date(at + (life > 0 ? Math.min(life, 7 * 864e5) : 15 * 60_000)).toISOString(),
     },
