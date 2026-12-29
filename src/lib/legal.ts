@@ -44,7 +44,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           h: "الأسعار والدفع",
           p: [
             "الأسعار بالريال السعودي، والمبلغ الظاهر في صفحة الدفع هو المبلغ النهائي المستحق للطلب.",
-            "الدفع الإلكتروني (مدى، البطاقات الائتمانية، Apple Pay) تتم معالجته عبر بوابة Tap Payments، ولا نطّلع على بيانات بطاقتك ولا نخزّنها.",
+            "الدفع الإلكتروني (مدى، البطاقات الائتمانية، Apple Pay) تتم معالجته عبر بوابة طويق باي، ولا نطّلع على بيانات بطاقتك ولا نخزّنها.",
             "في حال التحويل البنكي، يبدأ العمل بعد تأكيد وصول المبلغ إلى حسابنا.",
             "يُطبّق كوبون الخصم مرة واحدة على الطلب ولا يُستبدل نقداً.",
           ],
@@ -136,7 +136,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           h: "Prices and payment",
           p: [
             "Prices are in Saudi riyals, and the amount shown at checkout is the final amount due for the order.",
-            "Online payments (mada, credit cards, Apple Pay) are processed by Tap Payments. We never see or store your card details.",
+            "Online payments (mada, credit cards, Apple Pay) are processed by Tuwaiq Pay. We never see or store your card details.",
             "For bank transfers, work starts once the amount has reached our account.",
             "A discount coupon applies once per order and cannot be exchanged for cash.",
           ],
@@ -247,7 +247,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "طريقة ومدة الاسترداد",
           p: [
-            "يُعاد المبلغ بنفس طريقة الدفع: إلى البطاقة أو Apple Pay عبر Tap Payments، أو بتحويل بنكي إلى الحساب الذي حوّلت منه.",
+            "يُعاد المبلغ بنفس طريقة الدفع: إلى البطاقة أو Apple Pay عبر طويق باي، أو بتحويل بنكي إلى الحساب الذي حوّلت منه.",
             "نُصدر الاسترداد خلال 5 أيام عمل من الموافقة، وقد يستغرق ظهوره في حسابك من 5 إلى 14 يوم عمل حسب البنك.",
           ],
         },
@@ -298,7 +298,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "How and when you are refunded",
           p: [
-            "Refunds go back to the original payment method: to your card or Apple Pay through Tap Payments, or by bank transfer to the account you paid from.",
+            "Refunds go back to the original payment method: to your card or Apple Pay through Tuwaiq Pay, or by bank transfer to the account you paid from.",
             "We issue the refund within 5 business days of approval; it can take 5 to 14 business days to appear, depending on your bank.",
           ],
         },
@@ -316,7 +316,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "بيانات الحساب: الاسم، البريد الإلكتروني، رقم الجوال، واسم الشركة إن وُجد.",
             "بيانات الطلب: وصف المشروع، الرسائل المتبادلة، والملفات والروابط التي ترسلها لنا.",
-            "بيانات الدفع: حالة الدفع ورقم العملية وآخر أربعة أرقام من البطاقة. أما رقم البطاقة كاملاً فيُدخل في صفحة Tap Payments مباشرة ولا يصل إلينا.",
+            "بيانات الدفع: حالة الدفع ورقم العملية وطريقة الدفع. أما رقم البطاقة كاملاً فيُدخل في صفحة طويق باي مباشرة ولا يصل إلينا.",
             "رسائل نموذج التواصل ومحادثة الموقع، وما ترسله فيها من صور وملفات وتقييم، والاسم ورقم الجوال إن تركتهما فيها. الردود الأولى في المحادثة آلية.",
           ],
         },
@@ -329,7 +329,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "مع من نشاركها",
           p: [
-            "بوابة الدفع Tap Payments لمعالجة المدفوعات.",
+            "بوابة الدفع طويق باي (Tuwaiq Pay) لمعالجة المدفوعات، ونرسل لها اسمك ورقم جوالك ورقم الطلب ومبلغه.",
             "مزودو الاستضافة وقواعد البيانات الذين يشغّلون الموقع، ويعالجون البيانات نيابة عنا فقط.",
             "الجهات الرسمية عندما يُطلب ذلك نظاماً.",
             "لا نبيع بياناتك ولا نشاركها مع أي جهة لأغراض تسويقية.",
@@ -384,7 +384,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "Account details: name, email address, mobile number and company name if given.",
             "Order details: your project brief, the messages we exchange, and files and links you send us.",
-            "Payment details: payment status, transaction number and the last four digits of the card. Your full card number is entered on Tap Payments' page and never reaches us.",
+            "Payment details: payment status, transaction number and payment method. Your full card number is entered on Tuwaiq Pay's page and never reaches us.",
             "Messages you send through the contact form and the site chat, the images, files and rating you send there, and your name and mobile number if you leave them. The first replies in the chat are automated.",
           ],
         },
@@ -397,7 +397,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Who we share it with",
           p: [
-            "Tap Payments, to process payments.",
+            "Tuwaiq Pay, to process payments. We send it your name, mobile number, order number and amount.",
             "The hosting and database providers that run the site, who process data only on our behalf.",
             "Public authorities, when the law requires it.",
             "We never sell your data or share it with anyone for marketing.",

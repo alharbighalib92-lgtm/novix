@@ -111,8 +111,7 @@ function CheckoutSteps() {
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
-  // Bank transfer comes first until Tap has activated the account. Then: online ? "card" : "transfer".
-  const sel: PayKey = picked ?? (canWallet ? "wallet" : "transfer");
+  const sel: PayKey = picked ?? (canWallet ? "wallet" : online ? "card" : "transfer");
   // Tabby and Tamara are shown as coming soon until their API keys arrive.
   // An open price is paid later, once the owner has set it.
   const open = !!svc?.openPrice;

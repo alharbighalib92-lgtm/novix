@@ -23,9 +23,9 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { createTapCharge, tapConfig } from "./tap";
-import { settleTapCharge } from "./settle";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mobile } from "@/lib/phone";
+import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
 import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
@@ -100,10 +100,10 @@ const emptyWallet = (userId: string): Wallet => ({ userId, balance: 0, number: w
 /** Serialises every change to one customer's wallet, including the first one that creates it. */
 const lockWallet = (q: Parameters<typeof getDoc>[0], userId: string) => q.query("select pg_advisory_xact_lock(hashtext($1))", ["wallet:" + userId]);
 
-/** The test top-up is on until the dashboard turns it off. */
+/** The test top-up adds balance nobody paid for, so it stays off until the dashboard turns it on. */
 async function walletDemoOn() {
-  const r = await db().query("select value from meta where key = 'wallet-demo'");
-  return r.rows[0]?.value !== "0";
+  const r = await db().query("select value from meta where key = 'wallet-test'");
+  return r.rows[0]?.value === "1";
 }
 
 /* ---------------- snapshot ---------------- */
@@ -118,7 +118,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     listDocs<Coupon>(q, "coupon"),
   ]);
   const services = stored.map((s) => ({ ...s, sold: (paid[s.id] ?? 0) + (s.soldBefore ?? 0) }));
-  const online = tapConfig().enabled;
+  const online = tuwaiqConfig().enabled;
   const pay = { online, walletDemo: !online && (await walletDemoOn()) };
   const shorts = await listShorts(me?.role === "admin");
   const [bot, chat] = await Promise.all([botConfig(), visitorChat(me)]);
@@ -461,7 +461,7 @@ export interface PlaceOrderInput {
 export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order; snapshot: Snapshot }> {
   const me = await requireUser();
   let method: PaymentMethod = (["card", "applepay", "transfer", "wallet"] as const).includes(input?.method) ? input.method : "transfer";
-  if ((method === "card" || method === "applepay") && !tapConfig().enabled) throw new Error("Online payment is not available");
+  if ((method === "card" || method === "applepay") && !tuwaiqConfig().enabled) throw new Error("Online payment is not available");
   const language = (["en", "ar", "both", "other"] as const).find((x) => x === input?.brief?.language) ?? "ar";
   const brief: Order["brief"] = {
     projectName: str(input?.brief?.projectName, 140, true),
@@ -584,39 +584,57 @@ export async function paymentInfo(orderId: string) {
     orderId: order.id,
     amount: order.total,
     status: payment?.status ?? "pending",
-    enabled: tapConfig().enabled,
+    enabled: tuwaiqConfig().enabled,
+    needPhone: !mobile(me.phone),
     wallet: wallet?.balance ?? 0,
     cancelled: order.status === "cancelled",
     waiting: awaitingPrice(order),
   };
 }
 
-/** Creates a Tap charge for an unpaid order and returns the hosted payment page to send the customer to. */
-export async function startPayment(orderId: string): Promise<{ url: string } | { error: "paid" | "unavailable" | "gateway"; reason?: string }> {
+/** A bill of this order that can still be paid. */
+async function openBill(orderId: string, left = 0): Promise<Bill | undefined> {
+  const r = await db().query("select data from docs where kind = 'bill' and data->>'orderId' = $1 order by created_at desc limit 20", [orderId]);
+  return r.rows.map((x) => x.data as Bill).find((b) => !b.paidAt && !b.problem && Date.parse(b.until) > Date.now() + left);
+}
+
+/** Creates a Tuwaiq Pay bill for an unpaid order and returns the hosted payment page to send the customer to. */
+export async function startPayment(
+  orderId: string,
+  input: { phone?: string; english?: boolean } = {},
+): Promise<{ url: string } | { error: "paid" | "unavailable" | "gateway" | "phone"; reason?: string }> {
   const me = await requireUser();
   await ensureSchema();
-  if (!tapConfig().enabled) return { error: "unavailable" };
+  if (!tuwaiqConfig().enabled) return { error: "unavailable" };
   let order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) return { error: "gateway" };
-  if (awaitingPrice(order)) return { error: "unavailable" };
+  if (awaitingPrice(order) || order.status === "cancelled") return { error: "unavailable" };
+  // Tuwaiq Pay needs the customer's mobile number: the one on the account, or one given now, which the account then keeps.
+  const saved = mobile(me.phone);
+  const phone = saved ?? mobile(str(input?.phone, 40));
+  if (!phone) return { error: "phone" };
+  if (!saved) await db().query("update users set phone = $2 where id = $1", [me.id, phone]);
   if (order.quote) {
-    // An open price stays as it is while the customer is on Tap's page, or the amount they pay wouldn't match.
+    // An open price stays as it is while the customer is on the payment page, or the amount they pay wouldn't match.
     await db().query("update docs set data = data || jsonb_build_object('openedAt', $2::text) where kind = 'payment' and id = $1", [order.paymentId, now()]);
     order = (await getDoc<Order>(db(), "order", order.id)) ?? order;
   }
   const payment = await getDoc<Payment>(db(), "payment", order.paymentId);
-  if (payment?.status === "paid") return { error: "paid" };
+  if (payment?.status === "paid" || payment?.status === "refunded") return { error: "paid" };
+  // Coming back to pay opens the same bill, so an order can't easily be paid twice.
+  const open = await openBill(order.id, 60_000);
+  if (open && Math.abs(open.amount - order.total) < 0.005) return { url: open.link };
   const origin = await siteOrigin();
-  const charge = await createTapCharge({
+  const r = await createBill({
     orderId: order.id,
     amount: order.total,
-    customer: { name: me.name, email: me.email },
-    redirectUrl: `${origin}/pay/${encodeURIComponent(order.id)}/done`,
-    webhookUrl: origin.startsWith("https://") ? `${origin}/api/tap/webhook` : undefined,
+    customer: { name: me.name, phone },
+    english: input?.english === true,
+    redirectUrl: origin.startsWith("https://") ? `${origin}/pay/${encodeURIComponent(order.id)}/done` : undefined,
   });
-  if (!charge.ok) return { error: "gateway", reason: charge.reason };
-  const url = charge.data.transaction?.url;
-  return url && url.startsWith("https://") ? { url } : { error: "gateway", reason: `status ${charge.data.status}` };
+  if (!r.ok) return { error: "gateway", reason: r.reason };
+  await putDoc(db(), "bill", r.bill.id, null, r.bill);
+  return { url: r.bill.link };
 }
 
 /* ---------------- wallet ---------------- */
@@ -714,14 +732,14 @@ export async function adjustWallet(input: { userId: string; amount: number; kind
   return getSnapshot();
 }
 
-/** Customer tops up their wallet with Apple Pay or a card. Until Tap is live this runs as a test payment. */
+/** Customer tops up their wallet with Apple Pay or a card. Until online top-ups exist this runs as a test payment. */
 export async function topUpWallet(input: { amount: number; method: "applepay" | "card" }): Promise<{ snapshot: Snapshot } | { error: "unavailable" | "amount" }> {
   const me = await requireUser();
   await ensureSchema();
   const amount = round2(Number(input.amount));
   if (!Number.isFinite(amount) || amount < 10 || amount > 20_000) return { error: "amount" };
   const method = input.method === "applepay" ? "applepay" : "card";
-  if (tapConfig().enabled || !(await walletDemoOn())) return { error: "unavailable" };
+  if (tuwaiqConfig().enabled || !(await walletDemoOn())) return { error: "unavailable" };
   await tx(async (q) => {
     await lockWallet(q, me.id);
     const w = (await getDoc<Wallet>(q, "wallet", me.id, true)) ?? emptyWallet(me.id);
@@ -736,7 +754,7 @@ export async function topUpWallet(input: { amount: number; method: "applepay" | 
 export async function setWalletDemo(on: boolean): Promise<Snapshot> {
   await requireAdmin();
   await ensureSchema();
-  await db().query("insert into meta(key, value) values ('wallet-demo', $1) on conflict (key) do update set value = excluded.value", [on ? "1" : "0"]);
+  await db().query("insert into meta(key, value) values ('wallet-test', $1) on conflict (key) do update set value = excluded.value", [on ? "1" : "0"]);
   return getSnapshot();
 }
 
@@ -820,15 +838,24 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
   return getSnapshot();
 }
 
-/** Called when Tap sends the customer back with ?tap_id=chg_… */
-export async function confirmPayment(orderId: string, chargeId: string): Promise<{ status: PaymentStatus; message?: string }> {
+/**
+ * Whether an order is paid, for the page the customer lands on after paying. Reaching that page proves nothing:
+ * only the webhook marks an order paid. When it hasn't come by the `last` check, the owner is asked to look.
+ */
+export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus }> {
   const me = await requireUser();
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) throw new Error("Not found");
-  const r = await settleTapCharge(str(chargeId, 100, true));
-  if (r.orderId && r.orderId !== order.id) return { status: "failed" };
-  return { status: r.status, message: r.message };
+  const status = (await getDoc<Payment>(db(), "payment", order.paymentId))?.status ?? "pending";
+  if (last && status === "pending") {
+    const bill = await openBill(order.id, -864e5);
+    if (bill && (await mailGate(`paycheck:${bill.id}`, 7 * 1440))) {
+      const origin = await siteOrigin();
+      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: true, origin }));
+    }
+  }
+  return { status };
 }
 
 /* ---------------- orders ---------------- */
@@ -1026,6 +1053,7 @@ export async function setOrderPrice(input: { orderId: string; price: number; day
     if (!p) throw new Error("Not found");
     if (p.status !== "pending") return { error: "paid" as const };
     if (p.openedAt && Date.now() - new Date(p.openedAt).getTime() < 30 * 60000) return { error: "paying" as const };
+    if (await openBill(order.id)) return { error: "paying" as const };
     const t = quoteTotals(order, price, order.couponCode ? await findCoupon(q, order.couponCode) : null);
     const at = now();
     const next: Order = { ...order, ...t, quote: { price, set: at }, dueAt: new Date(Date.now() + days * 864e5).toISOString() };

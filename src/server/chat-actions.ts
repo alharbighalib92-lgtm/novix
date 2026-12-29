@@ -6,7 +6,7 @@ import { deleteBlobs, dropChatFiles, type StoredFile } from "./files";
 import { db, deleteDoc, ensureSchema, getDoc, listDocs, putDoc, tx } from "./db";
 import { mailChatForTeam, mailChatReply } from "./order-mail";
 import { botConfig, emptyChat, mayStartChat, newChatId, visitorChat } from "./site-chat";
-import { tapConfig } from "./tap";
+import { tuwaiqConfig } from "./tuwaiq";
 import { id, mailGate, now, opt, siteOrigin, str, userById } from "./util";
 import { answer, ANSWERS_BEFORE_TEAM, rateDue } from "@/lib/site-bot";
 import type { BotConfig, ChatLine, FileRef, L, Service, SiteChat } from "@/lib/types";
@@ -54,7 +54,7 @@ export async function sendChat(input: { text: string; pick?: string; files?: str
     if (state === "bot") {
       const botSays = (l: Pick<ChatLine, "text" | "l" | "link">) => lines.push({ id: id("c-"), from: "bot", ...l, at: now() });
       // The bot can't open a file, so a person takes it.
-      const a = bot.on && !files.length ? answer(text, pick, bot, { services, online: tapConfig().enabled }) : null;
+      const a = bot.on && !files.length ? answer(text, pick, bot, { services, online: tuwaiqConfig().enabled }) : null;
       if (a) {
         botSays(a.line);
         if (!a.small) answers++;

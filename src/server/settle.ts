@@ -1,45 +1,53 @@
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
-import { db, ensureSchema, getDoc, putDoc, tx } from "./db";
-import { rowToUser } from "./auth";
+import { ensureSchema, getDoc, putDoc, tx } from "./db";
 import { assetBase } from "./mail";
-import { mailPaid } from "./order-mail";
-import { getTapCharge, type TapCharge } from "./tap";
+import { mailPaid, mailPayCheck, type PayProblem } from "./order-mail";
+import type { Bill } from "./tuwaiq";
+import { userById } from "./util";
 import type { Notice, Order, Payment } from "@/lib/types";
 
-/**
- * Marks an order paid from a Tap charge id. The charge is always re-read from Tap with the
- * secret key, so a forged redirect or webhook can't mark anything paid.
- */
-export async function settleTapCharge(chargeId: string): Promise<{ status: "paid" | "failed" | "pending"; orderId?: string; message?: string }> {
-  await ensureSchema();
-  const charge = await getTapCharge(chargeId);
-  if (!charge) return { status: "failed" };
-  const orderId = charge.metadata?.order_id ?? charge.reference?.order;
-  if (!orderId) return { status: "failed" };
-  const order = await tx(async (q) => getDoc<Order>(q, "order", orderId));
-  if (!order) return { status: "failed" };
-  if (charge.currency !== "SAR" || Math.abs(charge.amount - order.total) > 0.005) return { status: "failed", orderId, message: "mismatch" };
-  if (charge.status === "INITIATED" || charge.status === "IN_PROGRESS") return { status: "pending", orderId };
-  if (charge.status !== "CAPTURED") return { status: "failed", orderId, message: charge.response?.message };
+export interface PaidBill {
+  transactionId?: string;
+  transactionType?: string;
+  transactionStatus?: string;
+  bill?: { id?: number | string; status?: string; amount?: number; currency?: { code?: string } };
+}
 
-  const settled = await tx(async (q) => {
-    const p = await getDoc<Payment>(q, "payment", order.paymentId, true);
-    if (!p || p.status === "paid") return null;
-    // One Tap charge can settle only one order.
-    const used = await q.query("select 1 from docs where kind = 'payment' and data->>'gatewayId' = $1", [charge.id]);
-    if (used.rowCount) return null;
+const PAID = ["PENDING_SETTLEMENT", "SETTLED"];
+
+/**
+ * Marks an order paid from Tuwaiq Pay's webhook, once its signature has been checked. The bill must be
+ * one this site created, for the same transaction and amount. Hearing of the same payment again changes nothing.
+ */
+export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignored" | "problem"> {
+  const b = t.bill;
+  if (!b?.id || b.status !== "PAID" || !PAID.includes(t.transactionStatus ?? "") || (t.transactionType && t.transactionType !== "DB")) {
+    console.error("Tuwaiq Pay webhook not a payment", b?.id, b?.status, t.transactionStatus, t.transactionType);
+    return "ignored";
+  }
+  await ensureSchema();
+  const r = await tx(async (q) => {
+    const bill = await getDoc<Bill>(q, "bill", String(b.id), true);
+    if (!bill) return null;
+    if (bill.paidAt || bill.problem) return { again: true as const };
+    const order = await getDoc<Order>(q, "order", bill.orderId, true);
+    const p = order && (await getDoc<Payment>(q, "payment", order.paymentId, true));
     const at = new Date().toISOString();
-    const paid: Payment = {
-      ...p,
-      status: "paid",
-      paidAt: at,
-      gatewayId: charge.id,
-      reference: charge.id.toUpperCase(),
-      last4: charge.card?.last_four || undefined,
-      method: methodOf(charge),
+    const stop = async (problem: PayProblem) => {
+      await putDoc(q, "bill", bill.id, null, { ...bill, problem });
+      return { problem, bill, order };
     };
+    if (t.transactionId !== bill.transactionId || (b.currency?.code ?? "SAR") !== "SAR" || !(Math.abs(Number(b.amount) - bill.amount) <= 0.005)) return stop("mismatch");
+    if (!order || !p) return stop("gone");
+    if (p.status === "paid" || p.status === "refunded") return stop("twice");
+    if (Math.abs(order.total - bill.amount) > 0.005) return stop("mismatch");
+
+    await putDoc(q, "bill", bill.id, null, { ...bill, paidAt: at });
+    const paid: Payment = { ...p, status: "paid", paidAt: at, gatewayId: bill.transactionId, reference: `TWQ-${bill.id}`, last4: undefined, method: p.method === "applepay" ? "applepay" : "card" };
     await putDoc(q, "payment", p.id, p.userId, paid);
+    // The money for a cancelled order did arrive, but no work starts: the owner decides.
+    if (order.status === "cancelled") return { problem: "cancelled" as const, bill, order };
     const n: Notice = {
       id: "n-" + randomBytes(6).toString("hex"),
       userId: p.userId,
@@ -50,16 +58,21 @@ export async function settleTapCharge(chargeId: string): Promise<{ status: "paid
       readBy: [],
     };
     await putDoc(q, "notice", n.id, p.userId, n);
-    return paid;
+    return { paid, order };
   });
-  if (settled) {
-    after(async () => {
-      const r = await db().query("select * from users where id = $1", [settled.userId]);
-      if (r.rows[0]) await mailPaid({ order, payment: settled, customer: rowToUser(r.rows[0]), origin: assetBase() });
-    });
+  if (!r) {
+    console.error("Tuwaiq Pay webhook for a bill this site didn't create", b.id);
+    return "ignored";
   }
-  return { status: "paid", orderId };
+  if ("again" in r) return "again";
+  if ("problem" in r) {
+    console.error("Tuwaiq Pay payment needs a look", r.bill.id, r.bill.orderId, r.problem);
+    after(() => mailPayCheck({ orderId: r.bill.orderId, billId: r.bill.id, amount: Number(b.amount) || r.bill.amount, why: r.problem, listed: !!r.order, origin: assetBase() }));
+    return "problem";
+  }
+  after(async () => {
+    const customer = await userById(r.paid.userId);
+    if (customer) await mailPaid({ order: r.order, payment: r.paid, customer, origin: assetBase() });
+  });
+  return "paid";
 }
-
-const methodOf = (c: TapCharge): Payment["method"] =>
-  /apple/i.test(`${c.source?.payment_method ?? ""}${c.source?.payment_type ?? ""}`) ? "applepay" : "card";

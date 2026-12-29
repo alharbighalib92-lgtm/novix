@@ -20,7 +20,7 @@ function AppleMark({ className }: { className?: string }) {
   );
 }
 
-/** The customer tops up their wallet with Apple Pay or a card. Runs as a test payment until Tap is live. */
+/** The customer tops up their wallet with Apple Pay or a card. Runs as a test payment until online payment is live. */
 export function WalletTopUp() {
   const { t, m } = useT();
   const initial = Number(useSearchParams().get("topup")) || undefined;

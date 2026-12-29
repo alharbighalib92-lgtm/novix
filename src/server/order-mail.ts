@@ -254,6 +254,31 @@ export async function mailPaid(o: { order: Order; payment: Payment; customer: Us
   ]);
 }
 
+const PAY_PROBLEM = {
+  waiting: "رجع العميل من صفحة الدفع، لكن ما وصلنا تأكيد من طويق باي للحين. تأكد من العملية في لوحة طويق باي، ولو لقيتها مدفوعة علّم الطلب «مدفوع» من لوحة التحكم. لا تبدأ الشغل قبل ما تتأكد.",
+  twice: "هذا الطلب مدفوع من قبل، ووصلت دفعة ثانية له. راجعها في لوحة طويق باي ورجّع الزيادة للعميل.",
+  mismatch: "وصلت دفعة ما تطابق مبلغ الطلب أو رقم العملية، وما علّمنا الطلب مدفوع. راجعها في لوحة طويق باي.",
+  cancelled: "العميل دفع طلب ملغي. قرر: ترجع له المبلغ من لوحة طويق باي، أو ترجّع الطلب.",
+  gone: "وصلت دفعة لطلب محذوف من الموقع. راجعها في لوحة طويق باي ورجّع المبلغ للعميل.",
+};
+export type PayProblem = keyof typeof PAY_PROBLEM;
+
+/** Tells the owner about a payment that needs a look in Tuwaiq Pay's dashboard. */
+export const mailPayCheck = (o: { orderId: string; billId: string; amount: number; why: PayProblem; listed: boolean; origin: string }) =>
+  toOwner(`⚠️ دفعة تحتاج مراجعتك · ${o.orderId}`, {
+    preheader: PAY_PROBLEM[o.why],
+    tag: o.orderId,
+    title: "دفعة تحتاج مراجعتك",
+    lead: PAY_PROBLEM[o.why],
+    rows: [
+      ["رقم الطلب", o.orderId],
+      ["المبلغ", sar(o.amount)],
+      ["رقم الفاتورة في طويق باي", o.billId],
+    ],
+    button: { href: o.listed ? adminLink(o.origin, o.orderId) : `${o.origin}/admin9090/payments`, label: "افتح لوحة التحكم" },
+    en: { title: "A payment needs your review", lead: `Check bill ${o.billId} for order ${o.orderId} in the Tuwaiq Pay dashboard.` },
+  });
+
 /* ---------------- chat messages ---------------- */
 
 export async function mailMessage(o: { order: Order; message: Message; customer: User; origin: string }) {

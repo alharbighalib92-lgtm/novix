@@ -133,7 +133,7 @@ export type PaymentStatus = "paid" | "pending" | "refunded" | "failed";
 
 export interface Payment {
   id: string;
-  /** Tap charge id, once the customer has paid online. */
+  /** Tuwaiq Pay transaction id, once the customer has paid online. */
   gatewayId?: string;
   orderId: string;
   userId: string;
@@ -262,9 +262,9 @@ export interface Project {
 }
 
 export interface PayConfig {
-  /** Online payment (Tap) is switched on once its secret key is set. */
+  /** Online payment (Tuwaiq Pay) is switched on once its sign-in and webhook secret are set. */
   online: boolean;
-  /** Customers may top up their wallet with a test Apple Pay / card payment while Tap is not live. */
+  /** Customers may top up their wallet with a test Apple Pay / card payment while online payment is not live. */
   walletDemo: boolean;
 }
 

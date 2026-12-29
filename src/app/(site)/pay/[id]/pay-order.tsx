@@ -10,11 +10,13 @@ import { useHydrated, useT } from "@/lib/use-t";
 import { AuthForm } from "@/components/account/auth-form";
 import { BankDetails } from "@/components/site/bank-details";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { mobile } from "@/lib/phone";
 
 type Info = Awaited<ReturnType<typeof paymentInfo>>;
 
 export function PayOrder({ id }: { id: string }) {
-  const { t, m } = useT();
+  const { t, m, locale } = useT();
   const hydrated = useHydrated();
   const user = useSessionUser();
   const [info, setInfo] = useState<Info | undefined>(undefined);
@@ -22,6 +24,8 @@ export function PayOrder({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [reason, setReason] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneErr, setPhoneErr] = useState(false);
   const [wBusy, setWBusy] = useState(false);
   const [wErr, setWErr] = useState(false);
   const payWithWallet = useStore((s) => s.payWithWallet);
@@ -52,12 +56,17 @@ export function PayOrder({ id }: { id: string }) {
   }, [id, user]);
 
   const pay = async () => {
+    if (info?.needPhone && !mobile(phone)) return setPhoneErr(true);
     setBusy(true);
     setErr(false);
     try {
-      const r = await startPayment(id);
+      const r = await startPayment(id, { phone, english: locale === "en" });
       if ("url" in r) return window.location.assign(r.url);
       if (r.error === "paid") setInfo((i) => (i ? { ...i, status: "paid" } : i));
+      else if (r.error === "phone") {
+        setInfo((i) => (i ? { ...i, needPhone: true } : i));
+        setPhoneErr(true);
+      }
       else {
         setErr(true);
         setReason(r.reason ?? "");
@@ -135,8 +144,15 @@ export function PayOrder({ id }: { id: string }) {
                 <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
               </>
             )
-          ) : (
+          ) : info.cancelled ? null : (
             <>
+              {info.needPhone && (
+                <Field label={t("pay.phone")} hint={t("pay.phoneHint")} error={phoneErr ? t("pay.phoneErr") : undefined} className="mt-6">
+                  {(fid, by) => (
+                    <Input id={fid} aria-describedby={by} aria-invalid={phoneErr} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="rtl:text-right" placeholder="05XXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value); setPhoneErr(false); }} />
+                  )}
+                </Field>
+              )}
               <Button size="lg" variant="accent" className="mt-6 w-full" onClick={pay} disabled={busy} aria-busy={busy}>
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <Lock size={16} />} {t("co.pay")} <span className="num">{m(info.amount)}</span>
               </Button>
@@ -147,12 +163,8 @@ export function PayOrder({ id }: { id: string }) {
                 </p>
               )}
               <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-graphite"><Lock size={13} className="mt-0.5 shrink-0" /> {t("pay.secure")}</p>
-              {!info.cancelled && (
-                <>
-                  <h2 className="mt-10 text-[18px] font-semibold">{t("pay.orBank")}</h2>
-                  <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
-                </>
-              )}
+              <h2 className="mt-10 text-[18px] font-semibold">{t("pay.orBank")}</h2>
+              <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
             </>
           )}
         </>
