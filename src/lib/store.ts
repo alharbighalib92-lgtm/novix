@@ -100,6 +100,8 @@ interface Actions {
   /** Null when the price was saved and sent to the customer. */
   setOrderPrice: (q: { orderId: string; price: number; days: number }) => Promise<"paid" | "paying" | null>;
   payWithWallet: (orderId: string) => Promise<"paid" | "funds" | "notfound" | null>;
+  /** Switches an order waiting for its online payment to a bank transfer. */
+  payByTransfer: (orderId: string) => Promise<void>;
   adjustWallet: (w: { userId: string; amount: number; kind: WalletTxKind; note?: string; orderId?: string }) => Promise<void>;
   saveShort: (s: Parameters<typeof api.saveShort>[0]) => Promise<void>;
   arrangeShorts: (ids: string[], hidden?: { id: string; hidden: boolean }) => Promise<void>;
@@ -252,6 +254,7 @@ export const useStore = create<State & Actions>()(
           apply(r.snapshot);
           return null;
         },
+        payByTransfer: async (orderId) => apply(await api.payByTransfer(orderId)),
         payWithWallet: async (orderId) => {
           const r = await api.payWithWallet(orderId);
           if ("error" in r) return r.error;

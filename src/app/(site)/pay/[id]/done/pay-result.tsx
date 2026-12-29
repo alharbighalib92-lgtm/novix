@@ -18,6 +18,8 @@ export function PayResult({ orderId }: { orderId: string }) {
   const user = useSessionUser();
   const userId = user?.id;
   const refresh = useStore((s) => s.refresh);
+  const dropCart = useStore((s) => s.dropCart);
+  const [held, setHeld] = useState(false);
   const [state, setState] = useState<"checking" | "waiting" | "paid" | "failed">("checking");
 
   useEffect(() => {
@@ -28,11 +30,16 @@ export function PayResult({ orderId }: { orderId: string }) {
         await new Promise((r) => setTimeout(r, s * 1000));
         if (!live) return;
         // A failed check says nothing about the payment, so it's simply tried again.
-        const status = await confirmPayment(orderId, i === WAITS.length - 1).then((r) => r.status, () => null);
+        const r = await confirmPayment(orderId, i === WAITS.length - 1).then((r) => r, () => null);
         if (!live) return;
+        if (r) setHeld(r.held);
+        const status = r?.status;
         if (status === "paid" || status === "failed") {
           setState(status);
-          return void refresh();
+          await refresh();
+          const o = useStore.getState().orders.find((x) => x.id === orderId);
+          if (o && status === "paid") dropCart(o.serviceId);
+          return;
         }
       }
       setState("waiting");
@@ -40,7 +47,7 @@ export function PayResult({ orderId }: { orderId: string }) {
     return () => {
       live = false;
     };
-  }, [hydrated, userId, orderId, refresh]);
+  }, [hydrated, userId, orderId, refresh, dropCart]);
 
   const track = `/account/orders/${encodeURIComponent(orderId)}`;
   if (hydrated && !user)
@@ -64,8 +71,14 @@ export function PayResult({ orderId }: { orderId: string }) {
           <p className="mt-5 text-lg text-graphite">{t(state === "paid" ? "co.doneD" : "pay.waitD")}</p>
           <p className="display num mt-3 text-[clamp(34px,5vw,56px)] font-medium text-violet" dir="ltr">{orderId}</p>
           <div className="mt-12 flex flex-wrap gap-3">
-            <ButtonLink href={`${track}#chat`} size="lg" variant="accent">{t("chat.open")}</ButtonLink>
-            <ButtonLink href={track} size="lg" variant="outline">{t("co.track")} <ArrowIcon /></ButtonLink>
+            {held && state === "waiting" ? (
+              <ButtonLink href="/" size="lg" variant="outline">{t("co.home")}</ButtonLink>
+            ) : (
+              <>
+                <ButtonLink href={`${track}#chat`} size="lg" variant="accent">{t("chat.open")}</ButtonLink>
+                <ButtonLink href={track} size="lg" variant="outline">{t("co.track")} <ArrowIcon /></ButtonLink>
+              </>
+            )}
           </div>
         </>
       ) : (
@@ -75,7 +88,7 @@ export function PayResult({ orderId }: { orderId: string }) {
           <p className="mt-5 text-lg text-graphite">{t("pay.failedD")}</p>
           <div className="mt-10 flex flex-wrap gap-3">
             <ButtonLink href={`/pay/${encodeURIComponent(orderId)}`} size="lg">{t("pay.retry")}</ButtonLink>
-            <ButtonLink href={track} size="lg" variant="outline">{t("co.track")}</ButtonLink>
+            {!held && <ButtonLink href={track} size="lg" variant="outline">{t("co.track")}</ButtonLink>}
           </div>
         </>
       )}

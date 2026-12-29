@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Loader2, Lock, WalletCards } from "lucide-react";
+import { Landmark, Loader2, Lock, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { paymentInfo, startPayment } from "@/server/actions";
 import { useStore, useSessionUser } from "@/lib/store";
@@ -28,6 +28,9 @@ export function PayOrder({ id }: { id: string }) {
   const [phoneErr, setPhoneErr] = useState(false);
   const [wBusy, setWBusy] = useState(false);
   const [wErr, setWErr] = useState(false);
+  const [tBusy, setTBusy] = useState(false);
+  const [tErr, setTErr] = useState(false);
+  const payByTransfer = useStore((s) => s.payByTransfer);
   const payWithWallet = useStore((s) => s.payWithWallet);
   const router = useRouter();
 
@@ -42,6 +45,18 @@ export function PayOrder({ id }: { id: string }) {
       setWErr(true);
     }
     setWBusy(false);
+  };
+
+  const payTransfer = async () => {
+    setTBusy(true);
+    setTErr(false);
+    try {
+      await payByTransfer(id);
+      return router.push(`/account/orders/${encodeURIComponent(id)}`);
+    } catch {
+      setTErr(true);
+    }
+    setTBusy(false);
   };
 
   useEffect(() => {
@@ -73,9 +88,23 @@ export function PayOrder({ id }: { id: string }) {
       }
     } catch {
       setErr(true);
+      setReason("");
     }
     setBusy(false);
   };
+
+  /** Bank details, or for an order that isn't placed yet the button that places it as a transfer. */
+  const bank = info && (info.held ? (
+    <div className="mt-4 rounded-2xl bg-mist p-5">
+      <p className="text-[15px] leading-relaxed text-ink/80">{t("pay.byBankD")}</p>
+      <Button size="lg" variant="outline" className="mt-4 w-full" onClick={payTransfer} disabled={tBusy} aria-busy={tBusy}>
+        {tBusy ? <Loader2 size={18} className="animate-spin" /> : <Landmark size={17} />} {t("pay.byBank")}
+      </Button>
+      {tErr && <p role="alert" className="mt-3 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("auth.err.network")}</p>}
+    </div>
+  ) : (
+    <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
+  ));
 
   if (!hydrated) return <section className="wrap py-32 text-graphite">{t("common.loading")}</section>;
 
@@ -114,6 +143,7 @@ export function PayOrder({ id }: { id: string }) {
               <dd className="display num text-[28px] font-medium">{m(info.amount)}</dd>
             </div>
           </dl>
+          {info.held && <p className="mt-4 text-[14px] leading-relaxed text-graphite">{t("pay.heldD")}</p>}
           {info.status !== "paid" && !info.cancelled && info.wallet > 0 && (
             info.wallet + 0.005 >= info.amount ? (
               <div className="mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-violet to-violet-deep p-6 text-paper">
@@ -141,7 +171,7 @@ export function PayOrder({ id }: { id: string }) {
             !info.cancelled && (
               <>
                 <p className="mt-6 leading-relaxed text-ink/80">{t("pay.unavailable")}</p>
-                <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
+                {bank}
               </>
             )
           ) : info.cancelled ? null : (
@@ -164,7 +194,7 @@ export function PayOrder({ id }: { id: string }) {
               )}
               <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-graphite"><Lock size={13} className="mt-0.5 shrink-0" /> {t("pay.secure")}</p>
               <h2 className="mt-10 text-[18px] font-semibold">{t("pay.orBank")}</h2>
-              <BankDetails orderId={info.orderId} amount={info.amount} className="mt-4" />
+              {bank}
             </>
           )}
         </>

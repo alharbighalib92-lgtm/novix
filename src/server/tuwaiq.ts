@@ -43,6 +43,9 @@ export interface Bill {
 
 type Result<T> = { ok: true; data: T } | { ok: false; status: number; reason?: string };
 
+/** What went wrong, for the owner: a short code and Tuwaiq Pay's own words. `reason` is only what the customer can act on. */
+export type Refusal = { ok: false; code: string; detail: string; reason?: string };
+
 async function call<T>(path: string, body: unknown, token?: string): Promise<Result<T>> {
   try {
     const res = await fetch(`${tuwaiqConfig().api}${path}`, {
@@ -52,9 +55,10 @@ async function call<T>(path: string, body: unknown, token?: string): Promise<Res
       cache: "no-store",
       signal: AbortSignal.timeout(15_000),
     });
-    const json = (await res.json().catch(() => null)) as { data?: T; message?: unknown } | null;
+    const json = (await res.json().catch(() => null)) as { data?: T; message?: unknown; error?: unknown; errors?: unknown } | null;
     if (res.ok && json?.data) return { ok: true, data: json.data };
-    const reason = typeof json?.message === "string" ? json.message.slice(0, 200) : undefined;
+    const said = [json?.message, json?.error, ...(Array.isArray(json?.errors) ? json.errors : [])].filter((x): x is string => typeof x === "string" && !!x);
+    const reason = [...new Set(said)].join(" · ").slice(0, 300) || undefined;
     console.error("Tuwaiq Pay error", path, res.status, reason ?? "");
     return { ok: false, status: res.status, reason };
   } catch (err) {
@@ -66,8 +70,8 @@ async function call<T>(path: string, body: unknown, token?: string): Promise<Res
 
 let session: { token: string; until: number } | null = null;
 
-async function accessToken(fresh = false): Promise<string | null> {
-  if (!fresh && session && session.until > Date.now()) return session.token;
+async function accessToken(fresh = false): Promise<{ ok: true; token: string } | Refusal> {
+  if (!fresh && session && session.until > Date.now()) return { ok: true, token: session.token };
   session = null;
   const { username, password } = tuwaiqConfig();
   const email = username.includes("@");
@@ -76,10 +80,11 @@ async function accessToken(fresh = false): Promise<string | null> {
     userNameType: email ? "EMAIL" : "MOBILE",
     password,
   });
-  const token = r.ok ? r.data.access_token : undefined;
-  if (!token) return null;
+  if (!r.ok) return { ok: false, code: `LOGIN-${r.status}`, detail: r.reason ?? "" };
+  const token = r.data.access_token;
+  if (!token) return { ok: false, code: "LOGIN-NOTOKEN", detail: `Fields: ${Object.keys(r.data).join(", ")}`.slice(0, 200) };
   session = { token, until: Date.now() + 5 * 60_000 };
-  return token;
+  return { ok: true, token };
 }
 
 export async function createBill(input: {
@@ -88,7 +93,7 @@ export async function createBill(input: {
   customer: { name: string; phone: string };
   english: boolean;
   redirectUrl?: string;
-}): Promise<{ ok: true; bill: Bill } | { ok: false; reason?: string }> {
+}): Promise<{ ok: true; bill: Bill } | Refusal> {
   const body = {
     amount: input.amount,
     supportedPaymentMethods: ["MADA", "VISA", "MASTER"],
@@ -101,20 +106,20 @@ export async function createBill(input: {
     ...(input.redirectUrl ? { redirectUrl: input.redirectUrl } : {}),
   };
   type Created = { billId?: number; transactionId?: string; amount?: number; link?: string; createdAt?: string; expireDate?: string };
-  let token = await accessToken();
-  if (!token) return { ok: false };
-  let r = await call<Created>("/api/v1/integration/bills", body, token);
+  let auth = await accessToken();
+  if (!auth.ok) return auth;
+  let r = await call<Created>("/api/v1/integration/bills", body, auth.token);
   if (!r.ok && r.status === 401) {
-    token = await accessToken(true);
-    if (!token) return { ok: false };
-    r = await call<Created>("/api/v1/integration/bills", body, token);
+    auth = await accessToken(true);
+    if (!auth.ok) return auth;
+    r = await call<Created>("/api/v1/integration/bills", body, auth.token);
   }
-  // Only a refused bill (an amount over the limit, say) is worth showing to the customer.
-  if (!r.ok) return { ok: false, reason: r.status === 400 ? r.reason : undefined };
+  // Only a refused bill (an amount outside the limits, say) is worth showing to the customer.
+  if (!r.ok) return { ok: false, code: `BILL-${r.status}`, detail: r.reason ?? "", reason: r.status === 400 || r.status === 422 ? r.reason : undefined };
   const d = r.data;
   if (!d.billId || !d.transactionId || !d.link?.startsWith("https://") || Math.abs(Number(d.amount) - input.amount) > 0.005) {
     console.error("Tuwaiq Pay bill not as expected", input.orderId, d.billId, d.amount);
-    return { ok: false };
+    return { ok: false, code: "BILL-SHAPE", detail: `Amount ${d.amount}, fields: ${Object.keys(d).join(", ")}`.slice(0, 300) };
   }
   // Its times carry no zone, so only the time between them is used.
   const life = Date.parse(d.expireDate ?? "") - Date.parse(d.createdAt ?? "");

@@ -24,13 +24,15 @@ const adminLink = (origin: string, id: string) => `${origin}/admin9090/orders/${
 
 /* ---------------- new order ---------------- */
 
-export async function mailNewOrder(o: { order: Order; service: Service; pkg: Package; customer: User; method: string; origin: string }) {
+export async function mailNewOrder(o: { order: Order; service: Service; pkg: Package; customer: User; method: string; paid?: boolean; origin: string }) {
   const { order, service, pkg, customer: c, origin } = o;
   const svc = `${service.name.ar} · باقة ${pkg.name.ar}`;
   const open = !!order.quote;
   const total = `${open ? "يبدأ من " : ""}${sar(order.total)}`;
   const pay = open
     ? "نراجع فكرتك ومتطلباتها، ونرسل لك السعر النهائي ومدة التنفيذ. ما تدفع شي قبل ما يوصلك السعر وتوافق عليه."
+    : o.paid
+      ? "دفعتك وصلت كاملة، وفريقنا يبدأ على طلبك."
     : o.method === "transfer"
       ? `حوّل المبلغ على حسابنا (البيانات تحت) واكتب رقم الطلب ${order.id} في مرجع التحويل، وأرسل الإيصال في محادثة الطلب. أول ما يوصل المبلغ نبدأ على طول.`
       : "لو ما اكتمل الدفع، تقدر تكمّله من صفحة طلبك في أي وقت. وأول ما يتأكد، يبدأ فريقنا الشغل.";
@@ -49,7 +51,7 @@ export async function mailNewOrder(o: { order: Order; service: Service; pkg: Pac
           ["الخدمة", svc],
           ["الإجمالي", total],
           ["هدية الباقة", order.gift ? `${GIFT_CLIP.ar} (مجاناً)` : ""],
-          ["الدفع", open ? "ينتظر تحديدك للسعر النهائي من صفحة الطلب" : METHOD_AR[o.method] ?? o.method],
+          ["الدفع", open ? "ينتظر تحديدك للسعر النهائي من صفحة الطلب" : `${METHOD_AR[o.method] ?? o.method}${o.paid ? " · مدفوع ✓" : ""}`],
           ["التسليم المتوقع", open ? "" : day(order.dueAt)],
           ["العميل", c.name],
           ["الإيميل", c.email],
@@ -253,6 +255,22 @@ export async function mailPaid(o: { order: Order; payment: Payment; customer: Us
     ),
   ]);
 }
+
+/** The payment page wouldn't open for a customer: says what Tuwaiq Pay answered. */
+export const mailPayDown = (o: { orderId: string; code: string; detail: string; origin: string }) =>
+  toOwner(`⚠️ صفحة الدفع ما فتحت لعميل · ${o.code}`, {
+    preheader: "عميل ضغط ادفع وما فتحت له صفحة طويق باي.",
+    tag: o.code,
+    title: "صفحة الدفع ما فتحت لعميل",
+    lead: "عميل ضغط «ادفع» وطويق باي ما رجّع صفحة الدفع. هذا اللي وصلنا منهم:",
+    rows: [
+      ["رقم الطلب", o.orderId],
+      ["رمز الخطأ", o.code],
+      ["رد طويق باي", o.detail],
+    ],
+    button: { href: `${o.origin}/admin9090`, label: "افتح لوحة التحكم" },
+    en: { title: "The payment page didn't open", lead: `Tuwaiq Pay answered ${o.code}: ${o.detail || "no message"}` },
+  });
 
 const PAY_PROBLEM = {
   waiting: "رجع العميل من صفحة الدفع، لكن ما وصلنا تأكيد من طويق باي للحين. تأكد من العملية في لوحة طويق باي، ولو لقيتها مدفوعة علّم الطلب «مدفوع» من لوحة التحكم. لا تبدأ الشغل قبل ما تتأكد.",

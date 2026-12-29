@@ -172,14 +172,16 @@ function CheckoutSteps() {
         couponCode: validCoupon?.code,
         method,
       });
-      dropCart(svc.id);
+      // Paid online: the service stays in the cart until the money arrives.
       if (method === "transfer") {
+        dropCart(svc.id);
         setTimeout(() => {
           setDone(o);
           window.scrollTo({ top: 0 });
         }, 900);
       } else if (method === "wallet") {
         const err = await payWithWallet(o.id);
+        if (!err) dropCart(svc.id);
         router.push(err ? `/pay/${encodeURIComponent(o.id)}` : `/account/orders/${encodeURIComponent(o.id)}`);
       } else {
         router.push(`/pay/${encodeURIComponent(o.id)}`);

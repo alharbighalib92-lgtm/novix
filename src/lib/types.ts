@@ -202,6 +202,8 @@ export interface Order {
   /** An order of an open-price service: the project price now, and when the owner set it. */
   quote?: { price: number; set?: string };
   paymentId: string;
+  /** Not an order yet: waiting for its online payment ("paying"), or the customer came back from paying but no confirmation arrived ("claimed"). */
+  hold?: "paying" | "claimed";
   stage: Stage;
   history: StageEvent[];
   status: "active" | "completed" | "cancelled";

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { ensureSchema, getDoc, putDoc, tx } from "./db";
+import { mailOpened, openHeld } from "./held";
 import { assetBase } from "./mail";
 import { mailPaid, mailPayCheck, type PayProblem } from "./order-mail";
 import type { Bill } from "./tuwaiq";
@@ -58,7 +59,7 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
       readBy: [],
     };
     await putDoc(q, "notice", n.id, p.userId, n);
-    return { paid, order };
+    return { paid, order: await openHeld(q, order), fresh: !!order.hold };
   });
   if (!r) {
     console.error("Tuwaiq Pay webhook for a bill this site didn't create", b.id);
@@ -71,6 +72,7 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
     return "problem";
   }
   after(async () => {
+    if (r.fresh) await mailOpened(r.order, r.paid.method, true, assetBase());
     const customer = await userById(r.paid.userId);
     if (customer) await mailPaid({ order: r.order, payment: r.paid, customer, origin: assetBase() });
   });

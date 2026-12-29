@@ -23,9 +23,10 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
+import { dropOldHeld, isShown, mailOpened, openHeld, shownOnly } from "./held";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
-import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
+import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailWelcome } from "./order-mail";
 import { mailConfig } from "./mail";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
@@ -148,7 +149,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
       listDocs<SiteChat>(q, "chat"),
       visitStats(),
     ]);
-    return { ...base, bot, chats, visits, me, coupons, users, orders, payments, notices, inquiries, wallets };
+    return { ...base, bot, chats, visits, me, coupons, users, ...shownOnly(orders, payments, true), notices, inquiries, wallets };
   }
   const [orders, payments, notices, wallet] = await Promise.all([
     listDocs<Order>(q, "order", me.id),
@@ -161,8 +162,7 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
     me,
     coupons: coupons.filter((c) => c.featured && !couponError(c, Infinity)).map(publicCoupon),
     users: [me],
-    orders,
-    payments,
+    ...shownOnly(orders, payments, false),
     notices,
     inquiries: [],
     wallets: [wallet ?? emptyWallet(me.id)],
@@ -479,6 +479,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     if (!pk) throw new Error("Package not available");
     // Nothing is paid before the final price is set; how to pay is chosen then.
     if (svc.openPrice) method = "transfer";
+    // Paid online: it becomes an order when the money arrives. A bank transfer needs its order number first.
+    const held = method !== "transfer";
+    await dropOldHeld(q);
     const allAddons = await listDocs<Addon>(q, "addon");
     const addonIds = Array.isArray(input.addonIds) ? input.addonIds.filter((x) => typeof x === "string") : [];
     const terms = termsFor(svc, pk.id);
@@ -509,7 +512,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       // Two orders sent at once by the same customer must not both get the free clip.
       await q.query("select pg_advisory_xact_lock(hashtext($1))", [`gift:${me.id}`]);
       const mine = (await q.query("select data from docs where kind = 'order' and owner_id = $1", [me.id])).rows.map((r) => r.data as Order);
-      gift = !giftUsed(mine, me.id);
+      gift = !giftUsed(mine.filter(isShown), me.id);
     }
     const seq = (await q.query("select nextval('order_seq') as n")).rows[0].n;
     const orderId = `NVX-${seq}`;
@@ -546,6 +549,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
       ...(gift ? { gift } : {}),
       ...(svc.openPrice ? { quote: { price: pk.price } } : {}),
       paymentId: payment.id,
+      ...(held ? { hold: "paying" as const } : {}),
       stage: "received",
       history: [{ stage: "received", at: createdAt }],
       status: "active",
@@ -556,6 +560,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     };
     await putDoc(q, "payment", payment.id, me.id, payment);
     await putDoc(q, "order", order.id, me.id, order);
+    if (held) return { order, svc, pk };
     if (coupon) await putDoc(q, "coupon", coupon.id, null, { ...coupon, uses: coupon.uses + 1 });
     const n = notice(
       me.id,
@@ -569,7 +574,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<{ order: Order
     return { order, svc, pk };
   });
   const origin = await siteOrigin();
-  after(() => mailNewOrder({ order, service: svc, pkg: pk, customer: me, method, origin }));
+  if (!order.hold) after(() => mailNewOrder({ order, service: svc, pkg: pk, customer: me, method, origin }));
   return { order, snapshot: await snapshotFor(me) };
 }
 
@@ -588,6 +593,7 @@ export async function paymentInfo(orderId: string) {
     needPhone: !mobile(me.phone),
     wallet: wallet?.balance ?? 0,
     cancelled: order.status === "cancelled",
+    held: !!order.hold,
     waiting: awaitingPrice(order),
   };
 }
@@ -632,9 +638,34 @@ export async function startPayment(
     english: input?.english === true,
     redirectUrl: origin.startsWith("https://") ? `${origin}/pay/${encodeURIComponent(order.id)}/done` : undefined,
   });
-  if (!r.ok) return { error: "gateway", reason: r.reason };
+  if (!r.ok) {
+    if (await mailGate(`paydown:${r.code}`, 30)) after(() => mailPayDown({ orderId: order.id, code: r.code, detail: r.detail, origin }));
+    return { error: "gateway", reason: r.reason ?? r.code };
+  }
   await putDoc(db(), "bill", r.bill.id, null, r.bill);
   return { url: r.bill.link };
+}
+
+/** The customer pays a held order by bank transfer instead: it becomes an order now, waiting for the transfer. */
+export async function payByTransfer(orderId: string): Promise<Snapshot> {
+  const me = await requireUser();
+  await ensureSchema();
+  const opened = await tx(async (q) => {
+    const o = await getDoc<Order>(q, "order", str(orderId, 40, true), true);
+    if (!o || o.userId !== me.id) throw new Error("Not found");
+    const p = await getDoc<Payment>(q, "payment", o.paymentId, true);
+    if (!o.hold || !p || p.status !== "pending") return null;
+    const order = await openHeld(q, o);
+    await putDoc(q, "payment", p.id, p.userId, { ...p, method: "transfer", reference: "TRF-" + randomBytes(3).toString("hex").toUpperCase(), createdAt: order.createdAt });
+    const n = notice(me.id, STAGE_TITLES.received, { en: `We've received order ${o.id}. We'll start once your transfer arrives.`, ar: `استلمنا الطلب ${o.id}. نبدأ أول ما يوصل تحويلك.` }, o.id);
+    await putDoc(q, "notice", n.id, me.id, n);
+    return order;
+  });
+  if (opened) {
+    const origin = await siteOrigin();
+    after(() => mailOpened(opened, "transfer", false, origin));
+  }
+  return getSnapshot();
 }
 
 /* ---------------- wallet ---------------- */
@@ -665,12 +696,13 @@ export async function payWithWallet(orderId: string): Promise<{ snapshot: Snapsh
       order.id,
     );
     await putDoc(q, "notice", n.id, me.id, n);
-    return { order, paid };
+    return { order: await openHeld(q, order), fresh: !!order.hold, paid };
   });
   if (!r.order) return { error: r.error };
-  const { order: paidOrder, paid } = r;
+  const { order: paidOrder, fresh, paid } = r;
   const origin = await siteOrigin();
   after(async () => {
+    if (fresh) await mailOpened(paidOrder, "wallet", true, origin);
     const customer = await userById(me.id);
     if (customer) await mailPaid({ order: paidOrder, payment: paid, customer, origin });
   });
@@ -842,7 +874,7 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
  * Whether an order is paid, for the page the customer lands on after paying. Reaching that page proves nothing:
  * only the webhook marks an order paid. When it hasn't come by the `last` check, the owner is asked to look.
  */
-export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus }> {
+export async function confirmPayment(orderId: string, last = false): Promise<{ status: PaymentStatus; held: boolean }> {
   const me = await requireUser();
   await ensureSchema();
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
@@ -850,12 +882,14 @@ export async function confirmPayment(orderId: string, last = false): Promise<{ s
   const status = (await getDoc<Payment>(db(), "payment", order.paymentId))?.status ?? "pending";
   if (last && status === "pending") {
     const bill = await openBill(order.id, -864e5);
+    // The money may have arrived with its confirmation lost, so the owner sees the payment and can mark it paid.
+    if (bill) await db().query("update docs set data = data || '{\"hold\": \"claimed\"}' where kind = 'order' and id = $1 and data->>'hold' = 'paying'", [order.id]);
     if (bill && (await mailGate(`paycheck:${bill.id}`, 7 * 1440))) {
       const origin = await siteOrigin();
-      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: true, origin }));
+      after(() => mailPayCheck({ orderId: order.id, billId: bill.id, amount: bill.amount, why: "waiting", listed: !order.hold, origin }));
     }
   }
-  return { status };
+  return { status, held: !!order.hold };
 }
 
 /* ---------------- orders ---------------- */
@@ -1097,7 +1131,9 @@ export async function setPaymentStatus(paymentId: string, status: PaymentStatus)
         p.orderId,
       );
       await putDoc(q, "notice", n.id, p.userId, n);
-      return next;
+      const o = await getDoc<Order>(q, "order", p.orderId, true);
+      if (o) await openHeld(q, o);
+      return { ...next, fresh: !!o?.hold };
     }
     return null;
   });
@@ -1105,6 +1141,7 @@ export async function setPaymentStatus(paymentId: string, status: PaymentStatus)
     const origin = await siteOrigin();
     after(async () => {
       const [order, customer] = await Promise.all([getDoc<Order>(db(), "order", paid.orderId), userById(paid.userId)]);
+      if (order && paid.fresh) await mailOpened(order, paid.method, true, origin);
       if (order && customer) await mailPaid({ order, payment: paid, customer, origin });
     });
   }
