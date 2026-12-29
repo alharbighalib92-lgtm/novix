@@ -8,6 +8,7 @@ import { paymentInfo, startPayment } from "@/server/actions";
 import { useStore, useSessionUser } from "@/lib/store";
 import { useHydrated, useT } from "@/lib/use-t";
 import { AuthForm } from "@/components/account/auth-form";
+import { PayBox } from "@/components/site/pay-box";
 import { BankDetails } from "@/components/site/bank-details";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -176,6 +177,7 @@ export function PayOrder({ id }: { id: string }) {
             )
           ) : info.cancelled ? null : (
             <>
+              <PayBox>
               {info.needPhone && (
                 <Field label={t("pay.phone")} hint={t("pay.phoneHint")} error={phoneErr ? t("pay.phoneErr") : undefined} className="mt-6">
                   {(fid, by) => (
@@ -192,7 +194,7 @@ export function PayOrder({ id }: { id: string }) {
                   {reason && <span className="mt-1 block text-[12px] opacity-80" dir="ltr">{reason}</span>}
                 </p>
               )}
-              <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-graphite"><Lock size={13} className="mt-0.5 shrink-0" /> {t("pay.secure")}</p>
+              </PayBox>
               <h2 className="mt-10 text-[18px] font-semibold">{t("pay.orBank")}</h2>
               {bank}
             </>
