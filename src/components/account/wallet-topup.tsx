@@ -9,6 +9,7 @@ import { cx } from "@/lib/format";
 import { mobile } from "@/lib/phone";
 import { useSessionUser, useStore } from "@/lib/store";
 import { startTopUp } from "@/server/actions";
+import { leaveToPay } from "@/lib/pay-trip";
 import { AppleMark } from "@/components/site/pay-stage";
 
 const PRESETS = [100, 250, 500, 1000];
@@ -49,7 +50,10 @@ export function WalletTopUp() {
     setErr(null);
     try {
       const r = await startTopUp({ amount: value, phone, english: locale === "en" });
-      if ("url" in r) return window.location.assign(r.url);
+      if ("url" in r) {
+        leaveToPay(r.id);
+        return window.location.assign(r.url);
+      }
       if (r.error === "phone") setAskPhone(true);
       setErr(r.error === "phone" ? t("pay.phoneErr") : r.error === "amount" ? t("top.range") : `${t("pay.gatewayErr")}${r.reason ? ` (${r.reason})` : ""}`);
     } catch {

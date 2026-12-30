@@ -22,7 +22,9 @@ import { ProductShot, productFor } from "@/components/site/object";
 import { PayCards, Receipt, SlideToPay, type PayKey } from "@/components/site/pay-stage";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs";
+import { PayScreen, type PayPhase } from "@/components/site/pay-screen";
 import { showFirstError } from "@/lib/form";
+import { HOLD, wait } from "@/lib/pay-trip";
 import { coveredExtras } from "@/lib/extras";
 import { PAY_ADDON, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
@@ -103,6 +105,7 @@ function CheckoutSteps() {
   const [checking, setChecking] = useState(false);
   const [picked, setMethod] = useState<PayKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [screen, setScreen] = useState<PayPhase | null>(null);
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
 
@@ -181,10 +184,12 @@ function CheckoutSteps() {
         }, 900);
       } else if (method === "wallet") {
         const err = await payWithWallet(o.id);
+        setScreen(err ? "no" : "ok");
+        await wait(HOLD);
         if (!err) dropCart(svc.id);
         router.push(err ? `/pay/${encodeURIComponent(o.id)}` : `/account/orders/${encodeURIComponent(o.id)}`);
       } else {
-        router.push(`/pay/${encodeURIComponent(o.id)}`);
+        router.push(`/pay/${encodeURIComponent(o.id)}?go=1`);
       }
       return true;
     } catch {
@@ -239,6 +244,7 @@ function CheckoutSteps() {
 
   return (
     <section className="wrap pt-10 pb-24 md:pt-14">
+      <PayScreen phase={screen} note={t(screen === "ok" ? "pay.toOrder" : "pay.toPay")} />
       <h1 className="display text-[clamp(36px,4.6vw,60px)] font-semibold">{t("co.title")}</h1>
 
       {/* Stepper */}

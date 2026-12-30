@@ -804,7 +804,7 @@ export async function startTopUp(input: {
   amount: number;
   phone?: string;
   english?: boolean;
-}): Promise<{ url: string } | { error: "unavailable" | "amount" | "phone" | "gateway"; reason?: string }> {
+}): Promise<{ url: string; id: string } | { error: "unavailable" | "amount" | "phone" | "gateway"; reason?: string }> {
   const me = await requireUser();
   await ensureSchema();
   const amount = round2(Number(input?.amount));
@@ -818,7 +818,7 @@ export async function startTopUp(input: {
   // Going back and asking for the same amount opens the same bill.
   const last = mine.rows[0]?.data as TopUp | undefined;
   const open = last?.state === "open" && last.amount === amount ? await openBill(last.id, 60_000) : undefined;
-  if (open) return { url: open.link };
+  if (open && last) return { url: open.link, id: last.id };
   if (mine.rows.length >= 30) return { error: "gateway" };
   const t: TopUp = { id: "WTU-" + randomBytes(4).toString("hex").toUpperCase(), userId: me.id, amount, createdAt: now(), state: "open" };
   const origin = await siteOrigin();
@@ -838,11 +838,11 @@ export async function startTopUp(input: {
   }
   await putDoc(db(), "topup", t.id, me.id, t);
   await putDoc(db(), "bill", r.bill.id, null, r.bill);
-  return { url: r.bill.link };
+  return { url: r.bill.link, id: t.id };
 }
 
-/** Where a customer's top-up stands. The bill's own key shows Tuwaiq Pay sent them back; `claim` is only their word. Neither adds money. */
-export async function checkTopUp(topUpId: string, opts: { key?: string; claim?: boolean } = {}): Promise<{ state: TopUp["state"]; amount: number }> {
+/** Where a customer's top-up stands. The bill's own key shows Tuwaiq Pay sent them back, which doesn't add money yet. */
+export async function checkTopUp(topUpId: string, opts: { key?: string } = {}): Promise<{ state: TopUp["state"]; amount: number }> {
   const me = await requireUser();
   await ensureSchema();
   const t = await getDoc<TopUp>(db(), "topup", str(topUpId, 40, true));
@@ -851,9 +851,8 @@ export async function checkTopUp(topUpId: string, opts: { key?: string; claim?: 
   const r = await db().query("select data from docs where kind = 'bill' and data->>'orderId' = $1 order by created_at desc limit 1", [t.id]);
   const bill = r.rows[0]?.data as Bill | undefined;
   const key = str(opts?.key, 60);
-  const next = bill && key && bill.key === key ? "accepted" : bill && opts?.claim && t.state === "open" ? "claimed" : null;
-  if (!bill || !next) return { state: t.state, amount: t.amount };
-  await markTopUp(t.id, next);
+  if (!bill || !key || bill.key !== key) return { state: t.state, amount: t.amount };
+  await markTopUp(t.id, "accepted");
   const origin = await siteOrigin();
   // The confirmation usually lands within seconds; without it the owner checks the bill and adds the balance.
   after(async () => {
@@ -861,7 +860,7 @@ export async function checkTopUp(topUpId: string, opts: { key?: string; claim?: 
     if ((await getDoc<TopUp>(db(), "topup", t.id))?.state !== "paid" && (await mailGate(`paycheck:${bill.id}`, 7 * 1440)))
       await mailPayCheck({ orderId: t.id, billId: bill.id, amount: bill.amount, why: "waiting", topup: true, listed: false, origin });
   });
-  return { state: next, amount: t.amount };
+  return { state: "accepted", amount: t.amount };
 }
 
 /** The customer's top-ups with no confirmation yet: those they paid, and the last one they opened today. */
