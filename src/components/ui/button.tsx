@@ -45,7 +45,7 @@ export function ButtonLink({
   children,
   href,
   ...rest
-}: Common & { href: string } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
+}: Common & { href: string; prefetch?: boolean } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
   return (
     <Link href={href} className={cx(base, variants[variant], sizes[size], className)} {...rest}>
       {children}

@@ -10,6 +10,7 @@ import { Timeline } from "@/components/account/timeline";
 import { Messages } from "@/components/account/messages";
 import { OrderStatusBadge, OrderTotal, PaymentBadge, ProgressBar, progressPct } from "@/components/account/status";
 import { PaymentWatch } from "@/components/account/payment-watch";
+import { Certificate } from "@/components/account/certificate";
 import { Empty } from "@/components/account/empty";
 import { BankDetails } from "@/components/site/bank-details";
 import { NeedsAnswers } from "@/components/site/needs";
@@ -84,6 +85,8 @@ export function OrderDetail({ id }: { id: string }) {
           className="h-[300px] sm:h-[380px] lg:col-span-7 lg:h-auto lg:min-h-[420px]"
         />
       </div>
+
+      <Certificate order={order} payment={payment} />
 
       <div className="mt-10 grid grid-cols-1 gap-10 xl:grid-cols-12">
         <section id="chat" className="scroll-mt-24 xl:col-span-7" aria-labelledby="msg-h">

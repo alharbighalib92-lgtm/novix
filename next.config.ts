@@ -19,9 +19,9 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  // The iPhone widgets are drawn on the server: its renderer is a native package, and its fonts and pictures are read from disk.
+  // The iPhone widgets and the certificates are drawn on the server: the renderer is a native package, and its fonts and pictures are read from disk.
   serverExternalPackages: ["@resvg/resvg-js"],
-  outputFileTracingIncludes: { "/api/widgets/*": ["src/server/phone-assets/**/*"] },
+  outputFileTracingIncludes: { "/api/widgets/*": ["src/server/phone-assets/**/*"], "/api/certificate/*": ["src/server/certificate-assets/**/*"] },
   // Rendered objects never change in place: a new render goes in a new version folder.
   headers: async () => [
     { source: "/3d/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
