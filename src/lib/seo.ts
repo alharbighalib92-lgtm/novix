@@ -51,7 +51,7 @@ export const BUSINESS_LD = {
   email: "novix.ksa@gmail.com",
   address: { "@type": "PostalAddress", addressLocality: "الرياض", addressCountry: "SA" },
   areaServed: { "@type": "Country", name: "Saudi Arabia" },
-  openingHoursSpecification: { "@type": "OpeningHoursSpecification", dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "09:00", closes: "18:00" },
+  openingHoursSpecification: { "@type": "OpeningHoursSpecification", dayOfWeek: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "00:00", closes: "23:59" },
 };
 
 /** A service with today's packages and prices. */
@@ -102,7 +102,7 @@ ${services.length ? `\n## الخدمات (الأسعار بالريال السع
 
 - الجوال: 053 511 9090
 - الإيميل: ${BUSINESS_LD.email}
-- الدوام: الأحد إلى الخميس، 9:00 حتى 18:00، الرياض
+- الدوام: 24 ساعة، كل أيام الأسبوع، الرياض
 - وثيقة العمل الحر: ${FREELANCE_DOC}
 - توثيق التجارة الإلكترونية: ${AUTHENTICATION.number}
 `;

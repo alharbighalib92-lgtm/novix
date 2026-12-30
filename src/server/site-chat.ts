@@ -10,8 +10,12 @@ import type { BotConfig, SiteChat, User } from "@/lib/types";
 const COOKIE = "novix_chat";
 const chatId = (key: string) => "ch-" + createHash("sha256").update("novix-chat:" + key).digest("hex").slice(0, 24);
 
+/** The working hours the bot started with, still in a config saved before they became 24/7. */
+const OLD_HOURS = { ar: "ودوامنا من الأحد إلى الخميس، 9 صباحاً إلى 6 مساءً", en: "We're available Sunday to Thursday, 9:00 to 18:00" };
+
 export async function botConfig(): Promise<BotConfig> {
-  return (await getDoc<BotConfig>(db(), "bot", "site")) ?? BOT_DEFAULT;
+  const saved = await getDoc<BotConfig>(db(), "bot", "site");
+  return saved ? { ...saved, replies: saved.replies.map((r) => ({ ...r, a: { ar: r.a.ar.replace(OLD_HOURS.ar, "ومتاحين 24 ساعة، كل أيام الأسبوع"), en: r.a.en.replace(OLD_HOURS.en, "We're available 24/7") } })) } : BOT_DEFAULT;
 }
 
 /** What a visitor's browser needs: the greeting and the questions to tap. */

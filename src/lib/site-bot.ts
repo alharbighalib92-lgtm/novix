@@ -44,7 +44,7 @@ export const BOT_DEFAULT: BotConfig = {
     { id: "where", q: l("وين مقركم؟", "Where are you based?"), words: "وين مقركم, مقركم, وين انتم, وين موقعكم, مكانكم, عنوانكم, where are you, address, located",
       a: l("نحن في الرياض. تطلب مشروعك وتتابعه أونلاين من الموقع، من أي مدينة.", "We're in Riyadh. You order and follow your project online, from any city.") },
     { id: "contact", q: l("كيف أتواصل معكم؟", "How do I reach you?"), words: "رقمكم, رقم التواصل, جوالكم, واتساب, واتس, ايميلكم, كيف اتواصل, دوامكم, ساعات العمل, whatsapp, phone number, email address, working hours",
-      a: l("جوالنا \u2066053\u00a0511\u00a09090\u2069 وإيميلنا novix.ksa@gmail.com، ودوامنا من الأحد إلى الخميس، 9 صباحاً إلى 6 مساءً.", "Call \u2066053\u00a0511\u00a09090\u2069 or email novix.ksa@gmail.com. We're available Sunday to Thursday, 9:00 to 18:00.") },
+      a: l("جوالنا \u2066053\u00a0511\u00a09090\u2069 وإيميلنا novix.ksa@gmail.com، ومتاحين 24 ساعة، كل أيام الأسبوع.", "Call \u2066053\u00a0511\u00a09090\u2069 or email novix.ksa@gmail.com. We're available 24/7.") },
     { id: "hello", rank: "small", q: l("السلام عليكم", "Hello"), words: "سلام, مرحبا, هلا, اهلا, هاي, صباح الخير, مساء الخير, hello, hi, hey, good morning",
       a: l("هلا فيك! اسألني عن أي خدمة أو سعر، أو اختر من الأسئلة تحت.", "Hello! Ask me about any service or price, or choose a question below.") },
     { id: "thanks", rank: "small", q: l("شكراً", "Thank you"), words: "شكرا, مشكور, يعطيك العافيه, يعطيكم العافيه, ما قصرت, thanks, thank you",
