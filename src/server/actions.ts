@@ -26,6 +26,7 @@ import {
 } from "./auth";
 import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed, unconfirmedTopUps } from "./held";
 import { featured, publicCoupon, withSold } from "./public";
+import { countSignIn, passwordRenewed, SIGN_IN_WAIT, signedIn } from "./login-guard";
 import { lastNotice } from "./settle";
 import { creditTopUp, emptyWallet, lockWallet, markTopUp, round2, type TopUp } from "./wallet";
 import { mobile } from "@/lib/phone";
@@ -164,14 +165,17 @@ export async function getSnapshot(): Promise<Snapshot> {
 
 /* ---------------- accounts ---------------- */
 
-export async function signIn(email: string, password: string): Promise<{ error: "invalid" } | { snapshot: Snapshot }> {
+export async function signIn(email: string, password: string): Promise<{ error: "invalid" } | { error: "slow"; minutes: number } | { snapshot: Snapshot }> {
   await ensureSchema();
   const e = str(email, 200).toLowerCase();
+  const tries = await countSignIn(e);
+  if (tries.wait) return { error: "slow", minutes: tries.wait };
   const r = await db().query("select * from users where lower(email) = $1", [e]);
   const row = r.rows[0];
   // Hash even when the email is unknown so response time doesn't reveal which emails exist.
   const ok = row ? await verifyPassword(String(password ?? ""), row.password_hash) : (await hashPassword("x"), false);
-  if (!ok) return { error: "invalid" };
+  if (!ok) return "last" in tries && tries.last ? { error: "slow", minutes: SIGN_IN_WAIT } : { error: "invalid" };
+  await signedIn(e);
   const role = roleFor(row.email);
   if (role === "admin" && row.role !== "admin") await db().query("update users set role = 'admin' where id = $1", [row.id]);
   await startSession(row.id);
@@ -303,6 +307,7 @@ export async function resetPassword(input: { email: string; code: string; passwo
     return true;
   });
   if (!done) return { error: "invalid" };
+  await passwordRenewed(email);
   await startSession(row.id);
   // An admin still needs the dashboard PIN: an email code alone never opens the dashboard.
   return { snapshot: await snapshotFor(withPin({ ...rowToUser(row), role: roleFor(row.email) === "admin" ? "admin" : row.role }, false)) };

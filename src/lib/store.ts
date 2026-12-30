@@ -68,7 +68,8 @@ interface Actions {
   /** Adds a service to the cart, or updates its line; what isn't given stays as it was. */
   putCart: (i: { serviceId: string; packageId?: string; addonIds?: string[] }) => void;
   dropCart: (serviceId: string) => void;
-  signIn: (email: string, password: string) => Promise<User | null>;
+  /** Null for a wrong email or password; the minutes to wait after too many of them. */
+  signIn: (email: string, password: string) => Promise<User | { wait: number } | null>;
   signUp: (u: { name: string; email: string; password: string; company?: string; phone?: string }) => Promise<User | "exists" | "invalid">;
   /** Sets a new password with the emailed code and signs in. */
   resetPassword: (v: { email: string; code: string; password: string }) => Promise<User | "invalid" | "short" | "slow">;
@@ -184,7 +185,7 @@ export const useStore = create<State & Actions>()(
 
         signIn: async (email, password) => {
           const r = await api.signIn(email, password);
-          if ("error" in r) return null;
+          if ("error" in r) return r.error === "slow" ? { wait: r.minutes } : null;
           apply(r.snapshot);
           return r.snapshot.me;
         },

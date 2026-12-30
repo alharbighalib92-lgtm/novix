@@ -34,6 +34,11 @@ export const dayCount = (n: number, locale: Locale) => {
   return `${n} ${n === 1 ? "day" : "days"}`;
 };
 
+export const minuteCount = (n: number, locale: Locale) => {
+  if (locale === "ar") return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : `${n} ${n >= 3 && n <= 10 ? "دقائق" : "دقيقة"}`;
+  return `${n} ${n === 1 ? "minute" : "minutes"}`;
+};
+
 /** "Ordered 12 times", with the Arabic forms of مرة. */
 export const timesOrdered = (n: number, locale: Locale) => {
   const x = new Intl.NumberFormat("en-US").format(n);

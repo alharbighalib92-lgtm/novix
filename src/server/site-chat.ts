@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { db, ensureSchema, getDoc, putDoc } from "./db";
-import { id, now } from "./util";
+import { connection, id, now } from "./util";
 import { BOT_DEFAULT } from "@/lib/site-bot";
 import type { BotConfig, SiteChat, User } from "@/lib/types";
 
@@ -46,8 +46,7 @@ export async function newChatId() {
 
 /** Counts one use from this connection in the current hour. Keeps a hash that changes daily, not the address. */
 export async function underLimit(what: "chat" | "file" | "code" | "reset", most: number) {
-  const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || "local";
+  const ip = await connection();
   const day = new Date().toISOString().slice(0, 10);
   const hour = new Date().toISOString().slice(0, 13);
   const key = `chatip:${day}:${createHash("sha256").update(`${what}|${hour}|${ip}|${process.env.DATABASE_URL ?? ""}`).digest("hex").slice(0, 24)}`;

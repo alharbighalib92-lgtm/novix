@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import { ForgotPassword } from "./forgot-password";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
+import { minuteCount } from "@/lib/format";
 import type { User } from "@/lib/types";
 import { Loader2 } from "lucide-react";
 
@@ -19,7 +20,7 @@ export function AuthForm({
   /** Hides the switch to creating an account (the admin sign-in). */
   signInOnly?: boolean;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const signIn = useStore((s) => s.signIn);
   const signUp = useStore((s) => s.signUp);
   const [mode, setMode] = useState<"in" | "up" | "forgot">(initialMode);
@@ -42,6 +43,7 @@ export function AuthForm({
       if (mode === "in") {
         const u = await signIn(f.email, f.password);
         if (!u) return setErr(t("auth.err.invalid"));
+        if ("wait" in u) return setErr(t("auth.err.slow").replace("{n}", minuteCount(u.wait, locale)));
         onDone?.(u);
       } else {
         const u = await signUp(f);

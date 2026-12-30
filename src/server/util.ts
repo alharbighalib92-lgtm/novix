@@ -36,6 +36,12 @@ export async function userById(userId: string | null) {
   return r.rows[0] ? rowToUser(r.rows[0]) : null;
 }
 
+/** The visitor's address, as the host reports it. */
+export async function connection() {
+  const h = await headers();
+  return (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "").split(",")[0].trim() || "local";
+}
+
 export async function siteOrigin() {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
   const h = await headers();
