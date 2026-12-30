@@ -33,6 +33,7 @@ import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
 import { mailCancelled, mailInquiry, mailMessage, mailNewOrder, mailPaid, mailPasswordCode, mailPayCheck, mailPayDown, mailPrice, mailStage, mailTest, mailTopUp, mailWelcome } from "./order-mail";
 import { mailConfig } from "./mail";
+import { ownerSignature, storeSignature } from "./signature";
 import { deleteBlobs, dropChatFiles, dropOrderFiles, type StoredFile } from "./files";
 import { dropChunks, listShorts } from "./shorts";
 import { paidOrders, visitStats } from "./stats";
@@ -42,6 +43,7 @@ import { coveredExtras } from "@/lib/extras";
 import { PAY_ADDON, termsFor } from "@/lib/requirements";
 import { STAGES } from "@/lib/types";
 import { riyal } from "@/lib/format";
+import { readSignature, type Signature } from "@/lib/signature";
 import type {
   ShortItem,
   Addon,
@@ -361,6 +363,25 @@ export async function changeAdminPin(current: string, next: string): Promise<{ o
   if ("error" in r) return r;
   await saveAdminPin(pin);
   return { ok: true };
+}
+
+/** The owner's signature for the certificates. */
+export async function getSignature(): Promise<Signature | null> {
+  await requireAdmin();
+  return ownerSignature();
+}
+
+/** Keeps the signature the owner drew, on every certificate from now on. Null when there's too little of it. */
+export async function saveSignature(strokes: Signature): Promise<Signature | null> {
+  await requireAdmin();
+  const s = readSignature(strokes);
+  if (s) await storeSignature(s);
+  return s;
+}
+
+export async function dropSignature() {
+  await requireAdmin();
+  await storeSignature(null);
 }
 
 const BADGE_LOOKS: BadgeLook[] = ["violet", "ink", "light"];

@@ -3,6 +3,7 @@ import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";
 import { AUTHENTICATION, FREELANCE_DOC } from "@/lib/business";
 import type { CertificateTier } from "@/lib/certificate";
+import { INK as PEN, inkBox, inkPath, type Signature } from "@/lib/signature";
 
 /*
  * The certificate a customer gets when their project is delivered: an A4 page drawn as SVG in tenths of a millimetre.
@@ -29,6 +30,7 @@ export interface CertificateData {
   service: string;
   orderId: string;
   at: string;
+  signature?: Signature | null;
 }
 
 /* ---------------- text ---------------- */
@@ -127,6 +129,17 @@ function seal(cx: number, cy: number, tier: CertificateTier) {
 ${text(m.ar, cx, cy + 58, 40, B, m.deep)}`;
 }
 
+/** The owner's name over the line, or under it once they have signed. */
+function owner(x: number, signature?: Signature | null) {
+  const rule = `<path d="M${x - 270} 1500H${x + 270}" stroke="${INK}" stroke-width="2.5"/>`;
+  const name = "غالب مشعل الحربي", role = "مالك NOVIX", en = "Owner, NOVIX Digital Solutions";
+  const box = signature && inkBox(signature);
+  if (!box) return text(name, x, 1466, 52, B) + rule + text(role, x, 1552, 34, R, GREY) + text(en, x, 1610, 30, R, GREY);
+  const k = Math.min(500 / box.w, 200 / box.h, 0.62);
+  const at = `translate(${n1(x - (box.x + box.w / 2) * k)} ${n1(1494 - (box.y + box.h) * k)}) scale(${k.toFixed(4)})`;
+  return `${rule}<path d="${inkPath(signature!)}" fill="${PEN}" transform="${at}"/>${text(name, x, 1558, 44, B)}${text(role, x, 1612, 34, R, GREY)}${text(en, x, 1660, 28, R, GREY)}`;
+}
+
 const day = (iso: string, locale: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date(iso));
 
 export function certificateSvg(c: CertificateData) {
@@ -174,10 +187,7 @@ ${text(day(c.at, "ar-SA-u-ca-gregory-nu-latn"), right, 1466, 44, B)}
 <path d="M${right - 270} 1500H${right + 270}" stroke="${INK}" stroke-width="2.5"/>
 ${text("تاريخ التسليم", right, 1552, 34, R, GREY)}
 ${text(`رقم الشهادة ${"\u2066"}${clean(c.orderId)}${"\u2069"}`, right, 1610, 34, R, GREY)}
-${text("غالب مشعل الحربي", left, 1466, 52, B)}
-<path d="M${left - 270} 1500H${left + 270}" stroke="${INK}" stroke-width="2.5"/>
-${text("مالك NOVIX", left, 1552, 34, R, GREY)}
-${text("Owner, NOVIX Digital Solutions", left, 1610, 30, R, GREY)}
+${owner(left, c.signature)}
 </g>
 <path d="M330 1738H${W - 330}" stroke="${m.soft}" stroke-width="2"/>
 ${facts.map(([k, v], j) => { const x = 2440 - j * 477; return text(k, x, 1788, 27, R, GREY) + text(v, x, 1830, 30, B, INK); }).join("")}

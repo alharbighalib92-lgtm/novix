@@ -5,6 +5,7 @@ import { Check, Loader2, Mail } from "lucide-react";
 import { changeAdminPin, sendTestEmail } from "@/server/actions";
 import { useT } from "@/lib/use-t";
 import { AdminHead, Panel } from "@/components/admin/shell";
+import { SignaturePanel } from "@/components/admin/signature-pad";
 import { Field, Input } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 
@@ -100,6 +101,7 @@ export default function Settings() {
           </Button>
         </form>
       </Panel>
+      <SignaturePanel />
       <EmailTest />
     </>
   );
