@@ -26,6 +26,7 @@ import { PayScreen, type PayPhase } from "@/components/site/pay-screen";
 import { showFirstError } from "@/lib/form";
 import { HOLD, wait } from "@/lib/pay-trip";
 import { coveredExtras } from "@/lib/extras";
+import { readDraft, reloaded, saveDraft } from "@/lib/checkout-draft";
 import { PAY_ADDON, termsFor } from "@/lib/requirements";
 import { cx, dayCount } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
@@ -39,10 +40,10 @@ export function Checkout() {
   const loaded = useStore((s) => s.loaded);
   // Opening another service from the cart starts its own steps.
   const link = useSearchParams().toString();
-  return loaded ? <CheckoutSteps key={link} /> : <div className="wrap py-32 text-graphite">…</div>;
+  return loaded ? <CheckoutSteps key={link} link={link} /> : <div className="wrap py-32 text-graphite">…</div>;
 }
 
-function CheckoutSteps() {
+function CheckoutSteps({ link }: { link: string }) {
   const { t, p, m, locale } = useT();
   const hydrated = useHydrated();
   const q = useSearchParams();
@@ -62,37 +63,53 @@ function CheckoutSteps() {
   const services = all.filter((s) => s.active).sort((a, b) => a.sort - b.sort);
 
   const initSvc = services.find((s) => s.slug === q.get("service"));
-  const [serviceId, setServiceId] = useState(initSvc?.id ?? services[0]?.id);
+  // What was filled in here before. After a reload all of it comes back, on the same step; when the visitor opens a
+  // service again from its page, the link says what they want and only what they wrote about the project is kept.
+  const [past] = useState(() => {
+    const d = readDraft();
+    const again = !!d && d.link === link && reloaded();
+    if (!d || !services.some((s) => s.id === d.serviceId)) return null;
+    return initSvc && !again && d.serviceId !== initSvc.id ? null : { ...d, again, all: again || !initSvc };
+  });
+  const [line] = useState(() => cart.find((x) => x.serviceId === initSvc?.id));
+  const [serviceId, setServiceId] = useState((past?.all ? past.serviceId : initSvc?.id) ?? services[0]?.id);
   const svc = services.find((s) => s.id === serviceId) ?? services[0];
-  // No package is chosen for the customer: one picked on the service page comes in the link, otherwise they choose it here.
-  const [packageId, setPackageId] = useState((initSvc?.packages.length === 1 ? initSvc.packages[0] : initSvc?.packages.find((k) => k.id === q.get("package")))?.id);
+  // No package is chosen for the customer: one picked on the service page comes in the link, one picked here before is
+  // remembered with its extras, otherwise they choose it here.
+  const linked = (initSvc?.packages.length === 1 ? initSvc.packages[0] : initSvc?.packages.find((k) => k.id === q.get("package")))?.id;
+  const [packageId, setPackageId] = useState(past?.all ? past.packageId : linked ?? line?.packageId);
   const pkg = svc?.packages.find((k) => k.id === packageId);
-  const [step, setStep] = useState(initSvc && pkg ? 1 : 0);
+  const [step, setStep] = useState(() => {
+    if (!past?.again) return initSvc && linked ? 1 : 0;
+    if (!pkg) return 0;
+    return past.brief.projectName.trim() && past.brief.description.trim() ? Math.min(past.step, STEPS.length - 1) : Math.min(past.step, 1);
+  });
   const [needPkg, setNeedPkg] = useState(false);
   const packagesRef = useRef<HTMLFieldSetElement>(null);
   // Coming from a service's "Order now", the service is already chosen: show its packages.
   useEffect(() => {
-    if (initSvc && !packageId) packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (initSvc && !past?.again && !linked) packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [dir, setDir] = useState(1);
-  const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "ar", languageOther: "" });
+  const [brief, setBrief] = useState<Order["brief"]>({ projectName: "", description: "", links: "", deadline: "", language: "ar", languageOther: "", ...past?.brief });
   // The project starts in the language the visitor is reading, until they pick one.
-  const [lang, setLang] = useState<Order["brief"]["language"] | null>(null);
+  const [lang, setLang] = useState<Order["brief"]["language"] | null>(past?.lang ?? null);
   const language = lang ?? locale;
   const [briefErr, setBriefErr] = useState<Record<string, string>>({});
-  const [ticked, setChosen] = useState<string[]>(() => (cart.find((x) => x.serviceId === initSvc?.id)?.addonIds ?? []).filter((x) => x !== PAY_ADDON && addons.some((a) => a.id === x)));
+  const [ticked, setChosen] = useState<string[]>(() => ((past?.all ? past.addonIds : line?.addonIds) ?? []).filter((x) => x !== PAY_ADDON && addons.some((a) => a.id === x)));
   // What the package already has isn't offered again, even if it was ticked for another package before.
   const covered = coveredExtras(svc, packageId, addons);
-  const chosen = ticked.filter((x) => !covered.includes(x));
+  // Extras belong to a package: without one there's nothing to add them to, so they aren't counted.
+  const chosen = pkg ? ticked.filter((x) => !covered.includes(x)) : [];
   // A service opened from a link, or one whose package was picked here, stays in the cart if the visitor leaves.
-  const [keep, setKeep] = useState(!!initSvc);
+  const [keep, setKeep] = useState(!!initSvc || !!past?.keep);
   useEffect(() => {
     if (keep && serviceId) putCart({ serviceId, packageId, addonIds: ticked });
   }, [keep, serviceId, packageId, ticked, putCart]);
   // What the customer has of what this service needs, and whether they accepted its conditions.
-  const [answers, setAnswers] = useState<NeedAnswers>({});
-  const [agreed, setAgreed] = useState(false);
+  const [answers, setAnswers] = useState<NeedAnswers>(past?.answers ?? {});
+  const [agreed, setAgreed] = useState(!!past?.again && past.agreed);
   const [needMore, setNeedMore] = useState(false);
   const briefRef = useRef<HTMLDivElement>(null);
   // Today where the customer is, as the date field writes it.
@@ -103,15 +120,27 @@ function CheckoutSteps() {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [picked, setMethod] = useState<PayKey | null>(null);
+  const [picked, setMethod] = useState<PayKey | null>((past?.again ? (past.method as PayKey | null) : null));
   const [busy, setBusy] = useState(false);
   const [screen, setScreen] = useState<PayPhase | null>(null);
   const [payErr, setPayErr] = useState(false);
   const [done, setDone] = useState<Order | null>(null);
+  /** Once the order is in, what was filled in is no longer kept. */
+  const placed = useRef(false);
 
   const chosenAddons = addons.filter((a) => chosen.includes(a.id));
   const base = (pkg?.price ?? 0) + chosenAddons.reduce((n, a) => n + a.price, 0);
   const validCoupon = coupon && !couponError(coupon, base) ? coupon : null;
+  // A discount code that was applied before a reload is checked again, not just trusted.
+  useEffect(() => {
+    if (!past?.again || !past.coupon) return;
+    const again = past.coupon;
+    checkCoupon(again, base).then((c) => { if (c) { setCode(again); setCoupon(c); } }, () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (serviceId && !placed.current) saveDraft({ link, serviceId, packageId, keep, step, brief, lang, addonIds: ticked, answers, agreed, coupon: coupon?.code, method: picked });
+  }, [link, serviceId, packageId, keep, step, brief, lang, ticked, answers, agreed, coupon, picked]);
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
   const sel: PayKey = picked ?? (canWallet ? "wallet" : online ? "card" : "transfer");
@@ -177,6 +206,7 @@ function CheckoutSteps() {
       });
       // Paid online: the service stays in the cart until the money arrives.
       if (method === "transfer") {
+        placed.current = true;
         dropCart(svc.id);
         setTimeout(() => {
           setDone(o);
@@ -186,7 +216,10 @@ function CheckoutSteps() {
         const err = await payWithWallet(o.id);
         setScreen(err ? "no" : "ok");
         await wait(HOLD);
-        if (!err) dropCart(svc.id);
+        if (!err) {
+          placed.current = true;
+          dropCart(svc.id);
+        }
         router.push(err ? `/pay/${encodeURIComponent(o.id)}` : `/account/orders/${encodeURIComponent(o.id)}`);
       } else {
         router.push(`/pay/${encodeURIComponent(o.id)}?go=1`);
@@ -299,6 +332,7 @@ function CheckoutSteps() {
                           <input
                             type="radio"
                             name="service"
+                            required
                             className="sr-only"
                             checked={s.id === svc.id}
                             onChange={() => {
@@ -320,10 +354,12 @@ function CheckoutSteps() {
                   </fieldset>
                   <fieldset ref={packagesRef} className="scroll-mt-24" aria-describedby={needPkg ? "need-pkg" : undefined}>
                     <legend className="text-[20px] font-semibold">{t("co.pickPackage")}</legend>
+                    {/* Beside the packages, where the page scrolls to. */}
+                    <p id="need-pkg" role="alert" className="mt-3 text-[15.5px] font-medium text-bad empty:hidden">{needPkg && !pkg ? t("co.err.package") : ""}</p>
                     <div className={cx("mt-5 grid gap-3", svc.packages.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}>
                       {svc.packages.map((k) => (
                         <label key={k.id} className={cx("relative flex cursor-pointer flex-col rounded-2xl border p-5 transition-colors", k.id === pkg?.id ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                          <input type="radio" name="package" className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setAgreed(false); setNeedPkg(false); setKeep(true); }} />
+                          <input type="radio" name="package" required className="sr-only" checked={k.id === pkg?.id} onChange={() => { setPackageId(k.id); setAgreed(false); setNeedPkg(false); setKeep(true); }} />
                           <span className="flex items-center justify-between">
                             <span className="font-semibold">{p(k.name)}</span>
                             <span className={cx("flex h-5 w-5 items-center justify-center rounded-full border", k.id === pkg?.id ? "border-violet bg-violet text-paper" : "border-line")}>
@@ -350,7 +386,6 @@ function CheckoutSteps() {
                   </fieldset>
                   <div>
                     <Button size="lg" onClick={() => (pkg ? (setKeep(true), go(1)) : (setNeedPkg(true), packagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })))}>{t("co.continue")} <ArrowIcon /></Button>
-                    <p id="need-pkg" role="alert" className="mt-3 text-[14.5px] text-bad empty:hidden">{needPkg && !pkg ? t("co.err.package") : ""}</p>
                   </div>
                 </div>
               )}
@@ -358,17 +393,17 @@ function CheckoutSteps() {
               {step === 1 && (
                 <div ref={briefRef} className="flex flex-col gap-6">
                   <Field label={t("co.projectName")} error={briefErr.projectName}>
-                    {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!briefErr.projectName} placeholder={t("co.projectNamePh")} value={brief.projectName} onChange={(e) => setBrief({ ...brief, projectName: e.target.value })} />}
+                    {(id, d) => <Input id={id} name="projectName" required aria-describedby={d} aria-invalid={!!briefErr.projectName} placeholder={t("co.projectNamePh")} value={brief.projectName} onChange={(e) => setBrief({ ...brief, projectName: e.target.value })} />}
                   </Field>
                   <Field label={t("co.description")} error={briefErr.description}>
-                    {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!briefErr.description} rows={6} placeholder={t("co.descriptionPh")} value={brief.description} onChange={(e) => setBrief({ ...brief, description: e.target.value })} />}
+                    {(id, d) => <Textarea id={id} name="description" required aria-describedby={d} aria-invalid={!!briefErr.description} rows={6} placeholder={t("co.descriptionPh")} value={brief.description} onChange={(e) => setBrief({ ...brief, description: e.target.value })} />}
                   </Field>
                   <Field label={t("co.links")}>
-                    {(id) => <Textarea id={id} rows={3} className="min-h-24" placeholder={t("co.linksPh")} value={brief.links} onChange={(e) => setBrief({ ...brief, links: e.target.value })} />}
+                    {(id) => <Textarea id={id} name="links" rows={3} className="min-h-24" placeholder={t("co.linksPh")} value={brief.links} onChange={(e) => setBrief({ ...brief, links: e.target.value })} />}
                   </Field>
                   <div className="grid gap-6 sm:grid-cols-2">
                     <Field label={t("co.deadline")} error={briefErr.deadline}>
-                      {(id, d) => <Input id={id} type="date" min={today} aria-describedby={d} aria-invalid={!!briefErr.deadline} value={brief.deadline} onChange={(e) => setBrief({ ...brief, deadline: e.target.value })} />}
+                      {(id, d) => <Input id={id} name="deadline" type="date" min={today} aria-describedby={d} aria-invalid={!!briefErr.deadline} value={brief.deadline} onChange={(e) => setBrief({ ...brief, deadline: e.target.value })} />}
                     </Field>
                     <fieldset className="flex flex-col gap-2">
                       <legend className="mb-2 text-sm font-medium">{t("co.language")}</legend>
@@ -397,7 +432,7 @@ function CheckoutSteps() {
                       )}
                       {language === "other" && (
                         <Field label={t("co.lang.otherF")} error={briefErr.languageOther} className="mt-2">
-                          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!briefErr.languageOther} maxLength={80} placeholder={t("co.lang.otherPh")} value={brief.languageOther} onChange={(e) => setBrief({ ...brief, languageOther: e.target.value })} />}
+                          {(id, d) => <Input id={id} name="languageOther" required aria-describedby={d} aria-invalid={!!briefErr.languageOther} maxLength={80} placeholder={t("co.lang.otherPh")} value={brief.languageOther} onChange={(e) => setBrief({ ...brief, languageOther: e.target.value })} />}
                         </Field>
                       )}
                     </fieldset>
@@ -419,7 +454,7 @@ function CheckoutSteps() {
                         const on = chosen.includes(a.id);
                         return (
                           <label key={a.id} className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition-colors", on ? "border-violet bg-lav/50" : "border-line hover:border-ink/40")}>
-                            <input type="checkbox" className="sr-only" checked={on} onChange={() => setChosen((c) => (on ? c.filter((x) => x !== a.id) : [...c, a.id]))} />
+                            <input type="checkbox" name="addons" value={a.id} className="sr-only" checked={on} onChange={() => setChosen((c) => (on ? c.filter((x) => x !== a.id) : [...c, a.id]))} />
                             <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors", on ? "border-violet bg-violet text-paper" : "border-ink/25")}>
                               {on && <Check size={13} strokeWidth={3} />}
                             </span>
@@ -605,6 +640,7 @@ function CheckoutSteps() {
                     <div className="mt-2 flex gap-2">
                       <input
                         id="coupon"
+                        name="coupon"
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
                         onKeyDown={(e) => e.key === "Enter" && applyCode()}

@@ -111,10 +111,10 @@ export function TopUpStatus() {
 
   return (
     <>
-      <PayScreen phase={phase} title={declined && phase === "no" ? t("pay.declined") : undefined} note={note} />
+      <PayScreen phase={phase} title={phase === "no" ? t(declined ? "pay.declined" : "pay.notYetT") : undefined} note={note} />
       {refused && (
         <p role="alert" className="mt-6 flex items-start gap-3 rounded-2xl bg-bad/8 px-5 py-4 text-[15px] leading-relaxed text-bad">
-          <CircleAlert size={20} className="mt-0.5 shrink-0" /> {t("pay.refusedD")}
+          <CircleAlert size={20} className="mt-0.5 shrink-0" /> {t(declined ? "pay.refusedD" : "pay.notYet")}
         </p>
       )}
       {list.filter((x) => x.state !== "open").map((x) => (

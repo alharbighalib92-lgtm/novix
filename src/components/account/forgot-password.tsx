@@ -90,6 +90,7 @@ export function ForgotPassword({ email: first, onBack, onDone }: { email: string
               <Input
                 key="code"
                 id={id}
+                name="code"
                 dir="ltr"
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -102,12 +103,12 @@ export function ForgotPassword({ email: first, onBack, onDone }: { email: string
             )}
           </Field>
           <Field label={t("forgot.new")}>
-            {(id) => <Input id={id} type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />}
+            {(id) => <Input id={id} name="new-password" type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />}
           </Field>
         </>
       ) : (
         <Field label={t("auth.email")}>
-          {(id) => <Input key="email" id={id} type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus required />}
+          {(id) => <Input key="email" id={id} name="email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus required />}
         </Field>
       )}
       {err && (

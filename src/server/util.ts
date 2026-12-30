@@ -18,7 +18,7 @@ export function str(v: unknown, max = 500, required = false): string {
   return s;
 }
 export const opt = (v: unknown, max = 200) => str(v, max) || undefined;
-export const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+export { isEmail } from "@/lib/form";
 
 /** True at most once per `minutes` for a key, so bursts of activity send one email. */
 export async function mailGate(key: string, minutes: number) {

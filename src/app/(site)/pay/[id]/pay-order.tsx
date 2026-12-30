@@ -41,19 +41,25 @@ export function PayOrder({ id }: { id: string }) {
   const q = useSearchParams();
   // From the checkout, where the customer already chose to pay by card: the payment page opens by itself.
   const go = useRef(q.get("go") === "1");
-  const [refused, setRefused] = useState(q.get("paid") === "no");
+  /** "no": the gateway or the wallet turned it down. "left": the customer is back and nothing says why, maybe they never tried. */
+  const [refused, setRefused] = useState<"no" | "left" | null>(q.get("paid") === "no" ? "no" : null);
   const [screen, setScreen] = useState<PayPhase | null>(null);
   /** Counts the visits to the payment page, so an older check never speaks over a newer one. */
   const trip = useRef(0);
   const home = `/account/orders/${encodeURIComponent(id)}`;
+
+  /** The order is in: its service leaves the cart, with what was filled in for it. */
+  const placed = () => {
+    const o = useStore.getState().orders.find((x) => x.id === id);
+    if (o) dropCart(o.serviceId);
+  };
 
   /** Plays the accepted screen and moves on to the order. */
   const arrive = async (to = home) => {
     trip.current++;
     setScreen("ok");
     await Promise.all([refresh().catch(() => {}), wait(HOLD)]);
-    const o = useStore.getState().orders.find((x) => x.id === id);
-    if (o) dropCart(o.serviceId);
+    placed();
     router.replace(to);
   };
 
@@ -86,7 +92,7 @@ export function PayOrder({ id }: { id: string }) {
       if (i !== 2) continue;
       // Without an answer from the site there's nothing to say about the payment.
       if (!heard) return setScreen(null);
-      setRefused(true);
+      setRefused("left");
       await refuse();
     }
   });
@@ -102,8 +108,12 @@ export function PayOrder({ id }: { id: string }) {
     setWErr(false);
     try {
       const r = await payWithWallet(id);
-      if (r === "paid") return router.push(home);
+      if (r === "paid") {
+        placed();
+        return router.push(home);
+      }
       if (r === null) return arrive();
+      setRefused(null);
       await refuse();
       setWErr(true);
     } catch {
@@ -117,6 +127,7 @@ export function PayOrder({ id }: { id: string }) {
     setTErr(false);
     try {
       await payByTransfer(id);
+      placed();
       return router.push(home);
     } catch {
       setTErr(true);
@@ -132,7 +143,7 @@ export function PayOrder({ id }: { id: string }) {
       const r = await startPayment(id, { phone, english: locale === "en" });
       if ("url" in r) {
         trip.current++;
-        setRefused(false);
+        setRefused(null);
         leaveToPay(id);
         return window.location.assign(r.url);
       }
@@ -202,11 +213,11 @@ export function PayOrder({ id }: { id: string }) {
 
   return (
     <section className="wrap max-w-xl py-16 md:py-24">
-      <PayScreen phase={screen} note={t(screen === "ok" ? "pay.toOrder" : "pay.toPay")} />
+      <PayScreen phase={screen} title={screen === "no" && refused === "left" ? t("pay.notYetT") : undefined} note={t(screen === "ok" ? "pay.toOrder" : "pay.toPay")} />
       <h1 className="display text-[clamp(32px,4vw,48px)] font-semibold">{t("pay.title")}</h1>
       {refused && info && info.status === "pending" && !info.claimed && !info.cancelled && (
         <p role="alert" className="mt-6 flex items-start gap-3 rounded-2xl bg-bad/8 px-5 py-4 text-[15px] leading-relaxed text-bad">
-          <CircleAlert size={20} className="mt-0.5 shrink-0" /> {t("pay.refusedD")}
+          <CircleAlert size={20} className="mt-0.5 shrink-0" /> {t(refused === "no" ? "pay.refusedD" : "pay.notYet")}
         </p>
       )}
       {failed || info === null ? (
@@ -272,7 +283,7 @@ export function PayOrder({ id }: { id: string }) {
               {info.needPhone && (
                 <Field label={t("pay.phone")} hint={t("pay.phoneHint")} error={phoneErr ? t("pay.phoneErr") : undefined} className="mt-6">
                   {(fid, by) => (
-                    <Input id={fid} aria-describedby={by} aria-invalid={phoneErr} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="rtl:text-right" placeholder="05XXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value); setPhoneErr(false); }} />
+                    <Input id={fid} name="phone" required aria-describedby={by} aria-invalid={phoneErr} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="rtl:text-right" placeholder="05XXXXXXXX" value={phone} onChange={(e) => { setPhone(e.target.value); setPhoneErr(false); }} />
                   )}
                 </Field>
               )}

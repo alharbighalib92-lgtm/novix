@@ -276,6 +276,7 @@ export function Messages({ order, as }: { order: Order; as: Side }) {
       {/* Composer */}
       <form onSubmit={onSubmit} className="flex items-end gap-2 px-4 pt-2 pb-4 sm:px-5">
         <input
+          name="files"
           ref={picker}
           type="file"
           multiple
@@ -299,6 +300,7 @@ export function Messages({ order, as }: { order: Order; as: Side }) {
         <label htmlFor={`msg-${order.id}`} className="sr-only">{t("acc.messagePh")}</label>
         <textarea
           id={`msg-${order.id}`}
+          name="message"
           ref={box}
           rows={1}
           value={text}

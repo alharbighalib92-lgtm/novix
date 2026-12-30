@@ -273,6 +273,7 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
         className="flex items-end gap-2 border-t border-line px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]"
       >
         <input
+          name="files"
           ref={picker}
           type="file"
           multiple
@@ -287,6 +288,7 @@ function Panel({ chat, busyRef, onClose }: { chat: SiteChat | null; busyRef: Rea
         <label htmlFor="site-chat-text" className="sr-only">{t("sc.write")}</label>
         <textarea
           id="site-chat-text"
+          name="message"
           ref={box}
           rows={1}
           maxLength={1000}
@@ -339,8 +341,8 @@ function Contact() {
       <p className="text-[15px] font-medium">{t("sc.leave")}</p>
       <p className="mt-0.5 text-[13.5px] text-graphite">{t("sc.leaveD")}</p>
       <div className="mt-3 flex flex-col gap-2">
-        <input className={field} aria-label={t("sc.name")} placeholder={t("sc.name")} autoComplete="name" maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <input className={cx(field, "num")} aria-label={t("sc.phone")} placeholder={t("sc.phone")} type="tel" autoComplete="tel" maxLength={24} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input name="name" className={field} aria-label={t("sc.name")} placeholder={t("sc.name")} autoComplete="name" maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <input name="phone" required className={cx(field, "num")} aria-label={t("sc.phone")} placeholder={t("sc.phone")} type="tel" autoComplete="tel" maxLength={24} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         {(state === "phone" || state === "failed") && <p role="alert" className="text-[13.5px] text-bad">{t(state === "phone" ? "sc.phoneErr" : "sc.failed")}</p>}
         <button type="submit" disabled={state === "busy"} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-medium text-paper transition-colors hover:bg-violet">
           {state === "busy" ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t("sc.leaveSend")}

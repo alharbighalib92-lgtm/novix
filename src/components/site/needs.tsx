@@ -68,7 +68,7 @@ export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }
                     now?.v === o.v ? "border-violet bg-violet text-paper" : "border-line hover:border-ink/40",
                   )}
                 >
-                  <input type="radio" name={`need-${n.id}`} className="sr-only" checked={now?.v === o.v} onChange={() => onAnswer(n.id, { v: o.v, note: answers[n.id]?.note })} />
+                  <input type="radio" name={`need-${n.id}`} required className="sr-only" checked={now?.v === o.v} onChange={() => onAnswer(n.id, { v: o.v, note: answers[n.id]?.note })} />
                   {now?.v === o.v && <Check size={15} strokeWidth={3} />}
                   {p(o.label)}
                 </label>
@@ -79,7 +79,7 @@ export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }
                 <p className="text-[15px] leading-relaxed text-ink/80">{p(now.text)}</p>
                 {now.ask && (
                   <Field label={p(now.ask.label)}>
-                    {(id) => <Input id={id} maxLength={160} autoComplete="off" placeholder={p(now.ask!.placeholder)} value={answers[n.id]?.note ?? ""} onChange={(e) => onAnswer(n.id, { v: now.v, note: e.target.value })} />}
+                    {(id) => <Input id={id} name={`need-${n.id}-note`} maxLength={160} autoComplete="off" placeholder={p(now.ask!.placeholder)} value={answers[n.id]?.note ?? ""} onChange={(e) => onAnswer(n.id, { v: now.v, note: e.target.value })} />}
                   </Field>
                 )}
                 {now.guide && <GuideSteps guide={now.guide} />}
@@ -100,7 +100,7 @@ export function NeedsForm({ terms, answers, onAnswer, agreed, onAgree, missing }
           ))}
         </ul>
         <label className="mt-6 flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-lav px-4 py-3 text-[15px] font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-violet">
-          <input type="checkbox" className="sr-only" checked={agreed} onChange={(e) => onAgree(e.target.checked)} />
+          <input type="checkbox" name="agree" required className="sr-only" checked={agreed} onChange={(e) => onAgree(e.target.checked)} />
           <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors", agreed ? "border-violet bg-violet text-paper" : "border-ink/30 bg-paper")}>
             {agreed && <Check size={15} strokeWidth={3} />}
           </span>

@@ -31,10 +31,10 @@ export default function Profile() {
           }
         }}
       >
-        <Field label={t("auth.name")}>{(id) => <Input id={id} value={f.name} onChange={set("name")} />}</Field>
-        <Field label={t("auth.email")}>{(id) => <Input id={id} type="email" dir="ltr" value={f.email} readOnly aria-readonly className="bg-mist text-graphite" />}</Field>
-        <Field label={t("auth.company")}>{(id) => <Input id={id} value={f.company} onChange={set("company")} />}</Field>
-        <Field label={t("auth.phone")}>{(id) => <Input id={id} dir="ltr" value={f.phone} onChange={set("phone")} />}</Field>
+        <Field label={t("auth.name")}>{(id) => <Input id={id} name="name" required value={f.name} onChange={set("name")} />}</Field>
+        <Field label={t("auth.email")}>{(id) => <Input id={id} name="email" type="email" dir="ltr" value={f.email} readOnly aria-readonly className="bg-mist text-graphite" />}</Field>
+        <Field label={t("auth.company")}>{(id) => <Input id={id} name="company" value={f.company} onChange={set("company")} />}</Field>
+        <Field label={t("auth.phone")}>{(id) => <Input id={id} name="phone" type="tel" dir="ltr" value={f.phone} onChange={set("phone")} />}</Field>
         <div className="flex items-center gap-4 sm:col-span-2">
           <Button type="submit" disabled={busy}>{t("acc.save")}</Button>
           {saved && <span role="status" className="inline-flex items-center gap-1.5 text-sm text-ok"><Check size={16} />{t("acc.saved")}</span>}

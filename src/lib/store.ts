@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { dropDraft } from "./checkout-draft";
 import { seedProjects } from "./seed";
 import { BOT_DEFAULT } from "./site-bot";
 import * as api from "@/server/actions";
@@ -178,7 +179,10 @@ export const useStore = create<State & Actions>()(
             const next = { serviceId: i.serviceId, packageId: i.packageId ?? old?.packageId, addonIds: i.addonIds ?? old?.addonIds ?? [] };
             return { cart: old ? st.cart.map((x) => (x === old ? next : x)) : [next, ...st.cart] };
           }),
-        dropCart: (serviceId) => set((st) => ({ cart: st.cart.filter((x) => x.serviceId !== serviceId) })),
+        dropCart: (serviceId) => {
+          dropDraft(serviceId);
+          set((st) => ({ cart: st.cart.filter((x) => x.serviceId !== serviceId) }));
+        },
         refresh: async () => {
           apply(await api.getSnapshot());
         },
@@ -201,7 +205,10 @@ export const useStore = create<State & Actions>()(
           apply(r.snapshot);
           return r.snapshot.me!;
         },
-        signOut: run(api.signOut),
+        signOut: async () => {
+          apply(await api.signOut());
+          dropDraft();
+        },
         enterPin: async (pin) => {
           const r = await api.enterAdminPin(pin);
           if ("error" in r) return r;

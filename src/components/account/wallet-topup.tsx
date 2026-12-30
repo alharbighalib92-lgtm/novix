@@ -93,6 +93,7 @@ export function WalletTopUp() {
           <label className="mt-2 block">
             <span className="sr-only">{t("top.other")}</span>
             <input
+              name="amount"
               inputMode="decimal"
               value={custom}
               onChange={(e) => setCustom(e.target.value.replace(/[^\d.,]/g, ""))}
@@ -106,7 +107,7 @@ export function WalletTopUp() {
             needPhone && (
               <label className="mt-4 block text-[13.5px] text-paper/70">
                 {t("pay.phone")}
-                <input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(e.target.value); setErr(null); }} placeholder="05XXXXXXXX" className="num mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[15px] text-paper placeholder:text-paper/40 focus:border-[#b69cff] focus:outline-none" />
+                <input name="phone" required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(e.target.value); setErr(null); }} placeholder="05XXXXXXXX" className="num mt-1.5 h-11 w-full rounded-xl border border-white/15 bg-white/5 px-3 text-[15px] text-paper placeholder:text-paper/40 focus:border-[#b69cff] focus:outline-none" />
               </label>
             )
           ) : (

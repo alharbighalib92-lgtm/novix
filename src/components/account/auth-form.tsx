@@ -7,6 +7,7 @@ import { ForgotPassword } from "./forgot-password";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/use-t";
 import { minuteCount } from "@/lib/format";
+import { emailError, showFirstError } from "@/lib/form";
 import type { User } from "@/lib/types";
 import { Loader2 } from "lucide-react";
 
@@ -26,6 +27,8 @@ export function AuthForm({
   const [mode, setMode] = useState<"in" | "up" | "forgot">(initialMode);
   const [f, setF] = useState({ name: "", email: "", password: "", company: "", phone: "" });
   const [err, setErr] = useState<string | null>(null);
+  /** Messages under the fields they are about. */
+  const [bad, setBad] = useState<{ name?: string; email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
@@ -34,19 +37,22 @@ export function AuthForm({
     e.preventDefault();
     if (busy) return;
     setErr(null);
-    if (mode === "up") {
-      if (!f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email)) return setErr(t("co.err.required"));
-      if (f.password.length < 6) return setErr(t("auth.err.short"));
-    }
+    const mail = emailError(f.email), b: typeof bad = {};
+    if (mode === "up" && !f.name.trim()) b.name = t("co.err.required");
+    if (mail) b.email = t(mail);
+    if (!f.password) b.password = t("co.err.required");
+    else if (mode === "up" && f.password.length < 6) b.password = t("auth.err.short");
+    setBad(b);
+    if (Object.keys(b).length) return showFirstError(e.currentTarget as HTMLFormElement);
     setBusy(true);
     try {
       if (mode === "in") {
-        const u = await signIn(f.email, f.password);
+        const u = await signIn(f.email.trim(), f.password);
         if (!u) return setErr(t("auth.err.invalid"));
         if ("wait" in u) return setErr(t("auth.err.slow").replace("{n}", minuteCount(u.wait, locale)));
         onDone?.(u);
       } else {
-        const u = await signUp(f);
+        const u = await signUp({ ...f, email: f.email.trim() });
         if (u === "exists") return setErr(t("auth.err.exists"));
         if (u === "invalid") return setErr(t("co.err.required"));
         onDone?.(u);
@@ -64,14 +70,14 @@ export function AuthForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {mode === "up" && (
-        <Field label={t("auth.name")}>{(id) => <Input id={id} value={f.name} onChange={set("name")} autoComplete="name" required />}</Field>
+        <Field label={t("auth.name")} error={bad.name}>{(id, d) => <Input id={id} name="name" aria-describedby={d} aria-invalid={!!bad.name} value={f.name} onChange={set("name")} autoComplete="name" required />}</Field>
       )}
-      <Field label={t("auth.email")}>
-        {(id) => <Input id={id} type="email" dir="ltr" value={f.email} onChange={set("email")} autoComplete="email" required />}
+      <Field label={t("auth.email")} error={bad.email}>
+        {(id, d) => <Input id={id} name="email" aria-describedby={d} aria-invalid={!!bad.email} type="email" dir="ltr" value={f.email} onChange={set("email")} autoComplete="email" required />}
       </Field>
-      <Field label={t("auth.password")}>
-        {(id) => (
-          <Input id={id} type="password" dir="ltr" value={f.password} onChange={set("password")} autoComplete={mode === "in" ? "current-password" : "new-password"} required />
+      <Field label={t("auth.password")} error={bad.password}>
+        {(id, d) => (
+          <Input id={id} name="password" aria-describedby={d} aria-invalid={!!bad.password} type="password" dir="ltr" value={f.password} onChange={set("password")} autoComplete={mode === "in" ? "current-password" : "new-password"} required />
         )}
       </Field>
       {mode === "in" && (
@@ -81,8 +87,8 @@ export function AuthForm({
       )}
       {mode === "up" && (
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={t("auth.company")}>{(id) => <Input id={id} value={f.company} onChange={set("company")} />}</Field>
-          <Field label={t("auth.phone")}>{(id) => <Input id={id} type="tel" dir="ltr" value={f.phone} onChange={set("phone")} />}</Field>
+          <Field label={t("auth.company")}>{(id) => <Input id={id} name="company" autoComplete="organization" value={f.company} onChange={set("company")} />}</Field>
+          <Field label={t("auth.phone")}>{(id) => <Input id={id} name="phone" autoComplete="tel" type="tel" dir="ltr" value={f.phone} onChange={set("phone")} />}</Field>
         </div>
       )}
       {err && (
@@ -96,7 +102,7 @@ export function AuthForm({
       </Button>
       {!signInOnly && <p className="text-center text-sm text-graphite">
         {mode === "in" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
-        <button type="button" className="font-medium text-ink underline underline-offset-4 hover:text-violet" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(null); }}>
+        <button type="button" className="font-medium text-ink underline underline-offset-4 hover:text-violet" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(null); setBad({}); }}>
           {mode === "in" ? t("auth.signUp") : t("auth.signIn")}
         </button>
       </p>}

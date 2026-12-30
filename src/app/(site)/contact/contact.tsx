@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, FileCheck2, Mail, MapPin, Clock, Phone } from "lucide-react";
 import { FREELANCE_DOC } from "@/lib/business";
@@ -9,9 +9,10 @@ import { Art } from "@/components/three";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
-import { showFirstError } from "@/lib/form";
+import { bringIntoView, emailError, showFirstError } from "@/lib/form";
 import { useT } from "@/lib/use-t";
 
+const BUDGETS = ["contact.b1", "contact.b2", "contact.b3", "contact.b4", "contact.b5"] as const;
 const empty = { name: "", email: "", company: "", topic: "", budget: "", message: "" };
 
 export function Contact() {
@@ -33,14 +34,15 @@ export function Contact() {
     const form = e.currentTarget as HTMLFormElement;
     const er: Record<string, string> = {};
     if (!f.name.trim()) er.name = t("co.err.required");
-    if (!/^\S+@\S+\.\S+$/.test(f.email)) er.email = t("co.err.required");
+    const mail = emailError(f.email);
+    if (mail) er.email = t(mail);
     if (!f.message.trim()) er.message = t("co.err.required");
     setErr(er);
     if (Object.keys(er).length) return showFirstError(form);
     setBusy(true);
     setFailed(false);
     try {
-      await submit({ ...f, topic: f.topic || t("contact.other") });
+      await submit({ ...f, email: f.email.trim(), topic: f.topic || t("contact.other") });
       setSent(true);
       setF(empty);
     } catch {
@@ -57,35 +59,21 @@ export function Contact() {
         <div className="lg:col-span-7">
           <AnimatePresence mode="wait">
             {sent ? (
-              <motion.div
-                key="ok"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="rounded-[var(--radius-card)] bg-lav p-10"
-                role="status"
-              >
-                <CheckCircle2 className="text-violet" size={36} strokeWidth={1.6} />
-                <h2 className="mt-6 text-[26px] font-semibold">{t("contact.sent")}</h2>
-                <p className="mt-2 text-ink/70">{t("contact.sentD")}</p>
-                <Button variant="outline" className="mt-8" onClick={() => setSent(false)}>
-                  {t("contact.another")}
-                </Button>
-              </motion.div>
+              <Sent key="ok" onAgain={() => setSent(false)} />
             ) : (
               <motion.form key="form" onSubmit={onSubmit} noValidate className="grid gap-6 sm:grid-cols-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <Field label={t("contact.name")} error={err.name}>
-                  {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!err.name} value={f.name} onChange={set("name")} autoComplete="name" />}
+                  {(id, d) => <Input id={id} name="name" required aria-describedby={d} aria-invalid={!!err.name} value={f.name} onChange={set("name")} autoComplete="name" />}
                 </Field>
                 <Field label={t("contact.email")} error={err.email}>
-                  {(id, d) => <Input id={id} type="email" aria-describedby={d} aria-invalid={!!err.email} value={f.email} onChange={set("email")} autoComplete="email" dir="ltr" />}
+                  {(id, d) => <Input id={id} name="email" required type="email" aria-describedby={d} aria-invalid={!!err.email} value={f.email} onChange={set("email")} autoComplete="email" dir="ltr" />}
                 </Field>
                 <Field label={t("contact.company")}>
-                  {(id) => <Input id={id} value={f.company} onChange={set("company")} autoComplete="organization" />}
+                  {(id) => <Input id={id} name="company" value={f.company} onChange={set("company")} autoComplete="organization" />}
                 </Field>
                 <Field label={t("contact.topic")}>
                   {(id) => (
-                    <Select id={id} value={f.topic} onChange={set("topic")}>
+                    <Select id={id} name="topic" value={f.topic} onChange={set("topic")}>
                       <option value="">—</option>
                       {services.map((s) => (
                         <option key={s.id} value={s.name.en}>{p(s.name)}</option>
@@ -96,17 +84,14 @@ export function Contact() {
                 </Field>
                 <Field label={t("contact.budget")} className="sm:col-span-2">
                   {(id) => (
-                    <Select id={id} value={f.budget} onChange={set("budget")}>
+                    <Select id={id} name="budget" value={f.budget} onChange={set("budget")}>
                       <option value="">—</option>
-                      <option>&lt; 5k</option>
-                      <option>5k–20k</option>
-                      <option>20k–50k</option>
-                      <option>50k+</option>
+                      {BUDGETS.map((b) => <option key={b}>{t(b)}</option>)}
                     </Select>
                   )}
                 </Field>
                 <Field label={t("contact.message")} error={err.message} className="sm:col-span-2">
-                  {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!err.message} value={f.message} onChange={set("message")} placeholder={t("contact.messagePh")} rows={6} />}
+                  {(id, d) => <Textarea id={id} name="message" required aria-describedby={d} aria-invalid={!!err.message} value={f.message} onChange={set("message")} placeholder={t("contact.messagePh")} rows={6} />}
                 </Field>
                 <div className="sm:col-span-2">
                   {failed && <p role="alert" className="mb-4 rounded-xl bg-bad/8 px-4 py-3 text-sm text-bad">{t("auth.err.network")}</p>}
@@ -130,5 +115,33 @@ export function Contact() {
         </aside>
       </section>
     </>
+  );
+}
+
+/** The form is long and this isn't: without it the visitor would be left looking at the footer. */
+function Sent({ onAgain }: { onAgain: () => void }) {
+  const { t } = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    bringIntoView(ref.current);
+  }, []);
+  return (
+    <motion.div
+      ref={ref}
+      tabIndex={-1}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      className="rounded-[var(--radius-card)] bg-lav p-10 outline-none"
+      role="status"
+    >
+      <CheckCircle2 className="text-violet" size={36} strokeWidth={1.6} />
+      <h2 className="mt-6 text-[26px] font-semibold">{t("contact.sent")}</h2>
+      <p className="mt-2 text-ink/70">{t("contact.sentD")}</p>
+      <Button variant="outline" className="mt-8" onClick={onAgain}>
+        {t("contact.another")}
+      </Button>
+    </motion.div>
   );
 }

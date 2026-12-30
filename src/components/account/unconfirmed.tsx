@@ -22,7 +22,7 @@ export function UnconfirmedOrders() {
       <div key={o.orderId} className="rounded-[var(--radius-card)] bg-lav p-6">
         <p className="font-semibold">{o.name}</p>
         <p className="mt-1 text-[14px] text-graphite"><span className="num" dir="ltr">{o.orderId}</span> · {m(o.amount)}</p>
-        <p className="mt-3 text-[15px] leading-relaxed">{t("pay.refusedD")}</p>
+        <p className="mt-3 text-[15px] leading-relaxed">{t("pay.notYet")}</p>
         <div className="mt-4 flex flex-wrap gap-3">
           <ButtonLink href={path} size="sm">{t("pay.title")}</ButtonLink>
         </div>

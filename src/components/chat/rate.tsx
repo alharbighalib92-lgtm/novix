@@ -52,6 +52,7 @@ export function RateChat({ onDone }: { onDone: (c: SiteChat) => void }) {
       </fieldset>
       <p className="mt-1 h-6 text-[14.5px] text-violet-deep" aria-hidden="true">{shown ? t(WORDS[shown - 1]) : ""}</p>
       <textarea
+        name="note"
         aria-label={t("sc.note")}
         placeholder={t("sc.note")}
         maxLength={1000}
