@@ -38,6 +38,7 @@ export const metadata: Metadata = {
   },
   /** Proof that the site is ours, for the business verification platform. It has to stay in <head>. */
   verification: {
+    google: "Aw-if6aMFIILcuC1ZEyIT_EPFe__gXL2DY6o7ojqCAI",
     other: { "domain-verification": "6e99be2b3f648dc709313552dd43973ee1d7485aa0fc89e2457c3ec5fe05568c" },
   },
 };
