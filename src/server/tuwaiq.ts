@@ -49,7 +49,7 @@ export interface Bill {
   problem?: string;
 }
 
-type Result<T> = { ok: true; data: T } | { ok: false; status: number; reason?: string };
+type Result<T> = { ok: true; data: T } | { ok: false; status: number; reason?: string; from?: string };
 
 /** What went wrong, for the owner: a short code and Tuwaiq Pay's own words. `reason` is only what the customer can act on. */
 export type Refusal = { ok: false; code: string; detail: string; reason?: string };
@@ -67,8 +67,10 @@ async function call<T>(path: string, body: unknown, token?: string): Promise<Res
     if (res.ok && json?.data) return { ok: true, data: json.data };
     const said = [json?.message, json?.error, ...(Array.isArray(json?.errors) ? json.errors : [])].filter((x): x is string => typeof x === "string" && !!x);
     const reason = [...new Set(said)].join(" · ").slice(0, 300) || undefined;
-    console.error("Tuwaiq Pay error", path, res.status, reason ?? "");
-    return { ok: false, status: res.status, reason };
+    // An answer that isn't Tuwaiq Pay's usual JSON comes from something in front of it, a firewall say.
+    const from = json ? "" : `No message (${res.headers.get("content-type") ?? "empty"}, ${res.headers.get("server") ?? "server not named"})`.slice(0, 150);
+    console.error("Tuwaiq Pay error", path, res.status, reason ?? from);
+    return { ok: false, status: res.status, reason, from };
   } catch (err) {
     // The name only: a message could carry part of the request.
     console.error("Tuwaiq Pay request failed", path, (err as { cause?: { code?: string } })?.cause?.code ?? (err as Error)?.name);
@@ -76,11 +78,8 @@ async function call<T>(path: string, body: unknown, token?: string): Promise<Res
   }
 }
 
-let session: { token: string; until: number } | null = null;
-
-async function accessToken(fresh = false): Promise<{ ok: true; token: string } | Refusal> {
-  if (!fresh && session && session.until > Date.now()) return { ok: true, token: session.token };
-  session = null;
+/** Signs in for each bill, as Tuwaiq Pay's own plugin does: a kept sign-in can stop working when another server signs in. */
+async function accessToken(): Promise<{ ok: true; token: string } | Refusal> {
   const { username, password } = tuwaiqConfig();
   const email = username.includes("@");
   const r = await call<{ access_token?: string }>("/api/v1/auth/authenticate", {
@@ -88,10 +87,9 @@ async function accessToken(fresh = false): Promise<{ ok: true; token: string } |
     userNameType: email ? "EMAIL" : "MOBILE",
     password,
   });
-  if (!r.ok) return { ok: false, code: `LOGIN-${r.status}`, detail: r.reason ?? "" };
+  if (!r.ok) return { ok: false, code: `LOGIN-${r.status}`, detail: r.reason ?? r.from ?? "" };
   const token = r.data.access_token;
   if (!token) return { ok: false, code: "LOGIN-NOTOKEN", detail: `Fields: ${Object.keys(r.data).join(", ")}`.slice(0, 200) };
-  session = { token, until: Date.now() + 5 * 60_000 };
   return { ok: true, token };
 }
 
@@ -119,13 +117,14 @@ export async function createBill(input: {
   let auth = await accessToken();
   if (!auth.ok) return auth;
   let r = await call<Created>("/api/v1/integration/bills", body, auth.token);
-  if (!r.ok && r.status === 401) {
-    auth = await accessToken(true);
+  // Refused at the door, so no bill was made: once more with a new sign-in.
+  if (!r.ok && (r.status === 401 || r.status === 403)) {
+    auth = await accessToken();
     if (!auth.ok) return auth;
     r = await call<Created>("/api/v1/integration/bills", body, auth.token);
   }
   // Only a refused bill (an amount outside the limits, say) is worth showing to the customer.
-  if (!r.ok) return { ok: false, code: `BILL-${r.status}`, detail: r.reason ?? "", reason: r.status === 400 || r.status === 422 ? r.reason : undefined };
+  if (!r.ok) return { ok: false, code: `BILL-${r.status}`, detail: r.reason ?? r.from ?? "", reason: r.status === 400 || r.status === 422 ? r.reason : undefined };
   const d = r.data;
   if (!d.billId || !d.transactionId || !d.link?.startsWith("https://") || Math.abs(Number(d.amount) - input.amount) > 0.005) {
     console.error("Tuwaiq Pay bill not as expected", input.orderId, d.billId, d.amount);

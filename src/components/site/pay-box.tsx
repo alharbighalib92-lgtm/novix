@@ -1,25 +1,36 @@
 "use client";
 
 import { Check, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { AppleMark } from "./pay-stage";
+import { useApplePay } from "@/lib/apple-pay";
 import { useT } from "@/lib/use-t";
+import { cx } from "@/lib/format";
 import type { DictKey } from "@/lib/i18n";
 
-/** The ways to pay on Tuwaiq Pay's page, as plain marks in the site's own ink. */
+/** The networks' own marks, unaltered (artwork from Moyasar's SDK, MIT). */
+const CARDS = [
+  { name: "mada", w: 172, h: 58, css: "h-[26px]" },
+  { name: "Visa", w: 163.6, h: 52.8, css: "h-[21px]" },
+  { name: "Mastercard", w: 120.8, h: 74.8, css: "h-[31px]" },
+];
+
+/** The ways to pay on Tuwaiq Pay's page. Apple Pay shows only on a device that has it. */
 function Marks() {
   const { t } = useT();
-  const marks: [string, React.ReactNode][] = [
-    ["Apple Pay", <span key="a" className="flex items-center gap-1 text-[19px] font-semibold"><AppleMark className="h-[19px] w-4" /> Pay</span>],
-    ["mada", <span key="m" className="flex items-center gap-1.5 text-[17px] font-bold"><span className="flex flex-col gap-[3px]"><i className="block h-[5px] w-4 rounded-[1px] bg-violet" /><i className="block h-[5px] w-4 rounded-[1px] bg-ink" /></span> mada</span>],
-    ["Visa", <span key="v" className="text-[21px] font-extrabold italic tracking-tight">VISA</span>],
-    ["Mastercard", <span key="c" className="flex"><i className="h-6 w-6 rounded-full bg-violet" /><i className="-ms-2.5 h-6 w-6 rounded-full bg-ink/55" /></span>],
-  ];
+  const apple = useApplePay();
+  const box = "flex h-[62px] items-center justify-center rounded-2xl bg-white text-black ring-1 ring-line";
   return (
-    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label={t("pay.ways")}>
-      {marks.map(([name, mark]) => (
-        <li key={name} className="flex h-[62px] items-center justify-center rounded-2xl bg-paper ring-1 ring-line">
-          <span className="sr-only">{name}</span>
-          <span aria-hidden="true" dir="ltr">{mark}</span>
+    <ul className={cx("grid gap-2.5", apple ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")} aria-label={t("pay.ways")}>
+      {apple && (
+        <li className={box}>
+          <span className="sr-only">Apple Pay</span>
+          <span aria-hidden="true" dir="ltr" className="flex items-center gap-1 text-[19px] font-semibold"><AppleMark className="h-[19px] w-4" /> Pay</span>
+        </li>
+      )}
+      {CARDS.map((c) => (
+        <li key={c.name} className={box}>
+          <Image src={`/brands/pay/${c.name.toLowerCase()}.svg`} width={Math.round(c.w)} height={Math.round(c.h)} alt={c.name} unoptimized className={cx("w-auto", c.css)} />
         </li>
       ))}
     </ul>

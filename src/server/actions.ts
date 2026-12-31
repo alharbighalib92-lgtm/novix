@@ -655,7 +655,7 @@ export async function startPayment(
   const open = await openBill(order.id, 60_000);
   if (open && Math.abs(open.amount - order.total) < 0.005) return { url: open.link };
   const origin = await siteOrigin();
-  const key = randomBytes(18).toString("base64url");
+  const key = randomBytes(18).toString("hex");
   const r = await createBill({
     orderId: order.id,
     amount: order.total,
@@ -846,7 +846,7 @@ export async function startTopUp(input: {
   if (mine.rows.length >= 30) return { error: "gateway" };
   const t: TopUp = { id: "WTU-" + randomBytes(4).toString("hex").toUpperCase(), userId: me.id, amount, createdAt: now(), state: "open" };
   const origin = await siteOrigin();
-  const key = randomBytes(18).toString("base64url");
+  const key = randomBytes(18).toString("hex");
   const r = await createBill({
     orderId: t.id,
     topup: true,

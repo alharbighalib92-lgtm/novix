@@ -25,6 +25,7 @@ import { NeedsForm, needsDone, type NeedAnswers } from "@/components/site/needs"
 import { PayScreen, type PayPhase } from "@/components/site/pay-screen";
 import { showFirstError } from "@/lib/form";
 import { HOLD, wait } from "@/lib/pay-trip";
+import { useApplePay } from "@/lib/apple-pay";
 import { coveredExtras } from "@/lib/extras";
 import { readDraft, reloaded, saveDraft } from "@/lib/checkout-draft";
 import { PAY_ADDON, termsFor } from "@/lib/requirements";
@@ -120,6 +121,7 @@ function CheckoutSteps({ link }: { link: string }) {
   const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [codeErr, setCodeErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const apple = useApplePay();
   const [picked, setMethod] = useState<PayKey | null>((past?.again ? (past.method as PayKey | null) : null));
   const [busy, setBusy] = useState(false);
   const [screen, setScreen] = useState<PayPhase | null>(null);
@@ -143,7 +145,7 @@ function CheckoutSteps({ link }: { link: string }) {
   }, [link, serviceId, packageId, keep, step, brief, lang, ticked, answers, agreed, coupon, picked]);
   const totals = computeTotals(pkg?.price ?? 0, chosenAddons, validCoupon);
   const canWallet = totals.total > 0 && walletBal + 0.005 >= totals.total;
-  const sel: PayKey = picked ?? (canWallet ? "wallet" : online ? "card" : "transfer");
+  const sel: PayKey = (picked === "applepay" && !apple ? null : picked) ?? (canWallet ? "wallet" : online ? "card" : "transfer");
   // Tabby and Tamara are shown as coming soon until their API keys arrive.
   // An open price is paid later, once the owner has set it.
   const open = !!svc?.openPrice;
@@ -540,7 +542,7 @@ function CheckoutSteps({ link }: { link: string }) {
                             ),
                           },
                           { key: "card", title: t("co.card"), ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
-                          { key: "applepay", title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> },
+                          ...(apple ? [{ key: "applepay" as const, title: "Apple Pay", ready: online, badge: t("co.soon"), note: <p className="rounded-2xl bg-mist px-5 py-4 text-[14.5px] leading-relaxed text-ink/75">{online ? t("co.cardNext") : t("co.onlineSoon")}</p> }] : []),
                           ...(["tabby", "tamara"] as const).map((k) => ({
                             key: k,
                             title: t(`co.${k}`),

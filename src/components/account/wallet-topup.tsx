@@ -11,6 +11,7 @@ import { useSessionUser, useStore } from "@/lib/store";
 import { startTopUp } from "@/server/actions";
 import { leaveToPay } from "@/lib/pay-trip";
 import { AppleMark } from "@/components/site/pay-stage";
+import { useApplePay } from "@/lib/apple-pay";
 
 const PRESETS = [100, 250, 500, 1000];
 type Method = "applepay" | "card";
@@ -24,7 +25,9 @@ export function WalletTopUp() {
   const topUp = useStore((s) => s.topUpWallet);
   const [amount, setAmount] = useState<number | null>(initial && initial >= 5 ? Math.ceil(initial) : 250);
   const [custom, setCustom] = useState(initial && !PRESETS.includes(Math.ceil(initial)) ? String(Math.ceil(initial)) : "");
-  const [method, setMethod] = useState<Method>("applepay");
+  const apple = useApplePay();
+  const [picked, setMethod] = useState<Method>("applepay");
+  const method: Method = apple ? picked : "card";
   const [sheet, setSheet] = useState(false);
   const [phone, setPhone] = useState("");
   const [askPhone, setAskPhone] = useState(false);
@@ -111,11 +114,11 @@ export function WalletTopUp() {
               </label>
             )
           ) : (
-          <div role="radiogroup" aria-label={t("top.method")} className="mt-4 grid grid-cols-2 gap-2">
+          <div role="radiogroup" aria-label={t("top.method")} className={cx("mt-4 grid gap-2", apple && "grid-cols-2")}>
             {([
               ["applepay", <span key="a" dir="ltr" className="inline-flex items-center gap-1"><AppleMark className="h-[18px] w-[15px]" /> Pay</span>, ""],
               ["card", <CreditCard key="c" size={18} />, t("top.card")],
-            ] as const).map(([k, icon, label]) => (
+            ] as const).filter(([k]) => apple || k === "card").map(([k, icon, label]) => (
               <button
                 key={k}
                 type="button"
@@ -144,7 +147,7 @@ export function WalletTopUp() {
             {busy ? <><Loader2 size={17} className="animate-spin" /> {t("top.opening")}</> : <><Lock size={15} /> {t("top.cta").replace("{x}", valid ? m(value) : "")}</>}
           </button>
           {err && <p role="alert" className="mt-2 text-[13px] text-[#ffb3b3]">{err}</p>}
-          {pay.online && <p className="mt-3 text-center text-[12.5px] text-paper/55">{t("top.via")}</p>}
+          {pay.online && <p className="mt-3 text-center text-[12.5px] text-paper/55">{t(apple ? "top.via" : "top.viaCard")}</p>}
           {!valid && custom && <p className="mt-2 text-[12.5px] text-[#ffb3b3]">{t("top.range")}</p>}
         </>
       )}
