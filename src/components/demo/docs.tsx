@@ -9,11 +9,15 @@ import { FilePick } from "./file-pick";
 import { input, Page, useTr, Word } from "./kit";
 
 /** Paragraphs of the real NOVIX policies, so the demo answers with what the site says today. */
-const policy = (doc: LegalSlug, sections: number[]): L[] => sections.flatMap((i) => legal[doc].ar.sections[i].p.map((ar, j) => ({ ar, en: legal[doc].en.sections[i].p[j] ?? ar })));
+const policy = (doc: LegalSlug, titles: string[]): L[] =>
+  titles.flatMap((h) => {
+    const i = legal[doc].en.sections.findIndex((x) => x.h === h);
+    return legal[doc].ar.sections[i].p.map((ar, j) => ({ ar, en: legal[doc].en.sections[i].p[j] ?? ar }));
+  });
 const DOCS: { name: L; lines: L[] }[] = [
-  { name: { ar: "سياسة الاسترجاع", en: "Refund policy" }, lines: policy("refund", [0, 1, 2, 3, 5, 6]) },
-  { name: { ar: "التنفيذ والتعديلات", en: "Delivery and revisions" }, lines: policy("terms", [4, 5]) },
-  { name: { ar: "الضمان والملكية", en: "Warranty and ownership" }, lines: policy("terms", [9, 8]) },
+  { name: { ar: "سياسة الاسترجاع", en: "Refund policy" }, lines: policy("refund", ["Before work starts", "During discovery and design", "After development starts", "If we are late", "How to request a refund", "How and when you are refunded"]) },
+  { name: { ar: "التنفيذ والتعديلات", en: "Delivery and revisions" }, lines: policy("terms", ["Delivery", "Revisions"]) },
+  { name: { ar: "الضمان والملكية", en: "Warranty and ownership" }, lines: policy("terms", ["Warranty and support", "Intellectual property"]) },
 ];
 const clean = (s: string) => s.toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
 const SAME: string[][] = [["استرد", "استرداد", "استرجاع", "ارجاع", "يرجع", "فلوس", "فلوسي", "refund", "refunded", "money"], ["الغاء", "الغي", "الغيت", "cancel", "cancellation"], ["ضمان", "خلل", "نصلح", "عطل", "warranty", "bug", "fix"], ["تعديل", "تعديلات", "جولات", "جوله", "revision", "revisions", "round", "rounds"], ["تاخرتوا", "تاخير", "تاخرت", "تجاوزنا", "late", "delay", "exceed"], ["ملكيه", "ملفات", "ملك", "ownership", "own", "files"], ["مرحله", "مراحل", "متابعه", "اتابع", "stage", "follow", "track"], ["بنك", "بنكي", "بطاقه", "bank", "card"]];

@@ -223,10 +223,8 @@ const en = {
   "pricing.a1": "Yes. Message the team from your order page and we'll upgrade your package. You only pay the difference.",
   "pricing.q2": "What happens after I pay?",
   "pricing.a2": "You get an order number right away and a kick-off call is scheduled within 24 hours.",
-  "pricing.q3": "Do you offer payment in installments?",
-  "pricing.a3": "For orders above \u2066⃁\u00a010,000\u2069 we can split payment into milestones. Contact us before ordering.",
-  "pricing.q4": "Who owns the final files?",
-  "pricing.a4": "You do. Full ownership of designs, code and content transfers to you on final payment.",
+  "pricing.q3": "Who owns the final files?",
+  "pricing.a3": "You do. Full ownership of designs, code and content transfers to you on final payment.",
 
   // work
   "work.title": "Our work",
@@ -985,10 +983,8 @@ const ar: Record<DictKey, string> = {
   "pricing.a1": "نعم. راسل الفريق من صفحة الطلب وسنرقّي باقتك، وتدفع الفرق فقط.",
   "pricing.q2": "ماذا يحدث بعد الدفع؟",
   "pricing.a2": "تستلم رقم الطلب فوراً، ونحدد موعد اجتماع الانطلاق خلال 24 ساعة.",
-  "pricing.q3": "هل يمكن الدفع على دفعات؟",
-  "pricing.a3": "للطلبات فوق \u2066⃁\u00a010,000\u2069 يمكن تقسيم الدفع على مراحل. تواصل معنا قبل الطلب.",
-  "pricing.q4": "لمن تعود ملكية الملفات النهائية؟",
-  "pricing.a4": "لك أنت. تنتقل إليك ملكية التصاميم والكود والمحتوى بالكامل عند الدفعة النهائية.",
+  "pricing.q3": "لمن تعود ملكية الملفات النهائية؟",
+  "pricing.a3": "لك أنت. تنتقل إليك ملكية التصاميم والكود والمحتوى بالكامل عند الدفعة النهائية.",
 
   "work.title": "أعمالنا",
   "work.lead": "مختارات من مشاريعنا في الويب والتجارة الإلكترونية والذكاء الاصطناعي والهويات.",

@@ -9,7 +9,7 @@ export interface LegalDoc {
 }
 
 /** Date the policies were last changed (ISO). Update it with every edit. */
-export const LEGAL_UPDATED = "2026-12-24";
+export const LEGAL_UPDATED = "2027-01-01";
 
 export const LEGAL_ORDER: LegalSlug[] = ["terms", "refund", "privacy"];
 
@@ -22,7 +22,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "من نحن",
           p: [
-            "NOVIX للحلول الرقمية استوديو يقدّم خدمات تصميم وتطوير المواقع والمتاجر الإلكترونية والذكاء الاصطناعي والأتمتة، ويعمل من المملكة العربية السعودية.",
+            "NOVIX للحلول الرقمية استوديو يعمل من المملكة العربية السعودية. نصمم ونطور المواقع والمتاجر الإلكترونية وتطبيقات الجوال، ونقدّم تصميم الواجهات وتجربة المستخدم والهوية البصرية والموشن جرافيكس وحلول الذكاء الاصطناعي وصيانة المواقع.",
             "يمكنك التواصل معنا في أي وقت عبر صفحة «تواصل معنا» أو من رسائل الطلب في حسابك.",
           ],
         },
@@ -50,6 +50,15 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           ],
         },
         {
+          h: "محفظة نوفكس",
+          p: [
+            "رصيد المحفظة بالريال السعودي، وتستخدمه لدفع طلباتك في موقعنا. المحفظة ليست حساباً بنكياً، ولا يُنقل رصيدها لشخص آخر ولا يُستخدم خارج نوفكس.",
+            "رصيد المحفظة لا تنتهي صلاحيته.",
+            "يمكنك طلب استرجاع المبلغ الذي شحنته ولم تستخدمه، ونعيده بنفس طريقة الدفع.",
+            "الهدايا والكاش باك والتعويضات تُستخدم لدفع الطلبات فقط، ولا تُستبدل نقداً.",
+          ],
+        },
+        {
           h: "التنفيذ والتسليم",
           p: [
             "تبدأ مدة التنفيذ من تاريخ تأكيد الدفع واستلامنا للمحتوى والصلاحيات اللازمة (مثل الشعار والنصوص وبيانات الدخول للمنصة).",
@@ -60,7 +69,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "التعديلات",
           p: [
-            "عدد جولات التعديل محدد في كل باقة. الجولة الواحدة قائمة ملاحظات مجمّعة تُرسل مرة واحدة.",
+            "عدد جولات التعديل محدد في كل باقة. الجولة الواحدة قائمة ملاحظات مجمّعة تُرسل مرة واحدة. أما باقات الصيانة الشهرية فلها تعديلات محتوى كل شهر بدل جولات التعديل، كما هو موضح في الباقة.",
             "التعديلات التي تغيّر فكرة العمل أو نطاقه بعد اعتماد التصميم تُعامل كعمل إضافي.",
           ],
         },
@@ -114,7 +123,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Who we are",
           p: [
-            "NOVIX Digital Solutions is a studio providing website, online store, AI and automation design and development services, based in Saudi Arabia.",
+            "NOVIX Digital Solutions is a studio based in Saudi Arabia. We design and develop websites, online stores and mobile apps, and provide UI/UX design, brand identity, motion graphics, AI solutions and website maintenance.",
             "You can reach us at any time through the Contact page or from the order messages in your account.",
           ],
         },
@@ -142,6 +151,15 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           ],
         },
         {
+          h: "NOVIX wallet",
+          p: [
+            "The wallet holds credit in Saudi riyals that you use to pay for orders on our site. It isn't a bank account, and it can't be transferred to another person or used outside NOVIX.",
+            "Wallet credit doesn't expire.",
+            "You can ask us to return any top-up money you haven't used. We return it to the way you paid.",
+            "Gifts, cashback and compensation can be spent on orders only. They can't be turned into cash.",
+          ],
+        },
+        {
           h: "Delivery",
           p: [
             "The delivery time starts once payment is confirmed and we have received the content and access we need (such as the logo, copy and platform logins).",
@@ -152,7 +170,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Revisions",
           p: [
-            "Each package includes a set number of revision rounds. One round is a single, consolidated list of feedback.",
+            "Each package includes a set number of revision rounds. One round is a single, consolidated list of feedback. Monthly maintenance packages have content edits each month instead of revision rounds, as shown in the package.",
             "Changes that alter the concept or scope after the design is approved are treated as additional work.",
           ],
         },
@@ -231,6 +249,21 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           ],
         },
         {
+          h: "الباقات الشهرية",
+          p: [
+            "كل دفعة تغطي شهراً واحداً. لا نجدّد الاشتراك ولا نخصم منك تلقائياً، وإذا رغبت في الاستمرار تطلب الشهر التالي.",
+            "يمكنك الإلغاء واسترداد المبلغ كاملاً قبل أن يبدأ عمل الشهر.",
+            "بعد بدء عمل الشهر لا يُسترد مبلغه، وتستمر الخدمة حتى نهايته.",
+          ],
+        },
+        {
+          h: "الهدايا المجانية",
+          p: [
+            "الهدية المرفقة مع الباقة، مثل مقطع الموشن جرافيك، تابعة للطلب نفسه وليس لها قيمة نقدية. وإذا أُلغي الطلب قبل تسليم الهدية، تُلغى معه.",
+            "اشتراك سلة برو المجاني لمدة شهر واحد فقط، وبعد تفعيله تُعامل تكلفته كرسوم مدفوعة لطرف ثالث.",
+          ],
+        },
+        {
           h: "ما لا يُسترد",
           p: [
             "رسوم الخدمات الخارجية التي دُفعت لطرف ثالث نيابة عنك، مثل النطاقات والقوالب والتطبيقات واشتراكات المنصات.",
@@ -247,7 +280,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "طريقة ومدة الاسترداد",
           p: [
-            "يُعاد المبلغ بنفس طريقة الدفع: إلى البطاقة أو Apple Pay عبر طويق باي، أو بتحويل بنكي إلى الحساب الذي حوّلت منه.",
+            "يُعاد المبلغ بنفس طريقة الدفع: إلى البطاقة أو Apple Pay عبر طويق باي، أو بتحويل بنكي إلى الحساب الذي حوّلت منه. وإذا دفعت من محفظة نوفكس، يعود المبلغ إلى المحفظة.",
             "نُصدر الاسترداد خلال 5 أيام عمل من الموافقة، وقد يستغرق ظهوره في حسابك من 5 إلى 14 يوم عمل حسب البنك.",
           ],
         },
@@ -282,6 +315,21 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           ],
         },
         {
+          h: "Monthly packages",
+          p: [
+            "Each payment covers one month. We don't renew it or charge you automatically. To continue, you order the next month.",
+            "You can cancel and receive a full refund before the month's work starts.",
+            "Once the month's work has started, that month isn't refunded, and we keep serving you until it ends.",
+          ],
+        },
+        {
+          h: "Free gifts",
+          p: [
+            "A gift that comes with a package, such as the motion graphics clip, belongs to that order. It has no cash value, and if the order is cancelled before we deliver the gift, the gift is cancelled too.",
+            "The free month of Salla Pro is one month only. Once it is activated, its cost is treated as a fee paid to a third party.",
+          ],
+        },
+        {
           h: "What is non-refundable",
           p: [
             "Fees paid to third parties on your behalf, such as domains, themes, apps and platform subscriptions.",
@@ -298,7 +346,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "How and when you are refunded",
           p: [
-            "Refunds go back to the original payment method: to your card or Apple Pay through Tuwaiq Pay, or by bank transfer to the account you paid from.",
+            "Refunds go back to the original payment method: to your card or Apple Pay through Tuwaiq Pay, or by bank transfer to the account you paid from. If you paid from your NOVIX wallet, the amount goes back to the wallet.",
             "We issue the refund within 5 business days of approval; it can take 5 to 14 business days to appear, depending on your bank.",
           ],
         },
@@ -331,6 +379,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "بوابة الدفع طويق باي (Tuwaiq Pay) لمعالجة المدفوعات، ونرسل لها اسمك ورقم جوالك ورقم الطلب ومبلغه.",
             "مزودو الاستضافة وقواعد البيانات الذين يشغّلون الموقع، ويعالجون البيانات نيابة عنا فقط.",
+            "Google ‏(Gmail)، لإرسال رسائلنا الإلكترونية. تحتوي هذه الرسائل على اسمك وبريدك وتفاصيل طلبك.",
             "الجهات الرسمية عندما يُطلب ذلك نظاماً.",
             "لا نبيع بياناتك ولا نشاركها مع أي جهة لأغراض تسويقية.",
           ],
@@ -338,7 +387,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "ملفات تعريف الارتباط",
           p: [
-            "نستخدم ملفات تعريف ارتباط ضرورية فقط: واحد لإبقائك مسجّلاً، وواحد لحفظ محادثتك إذا بدأتها. ويُحفظ تفضيل اللغة وسلتك في متصفحك. لا نستخدم أدوات تتبّع إعلانية.",
+            "نستخدم ملفات تعريف ارتباط ضرورية فقط: واحد لإبقائك مسجّلاً، وواحد لحفظ محادثتك إذا بدأتها. يُحفظ في متصفحك اختيارك للغة وسلتك والمقاطع التي أعجبتك. وما تكتبه في صفحة الطلب يبقى في الصفحة المفتوحة فقط حتى لا يضيع عند تحديثها، ويُحذف عند إتمام الطلب أو تسجيل الخروج أو إغلاق الصفحة. لا نستخدم أدوات تتبّع إعلانية.",
             "نعدّ زوار الموقع بأنفسنا لمعرفة عددهم فقط، برمز مجهول يتغيّر كل يوم ونحذفه بعده. لا نحفظ عنوان جهازك ولا نربط الزيارة باسمك.",
           ],
         },
@@ -399,6 +448,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           p: [
             "Tuwaiq Pay, to process payments. We send it your name, mobile number, order number and amount.",
             "The hosting and database providers that run the site, who process data only on our behalf.",
+            "Google (Gmail), which sends our emails. These emails contain your name, email address and order details.",
             "Public authorities, when the law requires it.",
             "We never sell your data or share it with anyone for marketing.",
           ],
@@ -406,7 +456,7 @@ export const legal: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           h: "Cookies",
           p: [
-            "We use only essential cookies: one to keep you signed in, and one to keep your chat if you start one. Your language preference and your cart are stored in your browser. We use no advertising trackers.",
+            "We use only essential cookies: one to keep you signed in, and one to keep your chat if you start one. Your language preference, your cart and the Shorts you like are stored in your browser. What you write at checkout stays in the open tab only, so a reload doesn't lose it. It is removed when you order, sign out or close the tab. We use no advertising trackers.",
             "We count visitors ourselves, only to know how many there are, with an anonymous code that changes every day and is deleted afterwards. We don't store your address or link a visit to your name.",
           ],
         },

@@ -87,7 +87,7 @@ export function Pricing() {
       <section className="wrap grid gap-10 pb-28 lg:grid-cols-12">
         <h2 className="display text-[clamp(30px,3.6vw,48px)] font-semibold lg:col-span-4">{t("pricing.faq")}</h2>
         <div className="lg:col-span-8 border-t border-line">
-          {[1, 2, 3, 4].map((n, i) => (
+          {[1, 2, 3].map((n, i) => (
             <div key={n} className="border-b border-line">
               <h3>
                 <button
