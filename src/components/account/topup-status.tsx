@@ -33,6 +33,8 @@ export function TopUpStatus() {
     if (p === "ok") await refresh().catch(() => {});
     setNote(p === "ok" ? t("top.toWallet").replace("{x}", m(amount)) : t("top.back"));
     setRefused(p === "no");
+    // An earlier top-up's "added" would read as this one's.
+    if (p === "no") setList((l) => l.filter((x) => x.state !== "paid"));
     setPhase(p);
     await wait(HOLD);
     setPhase(null);
@@ -109,15 +111,18 @@ export function TopUpStatus() {
     await show("no");
   });
 
+  // Never "not completed" beside "accepted": one top-up went through, so that's what is told.
+  const told = list.filter((x) => x.state !== "open");
+
   return (
     <>
       <PayScreen phase={phase} title={phase === "no" ? t(declined ? "pay.declined" : "pay.notYetT") : undefined} note={note} />
-      {refused && (
+      {refused && !told.length && (
         <p role="alert" className="mt-6 flex items-start gap-3 rounded-2xl bg-bad/8 px-5 py-4 text-[15px] leading-relaxed text-bad">
           <CircleAlert size={20} className="mt-0.5 shrink-0" /> {t(declined ? "pay.refusedD" : "pay.notYet")}
         </p>
       )}
-      {list.filter((x) => x.state !== "open").map((x) => (
+      {told.map((x) => (
         <div key={x.id} role="status" className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-lav px-5 py-4 text-[15px] leading-relaxed">
           {x.state === "claimed" ? <Loader2 size={18} className="shrink-0 animate-spin text-violet" /> : <CircleCheck size={20} className="shrink-0 text-ok" />}
           <span className="min-w-0 flex-1">{t(x.state === "paid" ? "top.paidD" : x.state === "accepted" ? "top.acceptedD" : "top.claimedD").replace("{x}", m(x.amount))}</span>

@@ -9,7 +9,7 @@ import type { Coupon, Order, Payment, Service } from "@/lib/types";
  * An order to be paid online is held until the money arrives: nobody sees it, no email goes out, and its coupon and
  * gift aren't used up. A payment that is refused or never finished simply leaves it held, and it's removed later.
  * Tuwaiq Pay only sends a customer back after a successful payment, so from then on the order shows ("accepted"),
- * marked as awaiting confirmation: a confirmation that gets lost must never make a paid order disappear.
+ * and is settled as paid at once (see settleReturn): a confirmation that gets lost must never hold up a paid order.
  */
 
 export const isShown = (o: Pick<Order, "hold">) => o.hold !== "paying";
@@ -100,6 +100,19 @@ export async function unconfirmedTopUps(): Promise<Unconfirmed[]> {
       order by b.created_at desc limit 50`,
   );
   return r.rows.map((x) => ({ orderId: x.id, topup: true, paymentId: x.id, name: "", customer: x.customer ?? "", amount: x.data.amount, billId: x.bill, at: new Date(x.opened).toISOString() }));
+}
+
+/** Payments taken as paid on the customer's return that Tuwaiq Pay's webhook hasn't confirmed, for the owner to compare. */
+export async function byReturn(): Promise<Unconfirmed[]> {
+  const r = await db().query(
+    `select b.id as bill, b.data as b, d.kind, d.data, u.name as customer
+       from docs b
+       join docs d on d.id = b.data->>'orderId' and d.kind in ('order', 'topup')
+       left join users u on u.id = d.owner_id
+      where b.kind = 'bill' and b.data->>'byReturn' = 'true' and b.created_at > now() - interval '30 days'
+      order by b.created_at desc limit 50`,
+  );
+  return r.rows.map((x) => ({ orderId: x.data.id, ...(x.kind === "topup" ? { topup: true as const } : {}), paymentId: "", name: "", customer: x.customer ?? "", amount: x.b.amount, billId: x.bill, at: x.b.paidAt }));
 }
 
 /** Tuwaiq Pay sent the customer back with the bill's own key, so the payment went through. */

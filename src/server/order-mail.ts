@@ -219,7 +219,10 @@ export async function mailPrice(o: { order: Order; customer: User; origin: strin
 
 /* ---------------- payment ---------------- */
 
-export async function mailPaid(o: { order: Order; payment: Payment; customer: User; origin: string }) {
+/** For the owner, when a payment was taken as paid on the customer's return: Tuwaiq Pay's webhook hasn't confirmed it. */
+const COMPARE = " انقبلت تلقائياً لما رجّعت طويق باي العميل، فقارن رقم الفاتورة في لوحة طويق قبل ما تبدأ الشغل.";
+
+export async function mailPaid(o: { order: Order; payment: Payment; customer: User; check?: boolean; origin: string }) {
   const { order, payment: p, customer: c, origin } = o;
   const rows: [string, string][] = [
     ["المبلغ", sar(p.amount)],
@@ -246,7 +249,7 @@ export async function mailPaid(o: { order: Order; payment: Payment; customer: Us
         hero: "payment",
         tag: order.id,
         title: `وصلتك دفعة ${sar(p.amount)}`,
-        lead: `${c.name} دفع قيمة الطلب «${order.brief.projectName}».`,
+        lead: `${c.name} دفع قيمة الطلب «${order.brief.projectName}».${o.check ? COMPARE : ""}`,
         rows: [...rows, ["العميل", c.name], ["الإيميل", c.email]],
         button: { href: adminLink(origin, order.id), label: "افتح الطلب" },
         en: { title: `Payment received: ${sarEn(p.amount)}`, lead: `${c.name} paid for order ${order.id}.` },
@@ -257,7 +260,7 @@ export async function mailPaid(o: { order: Order; payment: Payment; customer: Us
 }
 
 /** A wallet top-up was paid and added to the balance. */
-export async function mailTopUp(o: { amount: number; balance: number; billId: string; customer: User; origin: string }) {
+export async function mailTopUp(o: { amount: number; balance: number; billId: string; customer: User; check?: boolean; origin: string }) {
   const { customer: c, origin } = o;
   const rows: [string, string][] = [
     ["المبلغ", sar(o.amount)],
@@ -282,7 +285,7 @@ export async function mailTopUp(o: { amount: number; balance: number; billId: st
         hero: "payment",
         tag: "محفظة NOVIX",
         title: `عميل شحن محفظته ${sar(o.amount)}`,
-        lead: `${c.name} شحن محفظته، وانضاف المبلغ لرصيده.`,
+        lead: `${c.name} شحن محفظته، وانضاف المبلغ لرصيده.${o.check ? COMPARE : ""}`,
         rows: [...rows, ["العميل", c.name], ["الإيميل", c.email]],
         button: { href: `${origin}/admin9090/wallets`, label: "افتح المحافظ" },
         en: { title: `Wallet top-up: ${sarEn(o.amount)}`, lead: `${c.name} topped up their wallet.` },

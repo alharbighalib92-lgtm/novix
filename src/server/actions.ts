@@ -24,10 +24,10 @@ import {
   verifyPassword,
   type SessionUser,
 } from "./auth";
-import { acceptHeld, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed, unconfirmedTopUps } from "./held";
+import { acceptHeld, byReturn, claimHeld, dropOldHeld, isShown, mailOpened, openHeld, shownOnly, unconfirmed, unconfirmedTopUps } from "./held";
 import { featured, publicCoupon, withSold } from "./public";
 import { countSignIn, passwordRenewed, SIGN_IN_WAIT, signedIn } from "./login-guard";
-import { lastNotice } from "./settle";
+import { lastNotice, settleAccepted, settleReturn } from "./settle";
 import { creditTopUp, emptyWallet, lockWallet, markTopUp, round2, type TopUp } from "./wallet";
 import { mobile } from "@/lib/phone";
 import { createBill, tuwaiqConfig, type Bill } from "./tuwaiq";
@@ -162,7 +162,10 @@ async function snapshotFor(me: SessionUser | null): Promise<Snapshot> {
 }
 
 export async function getSnapshot(): Promise<Snapshot> {
-  return snapshotFor(await currentUser());
+  const me = await currentUser();
+  // A payment that was accepted counts, even if something stopped it from being settled when the customer came back.
+  if (me) await settleAccepted(me.role === "admin" ? undefined : me.id).catch((err) => console.error("Accepted payments", (err as Error)?.name));
+  return snapshotFor(me);
 }
 
 /* ---------------- accounts ---------------- */
@@ -673,8 +676,8 @@ export async function startPayment(
 export async function paymentChecks() {
   await requireAdmin();
   await ensureSchema();
-  const [orders, topups, notice] = await Promise.all([unconfirmed(), unconfirmedTopUps(), lastNotice()]);
-  return { list: [...orders, ...topups].sort((x, y) => y.at.localeCompare(x.at)), notice };
+  const [orders, topups, notice, settled] = await Promise.all([unconfirmed(), unconfirmedTopUps(), lastNotice(), byReturn()]);
+  return { list: [...orders, ...topups].sort((x, y) => y.at.localeCompare(x.at)), settled, notice };
 }
 
 /** The customer's own recent orders that aren't placed, as no payment has been confirmed for them. */
@@ -862,26 +865,20 @@ export async function startTopUp(input: {
   return { url: r.bill.link, id: t.id };
 }
 
-/** Where a customer's top-up stands. The bill's own key shows Tuwaiq Pay sent them back, which doesn't add money yet. */
+/** Where a customer's top-up stands. The bill's own key shows Tuwaiq Pay sent them back after paying, which adds the money at once. */
 export async function checkTopUp(topUpId: string, opts: { key?: string } = {}): Promise<{ state: TopUp["state"]; amount: number }> {
   const me = await requireUser();
   await ensureSchema();
   const t = await getDoc<TopUp>(db(), "topup", str(topUpId, 40, true));
   if (!t || t.userId !== me.id) throw new Error("Not found");
-  if (t.state === "paid" || t.state === "accepted") return { state: t.state, amount: t.amount };
+  if (t.state === "paid") return { state: t.state, amount: t.amount };
   const r = await db().query("select data from docs where kind = 'bill' and data->>'orderId' = $1 order by created_at desc limit 1", [t.id]);
   const bill = r.rows[0]?.data as Bill | undefined;
   const key = str(opts?.key, 60);
-  if (!bill || !key || bill.key !== key) return { state: t.state, amount: t.amount };
+  if (!bill || (t.state !== "accepted" && (!key || bill.key !== key))) return { state: t.state, amount: t.amount };
   await markTopUp(t.id, "accepted");
-  const origin = await siteOrigin();
-  // The confirmation usually lands within seconds; without it the owner checks the bill and adds the balance.
-  after(async () => {
-    await new Promise((r) => setTimeout(r, 40_000));
-    if ((await getDoc<TopUp>(db(), "topup", t.id))?.state !== "paid" && (await mailGate(`paycheck:${bill.id}`, 7 * 1440)))
-      await mailPayCheck({ orderId: t.id, billId: bill.id, amount: bill.amount, why: "waiting", topup: true, listed: false, origin });
-  });
-  return { state: "accepted", amount: t.amount };
+  await settleReturn(bill).catch((err) => console.error("Top-up not settled", bill.id, (err as Error)?.name));
+  return { state: (await getDoc<TopUp>(db(), "topup", t.id))?.state ?? "accepted", amount: t.amount };
 }
 
 /** The customer's top-ups with no confirmation yet: those they paid, and the last one they opened today. */
@@ -1010,7 +1007,7 @@ export async function removeShort(shortId: string): Promise<Snapshot> {
 /**
  * Whether an order is paid, for a customer who came back from paying, which makes the order show in their account.
  * `accepted` means they came by the bill's own address, which Tuwaiq Pay only uses after a successful payment: the
- * customer is told so at once. Only the webhook marks an order paid. When it hasn't come, the owner is asked to look.
+ * order is marked paid at once, without waiting for the webhook. Without that address the owner is asked to look.
  */
 export async function confirmPayment(
   orderId: string,
@@ -1021,7 +1018,7 @@ export async function confirmPayment(
   const order = await getDoc<Order>(db(), "order", str(orderId, 40, true));
   if (!order || order.userId !== me.id) throw new Error("Not found");
   const pid = order.paymentId;
-  const status = (await getDoc<Payment>(db(), "payment", pid))?.status ?? "pending";
+  let status = (await getDoc<Payment>(db(), "payment", pid))?.status ?? "pending";
   let shown = isShown(order);
   let accepted = order.hold === "accepted";
   if (status !== "pending") return { status, shown, accepted };
@@ -1037,11 +1034,9 @@ export async function confirmPayment(
     if (bill) {
       await acceptHeld(order.id);
       shown = accepted = true;
-      // The owner hears of it even when the customer closes the page and the confirmation never comes.
-      after(async () => {
-        await new Promise((r) => setTimeout(r, 40_000));
-        if ((await getDoc<Payment>(db(), "payment", pid))?.status === "pending") await ask(bill);
-      });
+      await settleReturn(bill).catch((err) => console.error("Order not settled", bill.id, (err as Error)?.name));
+      status = (await getDoc<Payment>(db(), "payment", pid))?.status ?? "pending";
+      if (status !== "pending") return { status, shown, accepted };
     }
   }
   if (!shown || opts?.last) {

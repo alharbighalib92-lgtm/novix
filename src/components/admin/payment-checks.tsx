@@ -48,6 +48,19 @@ export function PaymentChecks() {
           </ul>
         </>
       )}
+      {data.settled.length > 0 && (
+        <>
+          <p className="mt-5 text-[14px] leading-relaxed text-graphite">{a("pcAuto")}</p>
+          <ul className="mt-2">
+            {data.settled.map((o) => (
+              <li key={o.billId} className="border-b border-line py-4 last:border-0">
+                <p className="font-medium">{o.customer} · {m(o.amount)}{o.topup && <> · {a("pcTopUp")}</>}</p>
+                <p className="mt-1 text-[13px] text-graphite"><span className="num" dir="ltr">{o.orderId}</span> · {a("pcBill")} <span className="num" dir="ltr">{o.billId}</span> · {when(o.at)}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Panel>
   );
 }

@@ -4,7 +4,8 @@ import { mobile } from "@/lib/phone";
 /**
  * Tuwaiq Pay. The customer pays on Tuwaiq Pay's hosted page (mada, Visa, Mastercard, Apple Pay),
  * so card details never reach this server. We sign in, create a bill and send the customer to its
- * link. Its API can't be asked whether a bill was paid: only its signed webhook confirms a payment.
+ * link. Its API can't be asked whether a bill was paid. Two things tell: its signed webhook, and that it sends the
+ * customer back to the bill's own secret address, which it does only after a successful payment.
  */
 
 const clean = (v: string | undefined) => (v ?? "").replace(/[^\x21-\x7E]/g, "");
@@ -42,6 +43,8 @@ export interface Bill {
   /** After this the link can't be paid any more. */
   until: string;
   paidAt?: string;
+  /** Taken as paid because Tuwaiq Pay sent the customer back, with no webhook for it so far. */
+  byReturn?: true;
   /** What was wrong with the payment, once the owner has been told. */
   problem?: string;
 }

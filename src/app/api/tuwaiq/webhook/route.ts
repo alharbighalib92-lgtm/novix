@@ -2,8 +2,8 @@ import { flagNotice, noteNotice, settleBill, type NoticeResult, type PaidBill } 
 import { signedByTuwaiq } from "@/server/tuwaiq";
 
 /**
- * Tuwaiq Pay posts here when a bill is paid. This is the only confirmation of a payment, so an
- * unexpected failure answers 500 and Tuwaiq Pay sends it again.
+ * Tuwaiq Pay posts here when a bill is paid. It confirms payments already taken when the customer came
+ * back, and settles those of customers who never did, so an unexpected failure answers 500 and Tuwaiq Pay sends it again.
  */
 export async function POST(req: Request) {
   const raw = await req.text();

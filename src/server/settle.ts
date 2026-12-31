@@ -56,11 +56,39 @@ export async function flagNotice(t: PaidBill | undefined, why: "secret" | "uncle
     after(() => mailPayCheck({ orderId: bill.orderId, billId: bill.id, amount: bill.amount, why, topup: bill.topup, listed: !bill.topup, origin: assetBase() }));
 }
 
+/** Whether a payment taken on return is still unconfirmed, a little later: the webhook usually lands around the same time. */
+async function stillByReturn(billId: string) {
+  await new Promise((r) => setTimeout(r, 8_000));
+  return !!(await getDoc<Bill>(db(), "bill", billId).catch(() => null))?.byReturn;
+}
+
+/**
+ * The customer came back with the bill's own key. The owner chose to take that as paid at once, without waiting for the
+ * webhook, so the order opens or the wallet is credited now. The bill stays marked until the webhook confirms it too.
+ */
+export const settleReturn = (bill: Bill) =>
+  settleBill({ transactionId: bill.transactionId, transactionStatus: PAID[0], bill: { id: bill.id, status: "PAID", amount: bill.amount } }, true);
+
+/** Settles payments that were accepted on return and still wait, for one customer or for all: nothing accepted is left hanging. */
+export async function settleAccepted(userId?: string) {
+  const r = await db().query(
+    `select b.data from docs d
+       join lateral (
+         select data from docs where kind = 'bill' and data->>'orderId' = d.id and data->>'paidAt' is null and data->>'problem' is null order by created_at desc limit 1
+       ) b on true
+      where ($1::text is null or d.owner_id = $1)
+        and ((d.kind = 'topup' and d.data->>'state' = 'accepted') or (d.kind = 'order' and d.data->>'hold' = 'accepted' and d.data->>'status' <> 'cancelled'))
+      limit 20`,
+    [userId ?? null],
+  );
+  for (const x of r.rows) await settleReturn(x.data as Bill).catch((err) => console.error("Accepted payment not settled", (x.data as Bill).id, (err as Error)?.name));
+}
+
 /**
  * Marks an order paid from Tuwaiq Pay's webhook, once its signature has been checked. The bill must be
  * one this site created, for the same transaction and amount. Hearing of the same payment again changes nothing.
  */
-export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignored" | "problem"> {
+export async function settleBill(t: PaidBill, byReturn = false): Promise<"paid" | "again" | "ignored" | "problem"> {
   const b = t.bill;
   if (!b?.id || (b.status && b.status !== "PAID") || !PAID.includes(t.transactionStatus ?? "") || (t.transactionType && t.transactionType !== "DB")) {
     console.error("Tuwaiq Pay webhook not a payment", b?.id, b?.status, t.transactionStatus, t.transactionType);
@@ -71,7 +99,14 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
   const r = await tx(async (q) => {
     const bill = await getDoc<Bill>(q, "bill", String(b.id), true);
     if (!bill) return null;
+    const same = sameTransaction(t, bill) && Math.abs(Number(b.amount) - bill.amount) <= 0.005;
+    if (bill.paidAt && bill.byReturn && !byReturn && same) {
+      const { byReturn: _, ...confirmed } = bill;
+      void _;
+      await putDoc(q, "bill", bill.id, null, confirmed);
+    }
     if (bill.paidAt || bill.problem) return { again: true as const };
+    const settled: Bill = { ...bill, paidAt: new Date().toISOString(), ...(byReturn ? { byReturn: true as const } : {}) };
     const topup = bill.topup ? await getDoc<TopUp>(q, "topup", bill.orderId, true) : null;
     const order = bill.topup ? null : await getDoc<Order>(q, "order", bill.orderId, true);
     const p = order && (await getDoc<Payment>(q, "payment", order.paymentId, true));
@@ -80,19 +115,19 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
       await putDoc(q, "bill", bill.id, null, { ...bill, problem });
       return { problem, bill, order };
     };
-    if (!sameTransaction(t, bill) || (b.currency?.code ?? "SAR") !== "SAR" || !(Math.abs(Number(b.amount) - bill.amount) <= 0.005)) return stop("mismatch");
+    if (!same || (b.currency?.code ?? "SAR") !== "SAR") return stop("mismatch");
     if (bill.topup) {
       if (!topup) return stop("gone");
       if (topup.state === "paid") return stop("twice");
       if (Math.abs(topup.amount - bill.amount) > 0.005) return stop("mismatch");
-      await putDoc(q, "bill", bill.id, null, { ...bill, paidAt: at });
+      await putDoc(q, "bill", bill.id, null, settled);
       return { credited: await creditTopUp(q, topup, bill.id), billId: bill.id };
     }
     if (!order || !p) return stop("gone");
     if (p.status === "paid" || p.status === "refunded") return stop("twice");
     if (Math.abs(order.total - bill.amount) > 0.005) return stop("mismatch");
 
-    await putDoc(q, "bill", bill.id, null, { ...bill, paidAt: at });
+    await putDoc(q, "bill", bill.id, null, settled);
     const paid: Payment = { ...p, status: "paid", paidAt: at, gatewayId: bill.transactionId, reference: `TWQ-${bill.id}`, last4: undefined, method: p.method === "applepay" ? "applepay" : "card" };
     await putDoc(q, "payment", p.id, p.userId, paid);
     // The money for a cancelled order did arrive, but no work starts: the owner decides.
@@ -123,14 +158,14 @@ export async function settleBill(t: PaidBill): Promise<"paid" | "again" | "ignor
   if (r.credited) {
     after(async () => {
       const customer = await userById(r.credited.userId);
-      if (customer) await mailTopUp({ ...r.credited, billId: r.billId, customer, origin: assetBase() });
+      if (customer) await mailTopUp({ ...r.credited, billId: r.billId, customer, check: byReturn && (await stillByReturn(r.billId)), origin: assetBase() });
     });
     return "paid";
   }
   after(async () => {
     if (r.fresh) await mailOpened(r.order, r.paid.method, true, assetBase());
     const customer = await userById(r.paid.userId);
-    if (customer) await mailPaid({ order: r.order, payment: r.paid, customer, origin: assetBase() });
+    if (customer) await mailPaid({ order: r.order, payment: r.paid, customer, check: byReturn && (await stillByReturn(String(b.id))), origin: assetBase() });
   });
   return "paid";
 }
