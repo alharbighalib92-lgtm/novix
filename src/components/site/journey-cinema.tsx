@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Pause, Play, RotateCcw, X } from "lucide-react";
 import { JourneyFilm } from "../three";
-import type { FilmClock } from "../three/journey-film";
+import type { FilmClock } from "../three/film-kit";
 import { ArrowIcon } from "./arrow";
 import { CHAPTER_S, INTRO_S, type Journey } from "@/lib/journeys";
 import { useT } from "@/lib/use-t";

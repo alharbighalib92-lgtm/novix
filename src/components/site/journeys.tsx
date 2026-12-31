@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Play } from "lucide-react";
+import { Clapperboard, Play, ShoppingCart, Smartphone } from "lucide-react";
 import { JourneyFilm } from "../three";
-import type { FilmClock } from "../three/journey-film";
+import type { FilmClock } from "../three/film-kit";
 import { JourneyCinema } from "./journey-cinema";
 import { PlatformLogo } from "./platform-logo";
 import { RevealWords, Reveal } from "../motion/reveal";
-import { JOURNEYS, type JourneyId } from "@/lib/journeys";
+import { JOURNEYS, isPlatform, type JourneyId } from "@/lib/journeys";
 import { useT } from "@/lib/use-t";
 import { cx } from "@/lib/format";
 
@@ -29,6 +29,20 @@ function BrandGlyph() {
         />
         <circle r="0.17" fill="#6b2cf5" />
       </svg>
+    </span>
+  );
+}
+
+const ICON = { app: Smartphone, motion: Clapperboard, store: ShoppingCart } as const;
+
+function Glyph({ id }: { id: keyof typeof ICON }) {
+  const I = ICON[id];
+  return (
+    <span
+      className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-lav text-violet ring-1 ring-line"
+      aria-hidden="true"
+    >
+      <I size={24} strokeWidth={1.75} />
     </span>
   );
 }
@@ -125,14 +139,16 @@ export function Journeys({ headingId = "journey-h" }: { headingId?: string }) {
                       : "ring-1 ring-line hover:ring-ink/40",
                   )}
                 >
-                  {x.id === "brand" ? (
-                    <BrandGlyph />
-                  ) : (
+                  {isPlatform(x.id) ? (
                     <PlatformLogo
                       platform={x.id}
                       decorative
                       className="h-12 w-12 rounded-[14px] ring-1 ring-line"
                     />
+                  ) : x.id === "brand" ? (
+                    <BrandGlyph />
+                  ) : (
+                    <Glyph id={x.id} />
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] font-semibold">
@@ -160,7 +176,7 @@ export function Journeys({ headingId = "journey-h" }: { headingId?: string }) {
         <div className="flex flex-col overflow-hidden rounded-[28px] bg-paper ring-1 ring-line lg:col-span-7">
           <div
             ref={panel}
-            className="relative h-[230px] border-b border-line sm:h-[280px] lg:h-[300px]"
+            className="relative h-[230px] border-b border-line sm:h-[280px] lg:h-auto lg:min-h-[300px] lg:flex-1"
           >
             {seen && (
               <JourneyFilm
@@ -175,7 +191,7 @@ export function Journeys({ headingId = "journey-h" }: { headingId?: string }) {
               />
             )}
           </div>
-          <div className="flex flex-1 flex-col p-6 md:p-8">
+          <div className="flex flex-1 flex-col p-6 md:p-8 lg:flex-none">
             <AnimatePresence mode="wait">
               <motion.div
                 key={sel}

@@ -2,9 +2,14 @@ import type { L, Platform } from "./types";
 
 /* The "how we build it" journeys: a short 3D film per kind of project, chapter by chapter. */
 
-export type JourneyId = Platform | "brand";
+export type JourneyId = Platform | "brand" | "app" | "motion" | "store";
 
-export type ChapterKind = "brief" | "design" | "build" | "pay" | "test" | "launch" | "mood" | "sketch" | "mark" | "color" | "type" | "apply" | "guide";
+export const isPlatform = (id: JourneyId): id is Platform => id === "salla" || id === "zid" || id === "shopify";
+
+export type ChapterKind = "brief" | "design" | "build" | "pay" | "test" | "launch" | "mood" | "sketch" | "mark" | "color" | "type" | "apply" | "guide"
+  | "screens" | "code" | "connect" | "apptest" | "stores"
+  | "spark" | "script" | "board" | "animate" | "sound" | "film"
+  | "stock";
 
 export type Chapter = { kind: ChapterKind; title: L; caption: L; tags: L[] };
 
@@ -257,7 +262,160 @@ const brand: Journey = {
   ],
 };
 
-export const JOURNEYS: Journey[] = [storeJourney("salla"), storeJourney("zid"), storeJourney("shopify"), brand];
+const l = (ar: string, en: string): L => ({ ar, en });
+
+const app: Journey = {
+  id: "app",
+  name: l("بناء تطبيق جوال احترافي", "Professional Mobile App"),
+  blurb: l("من فكرتك إلى تطبيق على iOS وAndroid.", "From your idea to an app on iOS and Android."),
+  title: l("رحلة بناء تطبيقك", "Building your mobile app"),
+  tagline: l("ست مراحل، من أول فكرة إلى تطبيق جاهز للنشر.", "Six stages, from the first idea to an app ready to publish."),
+  end: l("تطبيقك جاهز للنشر.", "Your app is ready to publish."),
+  service: "mobile-app-development",
+  chapters: [
+    {
+      kind: "brief",
+      title: l("نفهم فكرتك", "We learn your idea"),
+      caption: l("نتفق معك على وظائف التطبيق وشاشاته، ومن سيستخدمه.", "We agree with you on what the app does, its screens and who will use it."),
+      tags: [l("وظائف التطبيق", "What the app does"), l("فكرتك", "Your idea"), l("المستخدمون", "Who it's for")],
+    },
+    {
+      kind: "screens",
+      title: l("نصمم الواجهات", "We design the screens"),
+      caption: l("نرسم كل شاشة وكيف ينتقل المستخدم بينها، وتعتمد التصميم قبل أن نبدأ البرمجة.", "We draw every screen and how people move between them. You approve the design before we start coding."),
+      tags: [l("شاشات التطبيق", "The app's screens"), l("تنقّل المستخدم", "How people move"), l("اعتمادك", "Your approval")],
+    },
+    {
+      kind: "code",
+      title: l("نبرمج التطبيق", "We code the app"),
+      caption: l("نبرمج تطبيقك من الصفر ليعمل على أجهزة iPhone وAndroid.", "We code your app from scratch, so it runs on both iPhone and Android."),
+      tags: [l("برمجة من الصفر", "Coded from scratch"), l("iOS", "iOS"), l("Android", "Android")],
+    },
+    {
+      kind: "connect",
+      title: l("نربط الخدمات", "We connect it all"),
+      caption: l("نربط الحسابات وقاعدة البيانات ولوحة التحكم والإشعارات، مع خدمات Google وApple.", "We connect accounts, the database, your dashboard and notifications, along with Google and Apple services."),
+      tags: [l("قاعدة البيانات", "Database"), l("لوحة التحكم", "Your dashboard"), l("الإشعارات", "Notifications")],
+    },
+    {
+      kind: "apptest",
+      title: l("نختبر التطبيق", "We test the app"),
+      caption: l("نجرب التطبيق على iOS وAndroid، ونصلح ما يظهر قبل التسليم.", "We try the app on iOS and Android, and fix what we find before delivery."),
+      tags: [l("على iOS", "On iOS"), l("على Android", "On Android"), l("نصلح قبل التسليم", "Fixed before delivery")],
+    },
+    {
+      kind: "stores",
+      title: l("نجهزه للنشر", "Ready to publish"),
+      caption: l("تستلم تطبيقك، ونساعدك في تجهيزه لمتجري App Store وGoogle Play.", "You receive your app, and we help you prepare it for the App Store and Google Play."),
+      tags: [l("تطبيقك", "Your app"), l("App Store", "App Store"), l("Google Play", "Google Play")],
+    },
+  ],
+};
+
+/** The Professional package's steps: Basic starts from the client's own finished text. */
+const motion: Journey = {
+  id: "motion",
+  name: l("موشن جرافيكس", "Motion Graphics"),
+  blurb: l("من الفكرة إلى مقطع جاهز للنشر.", "From the idea to a video ready to post."),
+  title: l("رحلة صناعة مقطعك", "Making your motion graphics video"),
+  tagline: l("ست مراحل في الباقة الاحترافية، من الفكرة إلى الإخراج النهائي.", "Six stages in the Professional package, from the idea to the final film."),
+  end: l("مقطعك جاهز للنشر.", "Your video is ready to post."),
+  service: "motion-graphics",
+  chapters: [
+    {
+      kind: "spark",
+      title: l("نبدأ من الفكرة", "We start with the idea"),
+      caption: l("نفهم مشروعك وجمهورك، ونتفق على رسالة الإعلان.", "We learn your project and your audience, then agree on the message."),
+      tags: [l("مشروعك", "Your project"), l("جمهورك", "Your audience"), l("رسالة الإعلان", "The message")],
+    },
+    {
+      kind: "script",
+      title: l("نكتب السيناريو", "We write the script"),
+      caption: l("نكتب النص الإعلاني كاملاً، وتعتمده قبل أن نكمل.", "We write the full ad script, and you approve it before we go on."),
+      tags: [l("السيناريو", "The script"), l("اعتمادك", "Your approval")],
+    },
+    {
+      kind: "board",
+      title: l("نرسم الستوري بورد", "We draw the storyboard"),
+      caption: l("تشاهد كل لقطة مرسومة قبل أن نبدأ التحريك.", "You see every shot drawn before we animate it."),
+      tags: [l("كل لقطة مرسومة", "Every shot drawn"), l("قبل التحريك", "Before we animate")],
+    },
+    {
+      kind: "animate",
+      title: l("نصمم ونحرّك", "We design and animate"),
+      caption: l("نصمم المشاهد ونحرّك النصوص والعناصر، ونضيف عناصر ثلاثية الأبعاد إذا احتاجها المشروع.", "We design the scenes and set text and visuals moving, with 3D where the project needs it."),
+      tags: [l("الحركة", "Movement"), l("3D عند الحاجة", "3D where it's needed"), l("التوقيت", "Timing")],
+    },
+    {
+      kind: "sound",
+      title: l("نركّب الصوت", "We add the sound"),
+      caption: l("موسيقى ومؤثرات مرخصة، وتعليق صوتي متزامن مع الحركة إذا رغبت.", "Licensed music and effects, plus a voice-over timed to the motion if you want one."),
+      tags: [l("تعليق صوتي اختياري", "Optional voice-over"), l("موسيقى ومؤثرات", "Music and effects"), l("متزامن مع الحركة", "Timed to the motion")],
+    },
+    {
+      kind: "film",
+      title: l("نخرج المقطع النهائي", "We deliver the final film"),
+      caption: l("نسلّمك نسخة بجودة 4K بمقاسين، ونسخة بدون موسيقى.", "You get a 4K version in two sizes, and one without music."),
+      tags: [l("جودة 4K", "4K quality"), l("مقاسان للنشر", "Two sizes"), l("نسخة بدون موسيقى", "A version without music")],
+    },
+  ],
+};
+
+const store: Journey = {
+  id: "store",
+  name: l("تطوير المتاجر الإلكترونية", "E-commerce Development"),
+  blurb: l("متجر نبرمجه لك، من أول فكرة إلى أول طلب.", "A store we code for you, from the first idea to the first order."),
+  title: l("رحلة تطوير متجرك الإلكتروني", "Building your own online store"),
+  tagline: l("سبع مراحل، من أول فكرة إلى أول طلب.", "Seven stages, from the first idea to the first order."),
+  end: l("متجرك جاهز لاستقبال الطلبات.", "Your store is ready for orders."),
+  service: "ecommerce-development",
+  chapters: [
+    {
+      kind: "brief",
+      title: l("نفهم تجارتك", "We learn your business"),
+      caption: l("نسمع منك عن منتجاتك وعملائك، ونتفق على ما يحتاجه متجرك.", "You tell us about your products and customers, and we agree on what your store needs."),
+      tags: [l("احتياج المتجر", "What the store needs"), l("عملاؤك", "Your customers"), l("أهدافك", "Your goals")],
+    },
+    {
+      kind: "design",
+      title: l("نصمم المتجر", "We design the store"),
+      caption: l("نصمم صفحات المتجر بهوية علامتك، لتكون واضحة على الجوال والكمبيوتر.", "We design the store's pages in your brand, clear on phone and desktop."),
+      tags: [l("هوية علامتك", "Your brand"), l("على الجوال", "On the phone"), l("صفحة المنتج", "Product page")],
+    },
+    {
+      kind: "build",
+      title: l("نبرمج متجرك", "We code your store"),
+      caption: l("نبني لك متجراً خاصاً وسريعاً، من كتالوج المنتجات حتى إتمام الدفع.", "We build a fast store of your own, from the product catalogue to checkout."),
+      tags: [l("كتالوج المنتجات", "Product catalogue"), l("متجر متجاوب", "Fits every screen"), l("برمجة خاصة", "Custom code")],
+    },
+    {
+      kind: "stock",
+      title: l("ننظم المنتجات", "We stock your store"),
+      caption: l("نرتّب منتجاتك، ونجهّز لوحة تحكم سهلة تدير منها المخزون والطلبات والخصومات.", "We organise your products and set up an easy dashboard for stock, orders and discounts."),
+      tags: [l("المنتجات", "Products"), l("المخزون والطلبات", "Stock and orders"), l("الخصومات", "Discounts")],
+    },
+    {
+      kind: "pay",
+      title: l("نربط الدفع والشحن", "We connect payments"),
+      caption: l("نربط بوابة دفع محلية، ونجهّز الربط مع شركات الشحن حسب باقتك.", "We connect a local payment gateway, and shipping companies depending on your package."),
+      tags: [l("بوابة دفع محلية", "Local payment gateway"), l("شركات الشحن", "Shipping companies"), l("توصيل الطلب", "Delivery")],
+    },
+    {
+      kind: "test",
+      title: l("نختبر كل خطوة", "We test every step"),
+      caption: l("نجرب رحلة الشراء كاملة على الجوال والكمبيوتر، من إضافة المنتج حتى وصول تأكيد الطلب.", "We go through the whole purchase on phone and desktop, from adding a product to the order confirmation."),
+      tags: [l("رحلة الشراء", "The full purchase"), l("سرعة التحميل", "Loading speed"), l("كل الأجهزة", "Every device")],
+    },
+    {
+      kind: "launch",
+      title: l("نطلق متجرك", "We launch your store"),
+      caption: l("نفتح المتجر لعملائك، ونسلّمك إياه مع شرح لإدارته، ونبقى معك طوال ضمان الثلاثين يوماً.", "We open the store to your customers, hand it over with a walkthrough, and stay with you through the 30-day warranty."),
+      tags: [l("أول طلب", "First order"), l("المبيعات", "Sales"), l("ضمان 30 يوماً", "30-day warranty")],
+    },
+  ],
+};
+
+export const JOURNEYS: Journey[] = [storeJourney("salla"), storeJourney("zid"), storeJourney("shopify"), brand, app, motion, store];
 
 /** Seconds: the title card, then each chapter. */
 export const INTRO_S = 3.2;
