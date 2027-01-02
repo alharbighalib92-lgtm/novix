@@ -51,8 +51,8 @@ const platformStore = (
       ["Everything in Launch", "Custom homepage design", "Up to 150 products", "Discount codes & bundles", extra.en, "Store analytics set up"],
       ["كل ما في الانطلاق", "تصميم صفحة رئيسية مخصصة", "حتى 150 منتجاً", "أكواد خصم وعروض مجمّعة", extra.ar, "تهيئة تحليلات المتجر"], true),
     pkg(`${id}-x`, "Pro", "الاحتراف", prices[2], 24, 5,
-      ["Everything in Growth", "Fully custom store design", "Unlimited products", "Marketing pixels & SEO", "Automated customer messages", "60 days of support"],
-      ["كل ما في النمو", "تصميم متجر مخصص بالكامل", "منتجات غير محدودة", "ربط بكسلات التسويق وتحسين الظهور", "رسائل تلقائية للعملاء", "دعم لمدة 60 يوماً"]),
+      ["Everything in Growth", "Fully custom store design", "Unlimited products", "Marketing pixels & SEO", "Automated customer messages", "3 days of support"],
+      ["كل ما في النمو", "تصميم متجر مخصص بالكامل", "منتجات غير محدودة", "ربط بكسلات التسويق وتحسين الظهور", "رسائل تلقائية للعملاء", "دعم لمدة 3 أيام"]),
   ],
 });
 
@@ -159,8 +159,8 @@ export const seedServices: Service[] = [
         ["Up to 500 products", "Shipping integration", "Coupons & offers", "Customer accounts", "Arabic & English"],
         ["حتى 500 منتج", "ربط الشحن", "كوبونات وعروض", "حسابات العملاء", "عربي وإنجليزي"], true),
       pkg("shop-x", "NOVIX ULTIMATE", "NOVIX ULTIMATE", 399, 40, 5,
-        ["Unlimited products", "ERP / POS integration", "Multi-currency", "Custom checkout", "6 months support", ...STORE_WALLET.en],
-        ["منتجات غير محدودة", "ربط أنظمة ERP / POS", "تعدد العملات", "صفحة دفع مخصصة", "دعم لمدة 6 أشهر", ...STORE_WALLET.ar]),
+        ["Unlimited products", "ERP / POS integration", "Multi-currency", "Custom checkout", "3 days of support", ...STORE_WALLET.en],
+        ["منتجات غير محدودة", "ربط أنظمة ERP / POS", "تعدد العملات", "صفحة دفع مخصصة", "دعم لمدة 3 أيام", ...STORE_WALLET.ar]),
     ],
   },
   {
@@ -205,8 +205,8 @@ export const seedServices: Service[] = [
         ["6 automated workflows", "AI document processing", "Reporting dashboard", "Team training"],
         ["6 مسارات مؤتمتة", "معالجة مستندات بالذكاء الاصطناعي", "لوحة تقارير", "تدريب الفريق"], true),
       pkg("auto-x", "Scale", "التوسع", 19900, 30, 5,
-        ["Unlimited workflows", "Custom integrations", "Approval flows", "Monitoring", "3 months support"],
-        ["مسارات غير محدودة", "تكاملات مخصصة", "مسارات موافقات", "مراقبة مستمرة", "دعم لمدة 3 أشهر"]),
+        ["Unlimited workflows", "Custom integrations", "Approval flows", "Monitoring", "3 days of support"],
+        ["مسارات غير محدودة", "تكاملات مخصصة", "مسارات موافقات", "مراقبة مستمرة", "دعم لمدة 3 أيام"]),
     ],
   },
   {

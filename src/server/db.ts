@@ -94,6 +94,7 @@ export function ensureSchema(): Promise<void> {
     await brandDays(c);
     await giftWords(c);
     await webNoPay(c);
+    await supportDays(c);
   }).catch((e) => {
     ready = null;
     throw e;
@@ -311,6 +312,18 @@ async function webNoPay(c: PoolClient) {
   const keep = (rows: string[]) => rows.filter((x) => !/تركيب الدفع|online payment/i.test(x));
   const packages = web.packages.map((k) => ({ ...k, features: { ar: keep(k.features.ar), en: keep(k.features.en) } }));
   await putDoc(c, "service", web.id, null, { ...web, packages });
+}
+
+/** Support after delivery is 3 days in every package, once. Only that one line changes. */
+async function supportDays(c: PoolClient) {
+  const claim = await c.query("insert into meta(key, value) values ('support:3-days-1', '1') on conflict do nothing returning key");
+  if (!claim.rowCount) return;
+  const ar = (x: string) => (/^دعم( بعد التسليم)?( لمدة)? \S+ (يوم|أيام|شهر|أشهر|شهور)/.test(x) ? "دعم لمدة 3 أيام" : x);
+  const en = (x: string) => (/^\d+ (days?|months?) (of )?support$/i.test(x) ? "3 days of support" : x);
+  for (const s of await listDocs<Service>(c, "service")) {
+    const packages = s.packages.map((k) => ({ ...k, features: { ar: k.features.ar.map(ar), en: k.features.en.map(en) } }));
+    if (JSON.stringify(packages) !== JSON.stringify(s.packages)) await putDoc(c, "service", s.id, null, { ...s, packages });
+  }
 }
 
 /** Puts the owner's price list on Website and E-commerce Development, once. What the packages include stays. */
